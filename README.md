@@ -6,7 +6,7 @@ Aleph Efes is Edan-David Eyon’s calculator and research project on the consona
 
 [עברית](https://aleph-efes.vercel.app/?lang=he) · [English](https://aleph-efes.vercel.app/?lang=en)
 
-Paste Hebrew text or open a Tanakh book, section or range. Switch between `א=0` and `א=1` to compare the same text. **Details** shows each word in order and how its letters add up. **Inspect word** finds its occurrences. A **Research note** keeps the selected text, counts, positions and source together.
+Paste Hebrew text or open a Tanakh book, section or range. Switch between `א=0` and `א=1` to compare the same text. **Details** shows each word’s units, tens, hundreds and digital root. **Inspect word** finds its occurrences. A **Research note** keeps the selected text, counts, positions and source together.
 
 Choose **Songs, psalms and passages** in the reader and type a title or chapter number. The list includes the Psalms, the five chapters of Lamentations, and named passages such as the Song of Deborah and the twenty-eight times in Ecclesiastes 3:2–8. Psalm 119 opens with its 22 stanzas. Psalms 114–115 open together because they occupy one MAM section. Selecting **Analyze** opens the Lines view with one line for each original MAM section.
 

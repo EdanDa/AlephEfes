@@ -60,6 +60,10 @@ for (const theme of ['light', 'dark']) for (const size of [{ width: 320, height:
         expect(Math.abs(rect.x + rect.width / 2 - width / 2)).toBeLessThanOrEqual(2);
         expect(rect.x).toBeGreaterThanOrEqual(0); expect(rect.y).toBeGreaterThanOrEqual(0);
         expect(rect.y + rect.height).toBeLessThanOrEqual(size.height);
+        const dock = page.locator('.app-view-nav');
+        if (await dock.evaluate(el => getComputedStyle(el).position === 'fixed')) {
+            expect(rect.y + rect.height).toBeLessThanOrEqual((await dock.boundingBox()).y + 1);
+        }
         await page.screenshot({ path: testInfo.outputPath('centered-flower.png') });
         await expect(flower.getByRole('button', { name: 'צבע צהוב', exact: true })).toBeFocused();
         await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter');

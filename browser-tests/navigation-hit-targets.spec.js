@@ -25,7 +25,7 @@ for (const language of ['he', 'en']) {
         for (const width of [375, 320, 390, 430, 844]) {
             await page.setViewportSize({ width, height: width === 844 ? 390 : 780 });
             await expect(page.locator('.app-view-nav')).toHaveCSS('position', 'fixed');
-            await expect(top).toBeHidden();
+            await expect(top).toBeDisabled();
             const box = await dock.boundingBox();
             const viewport = await page.evaluate(() => document.documentElement.clientWidth);
             expect(Math.abs(box.x - (viewport - box.x - box.width))).toBeLessThanOrEqual(1);
@@ -40,7 +40,10 @@ for (const language of ['he', 'en']) {
             await expect(top).toBeVisible();
             expect(await dock.boundingBox()).toEqual(box);
             const arrow = await top.boundingBox();
-            expect(arrow.y + arrow.height).toBeLessThanOrEqual(box.y);
+            expect(arrow.y).toBeGreaterThanOrEqual(box.y);
+            expect(arrow.y + arrow.height).toBeLessThanOrEqual(box.y + box.height);
+            const lastTab = await dock.locator('.app-view-tab').last().boundingBox();
+            expect(arrow.x + arrow.width).toBeLessThanOrEqual(lastTab.x + 1);
             await top.tap();
             await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
             await expect(page.locator('.app-title')).toBeFocused();

@@ -15,8 +15,13 @@ export default forwardRef(function PrimeColorPicker({ color, onChange, anchor },
     const position = () => {
         if (!anchor.current) return;
         const rect = anchor.current.getBoundingClientRect();
-        const compact = innerWidth <= 640 || innerWidth <= 1023 && matchMedia('(pointer: coarse)').matches;
-        setTop(Math.max(66, Math.min(innerHeight - 66, compact ? rect.bottom + 74 : rect.top + rect.height / 2)));
+        const nav = document.querySelector('.app-view-nav');
+        const bottom = nav && getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().top : innerHeight;
+        const half = 56; // Half the height of the radial palette.
+        const below = rect.bottom + 8 + half;
+        const above = rect.top - 8 - half;
+        const center = below + half <= bottom || rect.top < bottom - rect.bottom ? below : above;
+        setTop(Math.max(half, Math.min(bottom - half, center)));
     };
     const show = (focus = false) => {
         cancelClose();

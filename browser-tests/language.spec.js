@@ -39,7 +39,9 @@ for (const width of [320, 1280]) {
             await expect(page.locator('.app-legend-items > *')).toHaveCount(4);
             await expect(page.locator('.app-legend-items > button')).toHaveCount(4);
             const fontSize = page.getByRole('combobox', { name: lang === 'he' ? 'גודל גופן' : 'Font size', exact: true });
-            await expectCenteredText(page.locator('.app-text-size-control > span').first(), fontSize);
+            const labelBox = await page.locator('.app-text-size-control > span').first().boundingBox();
+            const selectBox = await fontSize.boundingBox();
+            expect(Math.abs(labelBox.y + labelBox.height / 2 - selectBox.y - selectBox.height / 2)).toBeLessThanOrEqual(2);
             await expect(fontSize).toHaveCSS('text-align-last', 'center');
             await expect(page.locator('.app-subtitle')).toContainText(lang === 'he' ? 'טקסט עברי' : 'Hebrew text');
 
@@ -173,10 +175,10 @@ for (const [width, height] of [[320, 740], [390, 844], [820, 850], [1280, 800]])
         await expect(passage).toHaveAttribute('dir', 'rtl');
         await expect(passage).toHaveCSS('word-break', 'normal');
         const table = page.locator('.research-detail-table').first();
-        const word = await table.locator('thead th').first().boundingBox();
-        const sum = await table.locator('thead th').nth(1).boundingBox();
-        expect(word.x).toBeGreaterThan(sum.x);
-        await expect(table.locator('tbody tr').first().locator('td').nth(1)).toHaveText('1 + 19 + 0 + 20 + 9 + 21');
+        await expect(table.getByRole('columnheader', { name: 'Units', exact: true })).toHaveCount(1);
+        const metrics = table.locator('tbody tr').first().locator('.detail-metric');
+        expect((await metrics.nth(0).boundingBox()).x).toBeGreaterThan((await metrics.nth(1).boundingBox()).x);
+        await expect(metrics.nth(0).locator('bdi')).toHaveText('70');
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
         await row.scrollIntoViewIfNeeded();
         await page.screenshot({ path: testInfo.outputPath('line-reading-en.png') });

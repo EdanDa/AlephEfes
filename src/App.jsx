@@ -145,7 +145,7 @@ const GlobalStyles = () => (
                 overflow-y: auto;
             }
             body {
-                overflow-x: hidden;
+                overflow-x: clip;
             }
             button,
             select,
@@ -467,7 +467,7 @@ const Legend = React.memo(() => {
         <>
         <PrimeColorPicker ref={colorPicker} anchor={legend} color={primeColor} onChange={(color) => dispatch({ type: 'SET_PRIME_COLOR', payload: color })} />
         <div ref={legend} data-prime-color={primeColor} className="app-legend relative" onMouseEnter={() => colorPicker.current?.show()} onMouseLeave={() => colorPicker.current?.leave()} onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); colorPicker.current?.show(true); } }}>
-            <div className="app-legend-items items-center text-base text-slate-700 dark:text-gray-300 bg-slate-100/70 dark:bg-gray-700/50 px-3 py-1.5 rounded-full noselect">
+            <div role="group" aria-labelledby="display-filter-label" className="app-legend-items items-center text-base text-slate-700 dark:text-gray-300 bg-slate-100/70 dark:bg-gray-700/50 px-3 py-1.5 rounded-full noselect">
                  <button
                     aria-pressed={filters.Prime}
                     aria-description={t("חץ למטה לבחירת צבע הראשוניים")}
@@ -1378,7 +1378,6 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
                 ref={textareaRef}
                 dir="rtl"
                 id="text-input"
-                aria-label={t("טקסט לניתוח")}
                 className={`app-textarea w-full resize-none p-4 border rounded-lg focus:ring-2 focus:border-blue-500 transition duration-150 text-right ${TEXT_SIZE_CLASSNAMES[textSize] || TEXT_SIZE_CLASSNAMES.md} ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' : 'bg-gray-50 border-gray-300'} ${isDragActive ? 'ring-2 ring-blue-400 border-blue-400' : ''}`}
                 style={manualHeight !== null ? { height: `${manualHeight}px` } : undefined}
                 rows={MIN_INPUT_ROWS}
@@ -1396,7 +1395,7 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
                 autoCorrect="off"
                 autoCapitalize="off"
                 autoComplete="off"
-                placeholder={t("הזן טקסט לניתוח")}
+                placeholder={t("הקלידו או הדביקו טקסט בעברית")}
             />
             <div
                 role="presentation"
@@ -2045,7 +2044,6 @@ const App = () => {
                                     {corpusSelection && <SourceBadge selection={corpusSelection} song={selectedSong} isDarkMode={isDarkMode} />}
                                 </div>
                             </TanakhSearch>
-                            <Legend />
                         </div>
                         {isTanakhOpen && (
                             <Suspense fallback={<div className={`rounded-xl border p-8 mb-8 text-center ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-slate-300'}`}>{t("טוען תנ״ך…")}</div>}>
@@ -2053,18 +2051,20 @@ const App = () => {
                             </Suspense>
                         )}
                         <div className="app-input-toolbar">
+                            <label htmlFor="text-input" className="app-section-label">{t("טקסט לניתוח")}</label>
                             <div className={`app-mode-toggle flex items-center p-1 rounded-full justify-self-start w-fit ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
                                 <button aria-pressed={mode === 'aleph-zero'} onClick={() => handleModeChange('aleph-zero')} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === 'aleph-zero' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><bdo dir="ltr">א=0</bdo></button>
                                 <button aria-pressed={mode === 'aleph-one'} onClick={() => handleModeChange('aleph-one')} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === 'aleph-one' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><bdo dir="ltr">א=1</bdo></button>
                             </div>
-                            <div className="app-clear-control flex justify-center">
-                                <button
-                                    type="button"
-                                    onClick={handleClearText}
-                                    disabled={!text}
-                                    className={`px-4 py-1 text-sm font-semibold rounded-md border transition-colors noselect ${!text ? 'opacity-50 cursor-not-allowed' : ''} ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white hover:bg-gray-600 disabled:hover:bg-gray-700' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100 disabled:hover:bg-white'}`}
-                                ><BilingualLabel message="אפס" /></button>
-                            </div>
+                        </div>
+                        <MainTextInput
+                            text={text}
+                            isDarkMode={isDarkMode}
+                            textSize={textSize}
+                            onTextChange={handleTextChange}
+                            onDraftChange={handleDraftChange}
+                        />
+                        <div className="app-editor-actions">
                             <label className="app-text-size-control text-sm font-semibold noselect">
                                 <span>{t("גודל גופן")}</span>
                                 <span className="app-text-size-picker">
@@ -2080,14 +2080,19 @@ const App = () => {
                                     </select>
                                 </span>
                             </label>
+                            <div className="app-clear-control flex justify-center">
+                                <button
+                                    type="button"
+                                    onClick={handleClearText}
+                                    disabled={!text}
+                                    className={`px-4 py-1 text-sm font-semibold rounded-md border transition-colors noselect ${!text ? 'opacity-50 cursor-not-allowed' : ''} ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white hover:bg-gray-600 disabled:hover:bg-gray-700' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100 disabled:hover:bg-white'}`}
+                                ><BilingualLabel message="אפס" /></button>
+                            </div>
                         </div>
-                        <MainTextInput
-                            text={text}
-                            isDarkMode={isDarkMode}
-                            textSize={textSize}
-                            onTextChange={handleTextChange}
-                            onDraftChange={handleDraftChange}
-                        />
+                        <div className="app-display-filters">
+                            <span id="display-filter-label" className="app-section-label"><BilingualLabel message="מסנני תצוגה" /></span>
+                            <Legend />
+                        </div>
                         {isPending && <p role="status" className="mt-2 text-center text-sm text-gray-600 dark:text-gray-300 noselect">{t("מחשב... התוצאות הקודמות אינן זמינות לייצוא עד לסיום.")}</p>}
                     </div>
 
@@ -2099,7 +2104,7 @@ const App = () => {
                     )}
                     <StatsPanel />
 
-                    <div className="app-view-nav flex justify-center my-8">
+                    <nav aria-label={t("תצוגות ניתוח")} className="app-view-nav flex justify-center my-8">
                             <div className={`app-view-tabs flex items-center p-1 rounded-full noselect border backdrop-blur-sm ${isDarkMode ? 'bg-gray-700/95 border-gray-600 shadow-lg shadow-black/30' : 'bg-gray-200/95 border-slate-300 shadow-md shadow-slate-300/70'}`}>
                                 <button aria-label={t("שכיחות")} aria-pressed={view === 'hot-words'} onClick={() => handleViewChange('hot-words')} className={`app-view-tab px-4 py-2 text-sm font-semibold rounded-full transition-colors flex items-center gap-2 ${view === 'hot-words' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><Icon name="bar-chart" className="w-4 h-4" /><span className="app-view-tab-label"><BilingualLabel message="שכיחות" /></span></button>
                                 <button aria-label={t("פירוט")} aria-pressed={view === 'lines'} onClick={() => handleViewChange('lines')} className={`app-view-tab px-4 py-2 text-sm font-semibold rounded-full transition-colors flex items-center gap-2 ${view === 'lines' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><Icon name="grid" className="w-4 h-4" /><span className="app-view-tab-label"><BilingualLabel message="פירוט" /></span></button>
@@ -2107,7 +2112,7 @@ const App = () => {
                                 <button aria-label={t("מחקר")} aria-pressed={view === 'research'} onClick={() => handleViewChange('research')} className={`app-view-tab px-4 py-2 text-sm font-semibold rounded-full transition-colors flex items-center gap-2 ${view === 'research' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><Icon name="research" className="w-4 h-4" /><span className="app-view-tab-label"><BilingualLabel message="מחקר" /></span></button>
                                 <button type="button" disabled={!showScrollTop} className="app-nav-top rounded-full" aria-label={t("גלול לראש העמוד")} onClick={scrollToTop}><Icon name="arrow-up" className="w-5 h-5" /></button>
                             </div>
-                        </div>
+                    </nav>
 
                     <div ref={viewContentTopRef} />
                     <div className="app-analysis-results" aria-busy={isPending} inert={isAnalysisStale ? '' : undefined} style={isAnalysisStale ? { opacity: 0.6 } : undefined}>
@@ -2259,7 +2264,7 @@ const App = () => {
                                                     </div>}
                                                 </button>
                                                 {isExpanded && (
-                                                    <WordDetailTable words={visibleWords} letterTable={letterTable} filters={filters} primeColor={primeColor}
+                                                    <WordDetailTable words={visibleWords} filters={filters} primeColor={primeColor}
                                                         lineIndex={lineIndex} positions={visibleWordPositionsByLine[lineIndex]} numberingStart={lineResult.words.length > 1 ? wordNumberingStart : null} />
                                                 )}
                                             </div>
@@ -2276,7 +2281,7 @@ const App = () => {
                                             <button aria-pressed={detailsView === 'words'} onClick={() => dispatch({ type: 'SET_DETAILS_VIEW', payload: 'words' })} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors ${detailsView === 'words' ? 'bg-white dark:bg-blue-500 text-blue-600 dark:text-white shadow' : ''}`}>{t("מילים")}</button>
                                         </div>
                                     </div>
-                                    <WordDetailTable words={visibleAllWords} letterTable={letterTable} filters={filters} primeColor={primeColor} />
+                                    <WordDetailTable words={visibleAllWords} filters={filters} primeColor={primeColor} />
                                 </div>
                             )}
                         </>

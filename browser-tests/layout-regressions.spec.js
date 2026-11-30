@@ -55,6 +55,26 @@ for (const theme of ['light', 'dark']) for (const width of [320, 390, 1440]) tes
 });
 
 const ezekiel = JSON.parse(fs.readFileSync('public/corpus/books/ezekiel.json', 'utf8')).sections[29];
+test('Details shows the selected layer values in both Lines and Words', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/?lang=he');
+    await page.locator('.app-textarea').fill('סבבני בכחש אפרים ובמרמה בית ישראל');
+    await page.getByRole('button', { name: 'פירוט', exact: true }).click();
+    const disclosure = page.locator('.app-line-disclosure').first();
+    if (await disclosure.getAttribute('aria-expanded') !== 'true') await disclosure.click();
+    for (const view of ['שורות', 'מילים']) {
+        await page.locator('.app-segmented-control').getByRole('button', { name: view, exact: true }).click();
+        const row = page.getByRole('row').filter({ has: page.getByRole('button', { name: 'בדוק מילה סבבני', exact: true }) });
+        await expect(row.locator('.detail-metric bdi')).toHaveText(['38', '101♢', '101♢', '2']);
+        await expect(row.getByRole('cell')).toHaveCount(5);
+        const tens = page.locator('.app-legend').getByRole('button', { name: 'עשרות', exact: true });
+        await tens.click();
+        await expect(row.locator('.detail-metric bdi')).toHaveText(['38', '101♢', '2']);
+        await expect(row.getByRole('cell')).toHaveCount(4);
+        await tens.click();
+    }
+});
+
 test('repeated prime totals show numbers on phones and neutral ditto marks on desktop', async ({ page }) => {
     await page.goto('/?lang=en');
     await page.locator('.app-textarea').fill('א ג');
@@ -74,7 +94,7 @@ test('repeated prime totals show numbers on phones and neutral ditto marks on de
 });
 
 for (const [width, lang, theme] of [[375, 'he', 'dark'], [320, 'en', 'light']]) {
-    test(`read the entire Ezekiel word calculation at ${width}px`, async ({ page }, testInfo) => {
+    test(`read each Ezekiel word and its values at ${width}px`, async ({ page }, testInfo) => {
         await page.setViewportSize({ width, height: 800 });
         await page.addInitScript(({ text, theme }) => {
             localStorage.setItem('alephThemeMode', theme);
@@ -88,7 +108,9 @@ for (const [width, lang, theme] of [[375, 'he', 'dark'], [320, 'en', 'light']]) 
         if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
         const table = line.getByRole('table');
         const row = table.locator('tbody tr').first();
-        await expect(row.locator('.app-letter-sum')).toHaveText('5 + 9 + 0 + 12 + 19');
+        await expect(table.getByRole('columnheader')).toHaveCount(5);
+        await expect(row.getByRole('cell')).toHaveCount(5);
+        await expect(row).not.toContainText('+');
         await expect(row.locator('.detail-metric bdi:visible')).toHaveText(['45', '144', '144', '9']);
         await expect(table.locator('tbody tr')).toHaveCount(138);
         for (const fontSize of ['16px', '24px']) {
@@ -99,8 +121,12 @@ for (const [width, lang, theme] of [[375, 'he', 'dark'], [320, 'en', 'light']]) 
                     cell.scrollWidth <= cell.clientWidth + 1);
             })).toBe(true);
             if (fontSize === '16px') {
-                await line.locator('.app-line-totals').evaluate(node => node.scrollIntoView({ block: 'start', behavior: 'instant' }));
+                await row.evaluate(node => node.closest('table').scrollIntoView({ block: 'start', behavior: 'instant' }));
                 await page.screenshot({ path: testInfo.outputPath('ezekiel-phone.png'), scale: 'css' });
+                if (width === 375) {
+                    await page.evaluate(() => window.scrollBy({ top: 210, behavior: 'instant' }));
+                    expect(Math.abs((await table.getByRole('columnheader').first().boundingBox()).y)).toBeLessThanOrEqual(1);
+                }
             }
         }
         await row.getByRole('button', { name: /ויאמר/ }).click();
