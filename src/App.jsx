@@ -169,13 +169,6 @@ const GlobalStyles = () => (
                 padding: 0.45rem;
                 white-space: normal;
             }
-            .app-stats-grid > div {
-                min-height: 5.5rem;
-                padding: 0.75rem;
-            }
-            .app-stats-grid .text-3xl {
-                font-size: 1.65rem;
-            }
             .app-distribution-card .app-results-header {
                 align-items: center;
             }
@@ -672,7 +665,7 @@ const StatsPanel = memo(() => {
     const summaryItems = [
         { label: unitLabel, value: stats.totalLines, title: t`מספר ה${unitName} בטקסט המחושב` },
         { label: 'מילים', value: stats.totalWords, title: t('מספר כל מופעי המילים בטקסט') },
-        { label: 'אותיות', value: stats.totalLetters, title: t('כל מופעי אותיות החישוב בטקסט המקור, לפני סינון; ללא ניקוד, טעמים, רווחים וסימני פיסוק') },
+        { label: 'אותיות', value: stats.totalLetters },
         { label: 'מילים ייחודיות', value: stats.uniqueWords, secondary: <BilingualLabel message="{0}% מן המופעים" values={[uniqueShare]} />, title: t('מספר צורות המילה השונות ושיעורן מכלל המופעים') },
         { label: isSectionSelection ? 'מילים לפרשיה' : 'מילים לשורה', value: averageWords, title: t`הממוצע האריתמטי של מספר המילים בכל ${isSectionSelection ? t('פרשיה') : t('שורה')}` },
         { label: isSectionSelection ? 'פרשיות עם סכום ראשוני' : 'שורות עם סכום ראשוני', value: stats.primeLineTotals, title: t`מספר ה${unitName} שבהן לפחות אחד מסכומי היחידות, העשרות או המאות הוא מספר ראשוני` },
@@ -680,19 +673,19 @@ const StatsPanel = memo(() => {
     ];
 
     return (
-        <div className={`app-stats-panel p-6 rounded-xl border mb-8 ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)]'}`}>
+        <div className={`app-stats-panel rounded-xl border ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)]'}`}>
             <button aria-expanded={!isStatsCollapsed} onClick={() => dispatch({ type: 'TOGGLE_STATS_COLLAPSED' })} className="app-stats-toggle w-full flex justify-between items-center text-2xl font-bold text-gray-800 dark:text-gray-200 noselect">
                 <div className="flex-1"></div>
                 <span className="text-center flex-grow">{t("נתוני הטקסט")}</span>
                 <div className="flex-1 flex justify-end"><Icon name="chevron-down" className={`w-6 h-6 transition-transform duration-300 ${isStatsCollapsed ? '' : 'rotate-180'}`} /></div>
             </button>
             {!isStatsCollapsed && (
-                <div className="app-stats-grid grid grid-cols-2 md:grid-cols-3 xl:grid-cols-7 gap-3 text-center mt-6">
-                    {summaryItems.map((item, index) => (
-                        <div key={item.label} title={item.title} className={`min-h-28 p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50 noselect cursor-help flex flex-col justify-center ${index === summaryItems.length - 1 ? 'col-span-2 md:col-span-3 xl:col-span-1' : ''}`}>
+                <div className="app-stats-grid">
+                    {summaryItems.map(item => (
+                        <div key={item.label} title={item.title} className="rounded-lg bg-slate-200 dark:bg-gray-700/50">
                             <p className="app-stat-label text-sm text-gray-700 dark:text-gray-300 font-semibold"><BilingualLabel message={item.label} /></p>
-                            <p className="app-stat-value text-3xl font-bold text-slate-900 dark:text-gray-100">{item.value}</p>
-                            {item.secondary && <p className="app-stat-secondary mt-1 text-xs text-gray-600 dark:text-gray-400">{item.secondary}</p>}
+                            <p className="app-stat-value font-bold text-slate-900 dark:text-gray-100">{item.value}</p>
+                            {item.secondary && <p className="app-stat-secondary text-xs text-gray-600 dark:text-gray-300">{item.secondary}</p>}
                         </div>
                     ))}
                 </div>
@@ -1990,7 +1983,7 @@ const App = () => {
                                 <button aria-pressed={mode === 'aleph-zero'} onClick={() => handleModeChange('aleph-zero')} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === 'aleph-zero' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><bdo dir="ltr">א=0</bdo></button>
                                 <button aria-pressed={mode === 'aleph-one'} onClick={() => handleModeChange('aleph-one')} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === 'aleph-one' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><bdo dir="ltr">א=1</bdo></button>
                             </div>
-                            <ResetButton label={t('אפס טקסט')} onClick={handleClearText} disabled={!text} />
+                            <ResetButton label={t('אפס טקסט')} onClick={handleClearText} />
                             <button type="button" className="app-text-size-control" aria-describedby="text-size-state"
                                 title={t('לחצו לשינוי גודל הגופן')}
                                 onClick={() => dispatch({ type: 'SET_TEXT_SIZE', payload: nextSize })}>
@@ -2086,10 +2079,10 @@ const App = () => {
                                                 </div>
                                             </div>
                                             <div className="grid grid-cols-2 md:grid-flow-col md:auto-cols-fr gap-4 text-center">
-                                                <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'Σ-יחידות (סה"כ)'} /></p> <TotalNumberDisplay value={coreResults.grandTotals.units} isPrimeFlag={coreResults.grandTotals.isPrime.U} primeColor={primeColor} layer="U" filters={filters}/> </div>
-                                                <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'Σ-עשרות (סה"כ)'} /></p> <TotalNumberDisplay value={coreResults.grandTotals.tens} isPrimeFlag={coreResults.grandTotals.isPrime.T} primeColor={primeColor} layer="T" filters={filters}/> </div>
-                                                <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'Σ-מאות (סה"כ)'} /></p> <TotalNumberDisplay value={coreResults.grandTotals.hundreds} isPrimeFlag={coreResults.grandTotals.isPrime.H} primeColor={primeColor} layer="H" filters={filters}/> </div>
-                                                <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'ש"ד (סה"כ)'} /></p> <p className="text-3xl font-bold text-purple-600 dark:text-purple-400">{coreResults.grandTotals.dr}</p> </div>
+                                                <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'Σ-יחידות'} /></p> <TotalNumberDisplay value={coreResults.grandTotals.units} isPrimeFlag={coreResults.grandTotals.isPrime.U} primeColor={primeColor} layer="U" filters={filters}/> </div>
+                                                <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'Σ-עשרות'} /></p> <TotalNumberDisplay value={coreResults.grandTotals.tens} isPrimeFlag={coreResults.grandTotals.isPrime.T} primeColor={primeColor} layer="T" filters={filters}/> </div>
+                                                <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'Σ-מאות'} /></p> <TotalNumberDisplay value={coreResults.grandTotals.hundreds} isPrimeFlag={coreResults.grandTotals.isPrime.H} primeColor={primeColor} layer="H" filters={filters}/> </div>
+                                                <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'ש"ד'} /></p> <p className="text-3xl font-bold text-purple-600 dark:text-purple-400">{coreResults.grandTotals.dr}</p> </div>
                                             </div>
                                         </div>
                                     )}
@@ -2141,11 +2134,10 @@ const App = () => {
                                     )}
                                     <div className="research-detail-controls">
                                         {coreResults.lines.some((line) => line.words.length > 1) && <div className="research-numbering-control">
-                                            <span>{t("מספור מילים בשורה")}</span>
+                                            <span><BilingualLabel message="מספור מילים בשורה" /></span>
                                             <div role="group" aria-label={t("תחילת מספור המילים")} className="research-numbering-options">
-                                                {[1, 0].map((start) => <button key={start} type="button" aria-pressed={wordNumberingStart === start} onClick={() => dispatch({ type: 'SET_WORD_NUMBERING_START', payload: start })}><BilingualLabel message="ספירה מ־{0}" values={[start]} /></button>)}
+                                                {[1, 0].map((start) => <button key={start} type="button" aria-pressed={wordNumberingStart === start} onClick={() => dispatch({ type: 'SET_WORD_NUMBERING_START', payload: start })}><BilingualLabel message="מ-{0}" values={[start]} /></button>)}
                                             </div>
-                                            <small><BilingualLabel message="לפי המיקום בשורת המקור, לפני סינון." /></small>
                                         </div>}
                                         <button onClick={() => dispatch({ type: 'TOGGLE_ALL_ROWS' })} className="bg-gray-200 dark:bg-gray-700/50 text-slate-600 dark:text-gray-300 px-3 py-1 rounded-md text-sm hover:bg-slate-300 dark:hover:bg-gray-700 transition-colors noselect"><BilingualLabel message={coreResults && Object.keys(expandedRows).length === coreResults.lines.length && Object.values(expandedRows).every(v => v) ? 'קפל הכל' : 'פתח הכל'} /></button>
                                     </div>
@@ -2164,12 +2156,12 @@ const App = () => {
                                             <div
                                                 key={lineIndex}
                                                 className={`app-line-card p-4 sm:p-6 rounded-xl border mb-8 transition-shadow ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)] hover:shadow-xl'}`}
-                                                style={{ contentVisibility: 'auto', containIntrinsicSize: '560px' }}
+                                                style={isExpanded ? { contentVisibility: 'auto', containIntrinsicSize: '560px' } : undefined}
                                             >
                                                 <button type="button" className="app-line-disclosure w-full cursor-pointer" onClick={() => dispatch({ type: 'TOGGLE_ROW_EXPAND', payload: lineIndex })} aria-expanded={isExpanded} aria-label={t`החלף מצב תצוגה עבור שורה ${lineIndex + 1}`}>
                                                     <div className="app-line-heading-row"><h2 className="app-line-heading text-2xl font-bold">{t("שורה ")}{lineIndex + 1}</h2><Icon name="chevron-down" className={`w-6 h-6 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} /></div>
                                                     <p dir="rtl" lang="he" className={`app-line-text ${isDarkMode ? 'text-gray-200' : 'text-gray-800'}`}>{lineResult.lineText}</p>
-                                                    <p className={`app-line-letter-count text-center text-sm mb-3 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`} title={t("כל מופעי אותיות החישוב בשורת המקור, לפני סינון; ללא ניקוד, טעמים, רווחים וסימני פיסוק.")}>{t("סה״כ אותיות: ")}{lineResult.letterCount}</p>
+                                                    <p className={`app-line-letter-count text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>{t("סה״כ אותיות: ")}{lineResult.letterCount}</p>
                                                     {showTotalsLine && <div className={`app-line-totals font-bold text-sm text-center p-2 rounded-lg ${isDarkMode ? 'bg-gray-700 text-gray-100' : 'bg-slate-200 text-gray-900'}`}><span className="app-line-totals-label">{t("סה\"כ שורה:")}</span>
                                                         {lineResult.words.length > 1 && <span className="app-line-word-count mx-2">({lineResult.words.length}{t(" מילים)")}</span>}
                                                         {unitsVisible && <LineTotal label="יחידות" value={lineResult.totals.units} prime={lineResult.isPrimeTotals.U} primeColor={primeColor} />}

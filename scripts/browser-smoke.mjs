@@ -38,7 +38,7 @@ try {
         await page.getByRole('button', { name: 'תקציר הטקסט', exact: true }).click();
         await expect(page.locator('.app-stats-grid > div').filter({ has: page.getByText('אותיות', { exact: true }) }).locator('.app-stat-value')).toHaveText('5');
         await expect(page.locator('.research-detail-position')).toHaveText(['1', '2', '3']);
-        await page.getByRole('button', { name: 'ספירה מ־0', exact: true }).click();
+        await page.getByRole('button', { name: 'מ-0', exact: true }).click();
         await expect(page.locator('.research-detail-position')).toHaveText(['0', '1', '2']);
         await expect(page.getByRole('button', { name: 'א=1', exact: true })).toHaveAttribute('aria-pressed', 'true');
     }
@@ -58,7 +58,7 @@ try {
             expect(x < pill.x || x > pill.x + pill.width).toBe(true);
             await page.mouse.click(x, y);
         };
-        const countFromOne = page.getByRole('button', { name: 'ספירה מ־1', exact: true });
+        const countFromOne = page.getByRole('button', { name: 'מ-1', exact: true });
         await clickBesideNavigation(countFromOne);
         await expect(countFromOne).toHaveAttribute('aria-pressed', 'true');
         await clickBesideNavigation(page.getByRole('button', { name: 'קפל הכל', exact: true }));

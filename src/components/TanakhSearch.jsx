@@ -87,7 +87,7 @@ export default function TanakhSearch({ onOpen, sourceAction, sourceBadge }) {
 
     return (
         <div className="tanakh-search" role="search" aria-label={t('חיפוש בתנ״ך')}>
-            <ResetButton label={t('אפס חיפוש')} onClick={clearSearch} disabled={!query} onKeyDown={handleKey} />
+            {query && <ResetButton label={t('אפס חיפוש')} onClick={clearSearch} onKeyDown={handleKey} />}
             <div className="app-source-controls">{sourceAction}</div>
             <input ref={inputRef} id="tanakh-search" className="workspace-search-field" type="search" dir="rtl" lang={query ? 'he' : language} autoComplete="off" spellCheck={false} onKeyDown={handleKey}
                 placeholder={t('חפש מילה או צירוף')} value={query}

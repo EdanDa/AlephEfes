@@ -12,7 +12,7 @@ const namedPassages = [
         chapter: 22, firstVerse: 1, lastVerse: 51, ordinal: 323, endOrdinal: 370 },
     { id: 'ark', title: 'הודו ליהוה קראו בשמו', book: 'דברי הימים א', subBook: 'דה"א', bookSlug: 'chronicles',
         chapter: 16, firstVerse: 8, lastVerse: 36, ordinal: 191, endOrdinal: 223 },
-    { id: 'times', title: 'כ״ח העתים', aliases: ['שיר העתים', 'שיר העיתים', 'עת ללדת', 'עתים', 'עיתים'], book: 'קהלת', bookSlug: 'ecclesiastes',
+    { id: 'times', title: '28 העתים', aliases: ['כ״ח העתים', 'שיר העתים', 'שיר העיתים', 'עת ללדת', 'עתים', 'עיתים'], book: 'קהלת', bookSlug: 'ecclesiastes',
         chapter: 3, firstVerse: 2, lastVerse: 8, ordinal: 3, endOrdinal: 30 },
     { id: 'kings-list', kind: 'passage', title: 'רשימת מלכי כנען', aliases: ['מלכי כנען', 'שלושים ואחד מלכים'], book: 'יהושע', bookSlug: 'joshua',
         chapter: 12, firstVerse: 9, lastVerse: 24, ordinal: 42, endOrdinal: 58 },

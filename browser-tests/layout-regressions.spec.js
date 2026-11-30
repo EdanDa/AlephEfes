@@ -29,9 +29,9 @@ test('phone sharing menu dismisses on an outside click and Escape', async ({ pag
     await trigger.click();
     await menu.locator('strong').click();
     await expect(menu).toHaveAttribute('open', '');
-    await page.getByRole('searchbox').click();
+    await page.locator('.app-textarea').click();
     await expect(menu).not.toHaveAttribute('open', '');
-    await expect(page.getByRole('searchbox')).toBeFocused();
+    await expect(page.locator('.app-textarea')).toBeFocused();
     await trigger.click();
     await trigger.press('Escape');
     await expect(menu).not.toHaveAttribute('open', '');
@@ -90,16 +90,20 @@ for (const [width, lang, theme] of [[320, 'en', 'light'], [390, 'he', 'dark'], [
         const field = await editor.locator('.app-textarea').boundingBox();
         expect(Math.abs(mode.x + mode.width - field.x - field.width)).toBeLessThan(2);
         const reset = editor.getByRole('button', { name: lang === 'he' ? 'אפס טקסט' : 'Reset text', exact: true });
+        await expect(reset).toBeHidden();
+        expect(Math.abs((await editor.locator('.app-text-size-control').boundingBox()).x - field.x)).toBeLessThan(2);
+        await page.locator('.app-textarea').fill('אור גשג שגג');
+        const populatedMode = await editor.locator('.app-mode-toggle').boundingBox();
+        expect(populatedMode.width).toBeCloseTo(source.width, 0);
+        expect(populatedMode.height).toBeCloseTo(source.height, 0);
         const clearBox = await reset.boundingBox();
         const font = await editor.locator('.app-text-size-control').boundingBox();
-        expect(mode.x - clearBox.x - clearBox.width).toBeGreaterThanOrEqual(0);
-        expect(mode.x - clearBox.x - clearBox.width).toBeLessThan(10);
+        expect(populatedMode.x - clearBox.x - clearBox.width).toBeGreaterThanOrEqual(0);
+        expect(populatedMode.x - clearBox.x - clearBox.width).toBeLessThan(10);
         expect(Math.abs(font.x - field.x)).toBeLessThan(2);
         for (const control of [clearBox, font]) {
-            expect(Math.abs(control.y + control.height / 2 - mode.y - mode.height / 2)).toBeLessThan(2);
+            expect(Math.abs(control.y + control.height / 2 - populatedMode.y - populatedMode.height / 2)).toBeLessThan(2);
         }
-        await expect(reset).toBeDisabled();
-        await page.locator('.app-textarea').fill('אור גשג שגג');
         await expect(reset).toBeEnabled();
         expect((await reset.boundingBox()).y).toBeLessThan((await page.locator('.app-textarea').boundingBox()).y);
         await page.screenshot({ path: testInfo.outputPath('editor.png'), scale: 'css' });

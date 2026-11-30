@@ -46,6 +46,8 @@ for (const [width, lang] of [[320, 'en'], [390, 'he'], [1440, 'en']]) {
         const region = page.getByRole('search');
         const input = region.getByRole('searchbox');
         const editor = page.locator('.app-textarea');
+        const clear = region.getByRole('button', { name: lang === 'he' ? 'אפס חיפוש' : 'Reset search' });
+        await expect(clear).toBeHidden();
         await editor.fill('אור');
         await input.fill('את');
         const next = region.getByRole('button', { name: lang === 'he' ? 'תוצאות נוספות' : 'More results', exact: true });
@@ -57,7 +59,6 @@ for (const [width, lang] of [[320, 'en'], [390, 'he'], [1440, 'en']]) {
         await expect(region.getByRole('status')).toContainText('9–16');
         expect(await list.evaluate(el => el.scrollTop)).toBe(0);
         const hide = region.getByRole('button', { name: lang === 'he' ? 'הסתר תוצאות' : 'Hide results' });
-        const clear = region.getByRole('button', { name: lang === 'he' ? 'אפס חיפוש' : 'Reset search' });
         await expect(clear).toHaveText(lang === 'he' ? 'אפס' : 'Reset');
         const clearBox = await clear.boundingBox();
         const inputBox = await input.boundingBox();
@@ -88,12 +89,14 @@ for (const [width, lang] of [[320, 'en'], [390, 'he'], [1440, 'en']]) {
         await expect(region.getByRole('status')).toHaveCount(0);
         await clear.click();
         await expect(input).toHaveValue('');
+        await expect(clear).toBeHidden();
         await expect(input).toBeFocused();
         await expect(editor).toHaveValue('אור');
         await input.fill('את');
         await expect(region.getByRole('status')).toContainText('1–8');
         await page.getByRole('button', { name: lang === 'he' ? 'אפס טקסט' : 'Reset text' }).click();
         await expect(editor).toHaveValue('');
+        await expect(page.locator('.app-input-toolbar .app-reset')).toBeHidden();
         await expect(input).toHaveValue('את');
         await input.fill('תתתתתתת');
         await expect(region.getByRole('status')).toHaveText(lang === 'he' ? 'לא נמצאו מופעים בכתיב הזה.' : 'No matches for this spelling.');

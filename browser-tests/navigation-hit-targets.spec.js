@@ -123,7 +123,7 @@ for (const { theme, width, blockCdn } of desktopCases) {
         await expect(page.locator('.app-analysis-results')).toHaveAttribute('aria-busy', 'false');
         await expect(page.locator('.app-view-nav')).toHaveCSS('position', 'sticky');
         await page.getByRole('button', { name: 'פתח הכל', exact: true }).click();
-        const choice = page.getByRole('button', { name: 'ספירה מ־0', exact: true });
+        const choice = page.getByRole('button', { name: 'מ-0', exact: true });
         await alignWithNavigation(choice);
         const nav = await page.locator('.app-view-nav').boundingBox();
         const pill = await page.locator('.app-view-tabs').boundingBox();

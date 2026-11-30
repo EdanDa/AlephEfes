@@ -229,8 +229,8 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
                     )}
                 </div>
 
-                {manifest && (
-                    <div className={`tanakh-division-tabs inline-flex mt-4 p-1 rounded-full ${isDarkMode ? 'bg-gray-700' : 'bg-slate-200'}`}>
+                <div className="tanakh-browse-controls">
+                    {manifest && <div className={`tanakh-division-tabs p-1 rounded-full ${isDarkMode ? 'bg-gray-700' : 'bg-slate-200'}`}>
                         {manifest.divisions.map((division) => (
                             <button
                                 key={division.id}
@@ -242,17 +242,19 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
                                 {t(division.name)}
                             </button>
                         ))}
+                    </div>}
+                    <div className="tanakh-reading-picker">
+                        <CatalogPicker label={t('שירה ומזמורים')} placeholder={t('שירה ומזמורים')}
+                            value={fullSong?.id} options={songs.map(song => ({
+                                id: song.id, label: passageTitle(song), detail: t(song.book) + ' \u2066' + songNumbers(song) + '\u2069',
+                                group: t(song.kind === 'psalm' ? 'תהלים' : song.kind === 'lament' ? 'איכה' : 'שירות וקטעים'),
+                                keywords: [song.title, song.book, ...(song.aliases || []), song.kind === 'psalm' ? 'תהילים' : ''].join(' '),
+                            }))} onChoose={id => onOpen(songs.find(song => song.id === id))} />
                     </div>
-                )}
+                </div>
             </div>
 
             <div className="tanakh-content p-5">
-                <div className="tanakh-reading-picker"><CatalogPicker label={t('שירה ומזמורים')} placeholder={t('בחירת קטע לקריאה')}
-                    value={fullSong?.id} options={songs.map(song => ({
-                        id: song.id, label: passageTitle(song), detail: t(song.book) + ' \u2066' + songNumbers(song) + '\u2069',
-                        group: t(song.kind === 'psalm' ? 'תהלים' : song.kind === 'lament' ? 'איכה' : 'שירות וקטעים'),
-                        keywords: [song.title, song.book, ...(song.aliases || []), song.kind === 'psalm' ? 'תהילים' : ''].join(' '),
-                    }))} onChoose={id => onOpen(songs.find(song => song.id === id))} /></div>
                 {activeDivision && (
                     <div className="tanakh-books flex flex-wrap gap-2 mb-5" aria-label={t("ספרים")}>
                         {activeDivision.books.map((book) => (
@@ -342,7 +344,7 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
                                 <div className="tanakh-location flex justify-between gap-3"><dt>{t("איתור")}</dt><dd className="font-semibold text-left">{locatorRangeLabel(activeSelection.locators)}</dd></div>
                                 <div className="flex justify-between"><dt>{t("פרשיות")}</dt><dd className="font-semibold">{activeSelection.sectionCount.toLocaleString('he-IL')}</dd></div>
                                 <div className="flex justify-between"><dt>{t("מילים")}</dt><dd className="font-semibold">{activeSelection.wordCount.toLocaleString('he-IL')}</dd></div>
-                                <div className="tanakh-letter-count flex justify-between" title={t("אותיות החישוב בלבד; ללא ניקוד, טעמים, רווחים וסימני פיסוק.")}><dt>{t("אותיות")}</dt><dd className="font-semibold">{activeSelection.letterCount.toLocaleString('he-IL')}</dd></div>
+                                <div className="tanakh-letter-count flex justify-between"><dt>{t("אותיות")}</dt><dd className="font-semibold">{activeSelection.letterCount.toLocaleString('he-IL')}</dd></div>
                                 <div className="flex justify-between"><dt>{t("גבול אחרון")}</dt><dd className="font-semibold">{activeSelection.boundaryAfter?.upstreamMarker || t('סוף הספר')}</dd></div>
                             </dl>
                         </div>

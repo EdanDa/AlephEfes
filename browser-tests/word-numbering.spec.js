@@ -12,8 +12,30 @@ async function open(page, mode = 'aleph-zero', extra = {}) {
     await page.getByRole('button', { name: 'פתח הכל', exact: true }).click();
 }
 const numbers = (line) => line.locator('.research-detail-position');
-const choice = (page, start) => page.getByRole('group', { name: 'תחילת מספור המילים' }).getByRole('button', { name: `ספירה מ־${start}`, exact: true });
+const choice = (page, start) => page.getByRole('group', { name: 'תחילת מספור המילים' }).getByRole('button', { name: `מ-${start}`, exact: true });
 const summaryLetters = (page) => page.locator('.app-stats-grid > div').filter({ has: page.getByText('אותיות', { exact: true }) }).locator('.app-stat-value');
+
+for (const width of [320, 390, 1280]) test(`folded lines and text statistics fit a compact layout at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 850 });
+    await open(page, 'aleph-zero', { text: 'עת ללדת\nועת למות\nעת לטעת' });
+    await page.getByRole('button', { name: 'קפל הכל', exact: true }).click();
+    const lines = page.locator('.app-line-disclosure');
+    await expect(lines.first()).toHaveAttribute('aria-expanded', 'false');
+    const first = await lines.nth(0).boundingBox();
+    const second = await lines.nth(1).boundingBox();
+    expect(second.y - first.y).toBeLessThan(width < 600 ? 145 : 82);
+    await expect(lines.first().locator('.app-line-total')).toHaveCount(4);
+    await lines.first().scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath('folded-lines.png') });
+    await lines.first().click();
+    await expect(page.locator('.app-line-card').first().locator('tbody tr')).toHaveCount(2);
+    await page.getByRole('button', { name: 'נתוני הטקסט', exact: true }).click();
+    const grid = page.locator('.app-stats-grid');
+    await expect(grid.locator('.app-stat-value')).toHaveCount(7);
+    expect((await grid.boundingBox()).height).toBeLessThan(width < 600 ? 245 : 105);
+    expect(await grid.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await page.locator('.app-stats-panel').screenshot({ path: testInfo.outputPath('stats.png') });
+});
 
 for (const mode of ['aleph-zero', 'aleph-one']) test(`line letter counts use every canonical occurrence before filtering (${mode})`, async ({ page }) => {
     const passage = 'אָב ה אב־מם ם ך\nא\n\nבית שן';

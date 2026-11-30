@@ -52,6 +52,10 @@ test('the reading picker opens the 22 stanzas of Psalm 119 and the shared sectio
     await page.goto('/?lang=he');
     await page.getByRole('button', { name: 'פתח תנ״ך', exact: true }).click();
     const picker = page.getByRole('combobox', { name: 'שירה ומזמורים' });
+    await expect(page.locator('.tanakh-browse-controls').getByRole('combobox')).toHaveAccessibleName('שירה ומזמורים');
+    await picker.fill('28 העתים');
+    await picker.press('Enter');
+    await expect(page.locator('.tanakh-song-heading')).toContainText('28 העתים');
     await picker.fill('119');
     await picker.press('Enter');
     await expect(page.getByRole('heading', { name: 'מזמור 119 · תהלים 119:1–176' })).toBeFocused();

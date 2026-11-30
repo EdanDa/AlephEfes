@@ -124,7 +124,7 @@ export default function WordInspector({ request, state, dispatch, onClose, onFoc
             </p>
             <fieldset className="research-numbering"><legend>{t("מיקומים ביחידה")}</legend><label><input type="checkbox" checked={showWords} onChange={(event) => setShowWords(event.target.checked)} />{t(" מספור מילים")}</label><label><input type="checkbox" checked={showLetters} onChange={(event) => setShowLetters(event.target.checked)} />{t(" מספור אותיות")}</label><label><input type="checkbox" checked={showCenters} onChange={(event) => setShowCenters(event.target.checked)} />{t(" סמני מרכז")}</label></fieldset>
             {showCenters && <p>{t("מרכז המילים: ")}{centerLabel(unit.wordCenter)}{t(" · מרכז האותיות: ")}{centerLabel(unit.letterCenter)}</p>}
-            <p className="research-definition">{t("המיקומים מתחילים ב־1. נספרות רק אותיות החישוב העבריות; ניקוד, טעמים, רווחים ומקף אינם אותיות. ביחידה זוגית המרכז נמצא בין שני האיברים המרכזיים.")}</p>
+            <p className="research-definition">{t("המיקומים מתחילים ב־1. ביחידה זוגית המרכז נמצא בין שני האיברים המרכזיים.")}</p>
             <UnitPassage unit={unit} word={word} position={token.position} showWords={showWords} showLetters={showLetters} showCenters={showCenters} />
             <button className="research-load" onClick={() => onNote({ word, focus: { unit, word, occurrence, scope, totalOccurrences: occurrences.length, corpusHash: corpus?.corpus.contentHash } })}>{t("הערת מחקר")}</button>
             {scope === 'corpus' && <button className="research-load" onClick={loadIntoAnalysis}>{t("טען פרשיה זו לניתוח הראשי")}</button>}

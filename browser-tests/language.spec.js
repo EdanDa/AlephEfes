@@ -55,7 +55,9 @@ for (const width of [320, 1280]) {
             await page.keyboard.press('Escape');
             await expect(tooltip).toBeHidden();
             await middleTab.click();
-            const line = page.locator('.app-line-heading-row').first();
+            const disclosure = page.locator('.app-line-disclosure').first();
+            if (await disclosure.getAttribute('aria-expanded') === 'false') await disclosure.click();
+            const line = disclosure.locator('.app-line-heading-row');
             await expectCenteredText(line.getByRole('heading'), line);
             const lines = page.locator('.app-segmented-control button').first();
             await expectCenteredText(lines, lines);
@@ -121,6 +123,8 @@ test('the source badge reserves the taller translation across phone wrapping wid
         return sizes;
     });
     await expect(badge).toHaveText('MAM · בראשית · פרשיה 32');
+    const searchField = await page.getByRole('searchbox').boundingBox();
+    expect((await badge.boundingBox()).y).toBeGreaterThanOrEqual(searchField.y + searchField.height);
     const hebrew = await heights();
     expect(new Set(hebrew).size).toBeGreaterThan(1);
     await page.locator('.app-language-switch').click();
