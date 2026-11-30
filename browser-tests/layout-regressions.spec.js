@@ -2,6 +2,70 @@ import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 const genesis = JSON.parse(fs.readFileSync('public/corpus/books/genesis.json', 'utf8'));
 const section = genesis.sections[74];
+
+for (const [width, lang, theme] of [[320, 'en', 'light'], [390, 'he', 'dark'], [1440, 'he', 'dark']]) {
+    test(`centered editor controls and shared word values at ${width}px`, async ({ page }, testInfo) => {
+        await page.setViewportSize({ width, height: 850 });
+        await page.emulateMedia({ colorScheme: theme });
+        await page.goto('/?lang=' + lang);
+        const editor = page.locator('.app-card:has(.app-textarea)');
+        const middle = box => box.x + box.width / 2;
+        for (const control of ['.app-mode-toggle', '.app-source-controls button']) {
+            expect(Math.abs(middle(await editor.locator(control).boundingBox()) - middle(await editor.boundingBox()))).toBeLessThan(2);
+        }
+        const reset = editor.locator('.app-clear-control button');
+        await expect(reset).toBeDisabled();
+        await page.locator('.app-textarea').fill('אור גשג שגג');
+        await expect(reset).toBeEnabled();
+        expect((await reset.boundingBox()).y).toBeLessThan((await page.locator('.app-textarea').boundingBox()).y);
+        await page.screenshot({ path: testInfo.outputPath('editor.png'), scale: 'css' });
+        const legend = page.locator('.app-display-filters');
+        expect(await editor.locator('.app-display-filters').count()).toBe(0);
+        expect((await legend.boundingBox()).y).toBeLessThanOrEqual((await page.locator('.app-analysis-results').boundingBox()).y);
+        const word = page.locator('.app-word-card').filter({ has: page.getByText('אור', { exact: true }) });
+        const shared = word.locator('.word-value-group').filter({ has: page.getByText('105', { exact: true }) });
+        await expect(shared.locator('.layer-mark')).toHaveCount(2);
+        await word.scrollIntoViewIfNeeded();
+        for (const id of ['U', 'T', 'H']) {
+            const color = await legend.locator(`[data-layer="${id}"]`).evaluate(el => getComputedStyle(el).color);
+            await expect(word.locator(`[data-layer="${id}"]`)).toHaveCSS('color', color);
+        }
+        const number = await shared.locator('bdi').boundingBox();
+        const marks = await shared.locator('.word-layer-marks').boundingBox();
+        expect(Math.abs(middle(number) - middle(marks))).toBeLessThan(1);
+        expect(number.y + number.height).toBeLessThanOrEqual(marks.y + 1);
+        await word.click();
+        await expect(word.locator('[data-layer="U"]')).toHaveAttribute('fill', 'currentColor');
+        await expect(shared.locator('[data-layer="H"]')).toHaveAttribute('fill', 'none');
+        await page.screenshot({ path: testInfo.outputPath('groups.png'), scale: 'css' });
+        await legend.getByRole('button', { name: lang === 'he' ? 'עשרות' : 'Tens', exact: true }).click();
+        await expect(shared.locator('.layer-mark')).toHaveCount(1);
+        await expect(shared.locator('.word-layer-marks')).toHaveAttribute('data-shared', 'false');
+        await reset.click();
+        await expect(page.locator('.app-textarea')).toHaveValue('');
+    });
+}
+
+test.describe('desktop trackpad scrolling', () => {
+    test.use({ isMobile: false, hasTouch: false, viewport: { width: 1280, height: 800 } });
+    test('the document stays on its horizontal axis and still scrolls vertically', async ({ page }) => {
+        await page.goto('/');
+        await page.locator('.app-textarea').fill(section.calculationText);
+        const card = page.locator('.workspace-word-grid').first();
+        await card.scrollIntoViewIfNeeded();
+        const top = await page.evaluate(() => scrollY);
+        await page.mouse.move(400, 460);
+        for (const delta of [650, -650]) {
+            await page.mouse.wheel(delta, 0);
+            await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+            expect(await page.evaluate(() => [scrollX, visualViewport.pageLeft])).toEqual([0, 0]);
+        }
+        await expect(page.locator('html')).toHaveCSS('overscroll-behavior-x', 'none');
+        expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+        await page.mouse.wheel(0, -240);
+        await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(top);
+    });
+});
 for (const theme of ['light', 'dark']) for (const width of [320, 390, 1440]) test(`long corpus layout: ${theme} ${width}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width === 1440 ? 1000 : 844 });
     await page.addInitScript(({ theme, text }) => {

@@ -20,7 +20,7 @@ async function loadSearchData() {
     return { index: buildSpellingIndex(index), books, contentHash: manifest.contentHash };
 }
 
-export default function TanakhSearch({ onOpen, children }) {
+export default function TanakhSearch({ onOpen }) {
     const language = useLanguage();
     const [query, setQuery] = useState('');
     const [data, setData] = useState(null);
@@ -96,7 +96,6 @@ export default function TanakhSearch({ onOpen, children }) {
                         </button>}
                     </div>}
                 </div>
-                {children}
             </div>
             <input ref={inputRef} id="tanakh-search" className="workspace-search-field" type="search" dir="rtl" lang={query ? 'he' : language} autoComplete="off" spellCheck={false} onKeyDown={handleKey}
                 placeholder={t('חפש מילה או צירוף')} value={query}

@@ -30,7 +30,6 @@ import {
     getWordValues,
     isValueVisible,
     isWordVisible,
-    layersMatching,
     strongestLayer,
 } from './core/analysisCore';
 import {
@@ -77,7 +76,9 @@ const SAFE_BASE_LETTER_VALUES = typeof BASE_LETTER_VALUES !== 'undefined' ? BASE
 
 const GlobalStyles = () => (
     <style>{`
-        html { overflow-y: scroll; }
+        html { overflow-y: scroll; overflow-x: hidden; overscroll-behavior-x: none; }
+        body { overscroll-behavior-x: none; }
+        .app-shell { overflow-x: clip; }
         button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
             outline: 3px solid #2563eb;
             outline-offset: 3px;
@@ -426,6 +427,7 @@ const GlobalStyles = () => (
 // -----------------------------------------------------------------------------
 const Icon = React.memo(({ name, className }) => {
     switch (name) {
+        case 'reset': return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.8 7.2M4 4v6h6"/></svg>;
         case 'book': return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="M12 6c-3-2-6-2.5-10-1v14c4-1.5 7-1 10 1 3-2 6-2.5 10-1V5c-4-1.5-7-1-10 1Zm0 0v14"/></svg>;
         case 'research': return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>;
         case 'sun': return <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>;
@@ -444,6 +446,19 @@ const Icon = React.memo(({ name, className }) => {
     }
 });
 
+const CARD_LAYERS = { U: 'יחידות', T: 'עשרות', H: 'מאות' };
+
+function LayerMark({ layer, filled = false }) {
+    const colors = LAYER_COLORS[layer];
+    return <svg className="layer-mark" data-layer={layer} viewBox="0 0 16 16" aria-hidden="true"
+        style={{ '--layer-light': colors.strokeLight, '--layer-dark': colors.strokeDark }}
+        stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" fill={filled ? 'currentColor' : 'none'}>
+        {layer === 'U' && <path d="M8 2 1.5 13.5h13Z" />}
+        {layer === 'T' && <rect x="2.5" y="2.5" width="11" height="11" rx="1" />}
+        {layer === 'H' && <circle cx="8" cy="8" r="5.75" />}
+    </svg>;
+}
+
 const Legend = React.memo(() => {
     useLanguage();
     const { primeColor, filters } = useAppFilters();
@@ -458,75 +473,20 @@ const Legend = React.memo(() => {
     };
 
     const primeColorClasses = COLOR_PALETTE[primeColor];
-    const getFilterStyle = (key, activeClass, inactiveClass, baseClass = "") => {
-        const isActive = filters[key];
-        return `cursor-pointer transition-all duration-200 rounded-full px-2 py-0.5 select-none ${isActive ? activeClass : inactiveClass} ${baseClass}`;
-    };
-
     return (
         <>
         <PrimeColorPicker ref={colorPicker} anchor={legend} color={primeColor} onChange={(color) => dispatch({ type: 'SET_PRIME_COLOR', payload: color })} />
         <div ref={legend} data-prime-color={primeColor} className="app-legend relative" onMouseEnter={() => colorPicker.current?.show()} onMouseLeave={() => colorPicker.current?.leave()} onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); colorPicker.current?.show(true); } }}>
-            <div role="group" aria-labelledby="display-filter-label" className="app-legend-items items-center text-base text-slate-700 dark:text-gray-300 bg-slate-100/70 dark:bg-gray-700/50 px-3 py-1.5 rounded-full noselect">
-                 <button
-                    aria-pressed={filters.Prime}
-                    aria-description={t("חץ למטה לבחירת צבע הראשוניים")}
-                    onClick={() => toggleFilter('Prime')}
-                    className={getFilterStyle(
-                        'Prime',
-                        'bg-violet-100 text-violet-900 dark:bg-violet-400/25 dark:text-violet-50',
-                        'bg-slate-300/35 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400',
-                        'flex items-center gap-2'
-                    )}
-                 >
-                    <span className={`inline-flex items-center justify-center w-5 h-5 rounded-full ${filters['Prime'] ? 'bg-violet-100 dark:bg-violet-500/25' : 'bg-white dark:bg-slate-700/70'} ${primeColorClasses.light} ${primeColorClasses.dark} text-sm font-bold`}>♢</span>
-                    <span className={filters['Prime'] ? `font-semibold ${primeColorClasses.light} ${primeColorClasses.dark}` : ''}>{t("ראשוני")}</span>
-                 </button>
-                 <button
-                    aria-pressed={filters.U}
-                    onClick={() => toggleFilter('U')}
-                    className={getFilterStyle(
-                        'U',
-                        'bg-sky-100 text-sky-900 dark:bg-sky-500/25 dark:text-sky-50',
-                        'bg-slate-300/35 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400',
-                        'flex items-center gap-2'
-                    )}
-                 >
-                    <div className={`inline-flex items-center justify-center w-5 h-5 rounded-full ${filters['U'] ? 'text-sky-800 dark:bg-sky-500/20 dark:text-sky-200' : 'text-slate-500 dark:bg-slate-700/70 dark:text-sky-500'}`}>
-                        <svg width="14" height="12" viewBox="0 0 14 12" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3"><path d="M7 1L1 11H13L7 1Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/></svg>
-                    </div>
-                    <span className={filters['U'] ? "font-semibold text-sky-900 dark:text-white" : "text-slate-600 dark:text-slate-400"}>{t("יחידות")}</span>
-                 </button>
-                 <button
-                    aria-pressed={filters.T}
-                    onClick={() => toggleFilter('T')}
-                    className={getFilterStyle(
-                        'T',
-                        'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/25 dark:text-emerald-50',
-                        'bg-slate-300/35 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400',
-                        'flex items-center gap-2'
-                    )}
-                 >
-                    <div className={`inline-flex items-center justify-center w-5 h-5 rounded-full ${filters['T'] ? 'text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200' : 'text-slate-500 dark:bg-slate-700/70 dark:text-emerald-500'}`}>
-                        <div className="w-3 h-3 border-2 border-current"></div>
-                    </div>
-                    <span className={filters['T'] ? "font-semibold text-emerald-900 dark:text-white" : "text-slate-600 dark:text-slate-400"}>{t("עשרות")}</span>
-                 </button>
-                 <button
-                    aria-pressed={filters.H}
-                    onClick={() => toggleFilter('H')}
-                    className={getFilterStyle(
-                        'H',
-                        'bg-purple-100 text-purple-900 dark:bg-purple-500/25 dark:text-purple-50',
-                        'bg-slate-300/35 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400',
-                        'flex items-center gap-2'
-                    )}
-                 >
-                    <div className={`inline-flex items-center justify-center w-5 h-5 rounded-full ${filters['H'] ? 'text-purple-800 dark:bg-purple-500/20 dark:text-purple-200' : 'text-slate-500 dark:bg-slate-700/70 dark:text-purple-500'}`}>
-                        <div className="w-3 h-3 rounded-full border-2 border-current"></div>
-                    </div>
-                    <span className={filters['H'] ? "font-semibold text-purple-900 dark:text-white" : "text-slate-600 dark:text-slate-400"}>{t("מאות")}</span>
-                 </button>
+            <div role="group" aria-labelledby="display-filter-label" className="app-legend-items noselect">
+                <button type="button" aria-pressed={filters.Prime} aria-description={t("חץ למטה לבחירת צבע הראשוניים")} onClick={() => toggleFilter('Prime')}>
+                    <span className={`filter-prime-mark ${primeColorClasses.light} ${primeColorClasses.dark}`}>♢</span>
+                    <span>{t('ראשוני')}</span>
+                </button>
+                {Object.entries(CARD_LAYERS).map(([layer, label]) =>
+                    <button key={layer} type="button" aria-pressed={filters[layer]} onClick={() => toggleFilter(layer)}>
+                        <LayerMark layer={layer} filled={filters[layer]} /><span>{t(label)}</span>
+                    </button>
+                )}
             </div>
         </div>
         </>
@@ -573,50 +533,19 @@ const TotalNumberDisplay = memo(({ value, isPrimeFlag, primeColor, layer, filter
     return <p className={`text-3xl font-bold selectable cursor-default ${isPrimeFlag ? `${primeColorClasses.light} ${primeColorClasses.dark}` : 'text-gray-800 dark:text-gray-200'}`}>{value} {isPrimeFlag && <span className="mr-2 text-xl">♢</span>}</p>;
 });
 
-const WordValuesDisplay = memo(({ wordData, isDarkMode, matches, connectionValues, hoveredWord, primeColor, filters }) => {
+const WordValuesDisplay = memo(({ wordData, isDarkMode, activeValues, connectionValues, primeColor, filters }) => {
     const primeColorClasses = COLOR_PALETTE[primeColor];
-    const groupedValues = getGroupedWordValues(wordData, filters);
-    const connectionValueSet = connectionValues || EMPTY_SET;
-
-    const getSourceLayer = (src, val) => {
-        const avail = availableLayers(src);
-        // Priority H > T > U to determine dominant color if value exists in multiple source layers.
-        if (avail.includes('H') && src.hundreds === val) return 'H';
-        if (avail.includes('T') && src.tens === val) return 'T';
-        if (avail.includes('U') && src.units === val) return 'U';
-        return null;
-    };
-
-    const renderLayerSymbol = (layer, iconStroke, iconFill) => {
-        if (layer === 'U') return <svg width="14" height="12" viewBox="0 0 14 12" fill={iconFill} xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3"><path d="M7 1L1 11H13L7 1Z" stroke={iconStroke} strokeWidth="2" strokeLinejoin="round"/></svg>;
-        if (layer === 'T') return <div className="w-3 h-3 border-2" style={{ borderColor: iconStroke, background: iconFill }}></div>;
-        return <div className="w-3 h-3 rounded-full border-2" style={{ borderColor: iconStroke, background: iconFill }}></div>;
-    };
-
     return (
-        <div className={`grid grid-flow-col auto-cols-max gap-x-2 text-xs font-mono tracking-wider justify-center ${isDarkMode ? 'text-gray-300' : 'text-slate-700'}`}>
-            {groupedValues.map((group) => (
-                <div key={group.value} className="flex flex-col items-center noselect">
-                    <span className={group.isPrime ? `${primeColorClasses.light} ${primeColorClasses.dark}` : ''}>{group.value}{group.isPrime && '♢'}</span>
-                    <div className="mt-0.5 flex items-center justify-center gap-1 min-h-3">
-                        {group.layers.map(({ layer }) => {
-                            // 'matches' contains layers from the TARGET word that match the ACTIVE word.
-                            const isHit = hoveredWord && connectionValueSet.has(group.value) && matches.includes(layer);
-                            const srcLayer = isHit ? getSourceLayer(hoveredWord, group.value) : null;
-                            const dotColor = srcLayer ? LAYER_COLORS[srcLayer].dot : null;
-                            // Restored layer-colored icons logic for connections.
-                            const iconStroke = dotColor || (isDarkMode ? '#ffffff60' : '#00000040');
-                            const iconFill = dotColor || 'transparent';
-
-                            return (
-                                <div key={layer} className="flex items-center justify-center h-3 w-3.5">
-                                    {renderLayerSymbol(layer, iconStroke, iconFill)}
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            ))}
+        <div className={`word-values font-mono ${isDarkMode ? 'text-gray-300' : 'text-slate-700'}`} dir="rtl">
+            {getGroupedWordValues(wordData, filters).map(({ value, layers, isPrime }) => {
+                const connected = connectionValues.has(value) && activeValues.some(entry => entry.value === value);
+                return <div className="word-value-group" key={value} title={layers.map(({ layer }) => t(CARD_LAYERS[layer])).join(' / ')}>
+                    <bdi dir="ltr" className={isPrime ? `${primeColorClasses.light} ${primeColorClasses.dark}` : ''}>{value}{isPrime && '♢'}</bdi>
+                    <span className="word-layer-marks" data-shared={layers.length > 1}>
+                        {layers.map(({ layer }) => <LayerMark key={layer} layer={layer} filled={connected} />)}
+                    </span>
+                </div>;
+            })}
         </div>
     );
 });
@@ -814,9 +743,9 @@ const WordCard = memo(({ wordData, activeWord, activeWordKey, isConnectedToActiv
         topLayer = strongestLayer(sourceLayers);
     }
     
-    // matches is used to determine WHICH icon to light up (target perspective)
-    const matches = (activeWord && (isSelf || isConnectedToActive)) ? layersMatching(activeWord, wordData).filter(L => availableLayers(wordData).includes(L)) : [];
-    
+    const activeValues = activeWord && (isSelf || isConnectedToActive)
+        ? getWordValues(activeWord).filter(entry => isValueVisible(entry.layer, entry.isPrime, filters))
+        : [];
     // Reverted to pastel background logic
     const baseBg = isDarkMode ? 'rgba(255,255,255,0.08)' : '#f4f6f9';
     const tint = !isSelf && topLayer ? (isDarkMode ? LAYER_COLORS[topLayer].dark : LAYER_COLORS[topLayer].light) : baseBg;
@@ -839,7 +768,7 @@ const WordCard = memo(({ wordData, activeWord, activeWordKey, isConnectedToActiv
 
     const cardStyle = {
         background: tint,
-        opacity: !isDarkMode && !activeWord || isSelf || isConnectedToActive ? 1 : 0.75,
+        opacity: !activeWord || isSelf || isConnectedToActive ? 1 : 0.75,
         border: `2px solid ${borderColor}`,
         cursor: 'pointer',
     };
@@ -866,7 +795,7 @@ const WordCard = memo(({ wordData, activeWord, activeWordKey, isConnectedToActiv
             onClick={handleClick}
         >
             <div className={`research-word-title font-bold text-xl ${isDarkMode ? 'text-gray-100' : 'text-slate-900'}`}>{wordData.word}</div>
-            <WordValuesDisplay wordData={wordData} isDarkMode={isDarkMode} matches={matches} connectionValues={connectionValues} hoveredWord={activeWord} primeColor={primeColor} filters={filters}/>
+            <WordValuesDisplay wordData={wordData} isDarkMode={isDarkMode} activeValues={activeValues} connectionValues={connectionValues} primeColor={primeColor} filters={filters}/>
         </button>
         <InspectWord word={wordData.word} compact />
         </div>
@@ -2030,8 +1959,8 @@ const App = () => {
                 <>
                     <div className={`app-card p-6 rounded-xl border mb-8 transition-all ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)] hover:shadow-xl'}`}>
                         <div className="app-editor-heading">
-                            <TanakhSearch onOpen={openTanakhResult}>
-                                <div className="app-source-controls">
+                            <div className="app-source-controls">
+                                <div className="app-source-button-row">
                                     <button
                                         type="button"
                                         onClick={() => setTanakhPanel(panel => panel ? null : { key: 0, hit: null })}
@@ -2041,9 +1970,10 @@ const App = () => {
                                         <Icon name="book" className="w-5 h-5 shrink-0" />
                                         <BilingualLabel message={isTanakhOpen ? 'סגור תנ״ך' : 'פתח תנ״ך'} />
                                     </button>
-                                    {corpusSelection && <SourceBadge selection={corpusSelection} song={selectedSong} isDarkMode={isDarkMode} />}
                                 </div>
-                            </TanakhSearch>
+                                {corpusSelection && <SourceBadge selection={corpusSelection} song={selectedSong} isDarkMode={isDarkMode} />}
+                            </div>
+                            <TanakhSearch onOpen={openTanakhResult} />
                         </div>
                         {isTanakhOpen && (
                             <Suspense fallback={<div className={`rounded-xl border p-8 mb-8 text-center ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-slate-300'}`}>{t("טוען תנ״ך…")}</div>}>
@@ -2051,10 +1981,15 @@ const App = () => {
                             </Suspense>
                         )}
                         <div className="app-input-toolbar">
-                            <label htmlFor="text-input" className="app-section-label">{t("טקסט לניתוח")}</label>
+                            <label htmlFor="text-input" className="app-section-label"><BilingualLabel message="טקסט לניתוח" /></label>
                             <div className={`app-mode-toggle flex items-center p-1 rounded-full justify-self-start w-fit ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
                                 <button aria-pressed={mode === 'aleph-zero'} onClick={() => handleModeChange('aleph-zero')} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === 'aleph-zero' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><bdo dir="ltr">א=0</bdo></button>
                                 <button aria-pressed={mode === 'aleph-one'} onClick={() => handleModeChange('aleph-one')} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === 'aleph-one' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><bdo dir="ltr">א=1</bdo></button>
+                            </div>
+                            <div className="app-clear-control">
+                                <button type="button" onClick={handleClearText} disabled={!text}>
+                                    <Icon name="reset" className="w-4 h-4" /><BilingualLabel message="אפס" />
+                                </button>
                             </div>
                         </div>
                         <MainTextInput
@@ -2080,18 +2015,6 @@ const App = () => {
                                     </select>
                                 </span>
                             </label>
-                            <div className="app-clear-control flex justify-center">
-                                <button
-                                    type="button"
-                                    onClick={handleClearText}
-                                    disabled={!text}
-                                    className={`px-4 py-1 text-sm font-semibold rounded-md border transition-colors noselect ${!text ? 'opacity-50 cursor-not-allowed' : ''} ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white hover:bg-gray-600 disabled:hover:bg-gray-700' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100 disabled:hover:bg-white'}`}
-                                ><BilingualLabel message="אפס" /></button>
-                            </div>
-                        </div>
-                        <div className="app-display-filters">
-                            <span id="display-filter-label" className="app-section-label"><BilingualLabel message="מסנני תצוגה" /></span>
-                            <Legend />
                         </div>
                         {isPending && <p role="status" className="mt-2 text-center text-sm text-gray-600 dark:text-gray-300 noselect">{t("מחשב... התוצאות הקודמות אינן זמינות לייצוא עד לסיום.")}</p>}
                     </div>
@@ -2115,6 +2038,10 @@ const App = () => {
                     </nav>
 
                     <div ref={viewContentTopRef} />
+                    <div className="app-display-filters">
+                        <span id="display-filter-label" className="app-section-label"><BilingualLabel message="מסנני תצוגה" /></span>
+                        <Legend />
+                    </div>
                     <div className="app-analysis-results" aria-busy={isPending} inert={isAnalysisStale ? '' : undefined} style={isAnalysisStale ? { opacity: 0.6 } : undefined}>
 
                     {(view === 'research' || researchVisited) && <Suspense fallback={null}><OperatorExplorer open={view === 'research'} state={state} /></Suspense>}
