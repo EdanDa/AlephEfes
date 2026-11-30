@@ -32,7 +32,21 @@ for (const width of [320, 390, 1280]) test(`folded lines and text statistics fit
     await page.getByRole('button', { name: 'נתוני הטקסט', exact: true }).click();
     const grid = page.locator('.app-stats-grid');
     await expect(grid.locator('.app-stat-value')).toHaveCount(7);
-    expect((await grid.boundingBox()).height).toBeLessThan(width < 600 ? 245 : 105);
+    // Allow system fonts to wrap differently. Measure the surplus height in each
+    // row after its tallest metric has been given room for its label and value.
+    const rowSlack = await grid.evaluate(element => {
+        const rows = new Map();
+        for (const cell of element.children) {
+            const bounds = cell.getBoundingClientRect();
+            const [label, value, secondary] = Array.from(cell.children, child => child.getBoundingClientRect().height);
+            const inlineValue = getComputedStyle(cell).display === 'grid';
+            const content = (inlineValue ? Math.max(label, value) : label + value) + (secondary || 0);
+            rows.set(bounds.top, Math.min(rows.get(bounds.top) ?? Infinity, bounds.height - content));
+        }
+        return [...rows.values()];
+    });
+    expect(rowSlack).toHaveLength(width < 600 ? 4 : 1);
+    for (const slack of rowSlack) expect(slack).toBeLessThan(18);
     expect(await grid.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await page.locator('.app-stats-panel').screenshot({ path: testInfo.outputPath('stats.png') });
 });
