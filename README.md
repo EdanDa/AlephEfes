@@ -14,7 +14,9 @@ The **Research** tab offers 22 editable rules and a formula editor for defining 
 
 Tanakh search shows exact written forms first. For a single word, expand the additional matches to see attested prefixes and spelling variants grouped by their MAM spelling. Occurrences share an annotated lexical entry, inflection (including suffixes), and a consonantal form compared with and without ו and י. An unpointed query can represent multiple readings. The optional index uses aligned written words from all 39 books. To reproduce it, run `python scripts/generate-tanakh-variants.py PATH_TO_MORPHHB --check` with the pinned source checkout. The derived annotations credit the [Open Scriptures Hebrew Bible v2.2](https://github.com/openscriptures/morphhb/tree/6a5db284c715c18b239422e57bb89684e6a19f00) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-The web calculator runs in a browser on Windows, macOS, Linux, Android and iOS. If you have the local distribution, double-click **Aleph Efes.exe** on Windows or open **Aleph Efes.html** in a desktop browser on Windows, macOS or Linux. Both include the corpus. The 🌐 control switches between Hebrew and English. To use the local version on a phone, choose **Open on my Wi-Fi** in the Windows launcher and open the displayed address on the same network.
+The web calculator runs in a browser on Windows, macOS, Linux, Android and iOS. In the Windows distribution, double-click **Aleph Efes.exe**. It opens the calculator in a dedicated Edge or Chrome window, with the default browser as a fallback. The calculator and Tanakh corpus are bundled locally. To inspect the same build on your phone, select **Open on my Wi-Fi** in the launcher and enter the displayed address on the same Wi-Fi network. The standalone **Aleph Efes.html** distribution also opens in a desktop browser. The 🌐 control switches between Hebrew and English.
+
+To rebuild the Windows executable, run `npm ci`, install PyInstaller and Pillow into your Windows Python environment, then run `python scripts/windows/build.py`. Each successful build replaces `Aleph Efes.exe` in the project folder.
 
 ## What the alphabet fixes
 

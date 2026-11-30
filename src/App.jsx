@@ -2407,7 +2407,7 @@ const App = () => {
                     </div>
                 )}
             </div>
-            {window.location.protocol !== 'file:' && !['127.0.0.1', 'localhost'].includes(window.location.hostname) && <Analytics />}
+            {import.meta.env.MODE !== 'desktop' && window.location.protocol !== 'file:' && !['127.0.0.1', 'localhost'].includes(window.location.hostname) && <Analytics />}
         </div>
     );
 };

@@ -4,8 +4,12 @@ import integrity from './corpusIntegrity.json';
 export const corpusUrl = (file) => `${import.meta.env.BASE_URL}corpus/${file}`;
 const cache = new Map();
 export async function verifyCorpusText(text, expectedHash) {
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-    const actual = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    const bytes = new TextEncoder().encode(text);
+    // Browsers on a phone's local HTTP connection don't expose SubtleCrypto.
+    const digest = globalThis.crypto?.subtle
+        ? new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+        : (await import('@noble/hashes/sha2.js')).sha256(bytes);
+    const actual = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
     if (actual !== expectedHash) throw new Error(t('קובץ המקרא אינו תואם לגרסה המאומתת. נסו לטעון שוב או לרענן את האפליקציה.'));
 }
 function load(file) {

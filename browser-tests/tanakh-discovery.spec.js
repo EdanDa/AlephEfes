@@ -1,5 +1,17 @@
 import { expect, test } from '@playwright/test';
 
+test('a phone on local HTTP can verify and open the bundled Tanakh', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(window.crypto, 'subtle', { value: undefined }));
+    await page.route('**/corpus/manifest.json', route => route.fulfill({ json: {} }), { times: 1 });
+    await page.goto('/?lang=en');
+    await page.getByRole('button', { name: 'Open Tanakh', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('differs from the verified corpus');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await page.getByRole('button', { name: 'One section', exact: true }).click();
+    await page.getByRole('button', { name: 'Analyze this section', exact: true }).click();
+    await expect(page.locator('.app-textarea')).toHaveValue(/^בראשית ברא /);
+});
+
 test('a named song opens with a numeric reference and enters analysis only on request', async ({ page }) => {
     await page.addInitScript(() => {
         const NativeWorker = window.Worker;
