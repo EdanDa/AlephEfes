@@ -3,6 +3,41 @@ import fs from 'node:fs';
 const genesis = JSON.parse(fs.readFileSync('public/corpus/books/genesis.json', 'utf8'));
 const section = genesis.sections[74];
 
+test('display filters follow the active analysis panel and keep the selected layers', async ({ page }) => {
+    await page.goto('/?lang=en');
+    const filters = page.getByRole('group', { name: 'Display filters' });
+    await expect(filters).toHaveCount(0);
+    await page.locator('.app-textarea').fill('אור שלום');
+    const tens = filters.getByRole('button', { name: 'Tens', exact: true });
+    await tens.click();
+    for (const view of ['Frequency', 'Details', 'Groups']) {
+        await page.getByRole('button', { name: view, exact: true }).click();
+        await expect(page.locator('.app-analysis-results .app-results-header .app-display-filters')).toHaveCount(1);
+        await expect(tens).toHaveAttribute('aria-pressed', 'false');
+    }
+    await page.getByRole('button', { name: 'Research', exact: true }).click();
+    await expect(filters).toHaveCount(0);
+});
+
+test('phone sharing menu dismisses on an outside click and Escape', async ({ page }) => {
+    await page.route(url => url.pathname === '/', route => route.request().method() === 'HEAD'
+        ? route.fulfill({ status: 200, headers: { 'X-Aleph-Efes-Desktop': '1' } }) : route.continue());
+    await page.route('**/_desktop/wifi', route => route.fulfill({ json: { addresses: [], url: null } }));
+    await page.goto('/?lang=en');
+    const menu = page.locator('.app-phone-access');
+    const trigger = menu.locator('summary');
+    await trigger.click();
+    await menu.locator('strong').click();
+    await expect(menu).toHaveAttribute('open', '');
+    await page.getByRole('searchbox').click();
+    await expect(menu).not.toHaveAttribute('open', '');
+    await expect(page.getByRole('searchbox')).toBeFocused();
+    await trigger.click();
+    await trigger.press('Escape');
+    await expect(menu).not.toHaveAttribute('open', '');
+    await expect(trigger).toBeFocused();
+});
+
 test('leaving the tab saves an edit that is still waiting for analysis', async ({ page }) => {
     await page.goto('/');
     const editor = page.locator('.app-textarea');
@@ -48,6 +83,10 @@ for (const [width, lang, theme] of [[320, 'en', 'light'], [390, 'he', 'dark'], [
         expect(source.x).toBeGreaterThanOrEqual(search.x + search.width);
         expect(Math.abs(source.y + source.height / 2 - search.y - search.height / 2)).toBeLessThan(2);
         const mode = await editor.locator('.app-mode-toggle').boundingBox();
+        expect(mode.width).toBeCloseTo(source.width, 0);
+        expect(mode.height).toBeCloseTo(source.height, 0);
+        const halves = await editor.locator('.app-mode-toggle button').evaluateAll(buttons => buttons.map(el => el.getBoundingClientRect().width));
+        expect(halves[0]).toBeCloseTo(halves[1], 0);
         const field = await editor.locator('.app-textarea').boundingBox();
         expect(Math.abs(mode.x + mode.width - field.x - field.width)).toBeLessThan(2);
         const reset = editor.getByRole('button', { name: lang === 'he' ? 'אפס טקסט' : 'Reset text', exact: true });
@@ -66,7 +105,12 @@ for (const [width, lang, theme] of [[320, 'en', 'light'], [390, 'he', 'dark'], [
         await page.screenshot({ path: testInfo.outputPath('editor.png'), scale: 'css' });
         const legend = page.locator('.app-display-filters');
         expect(await editor.locator('.app-display-filters').count()).toBe(0);
-        expect((await legend.boundingBox()).y).toBeLessThanOrEqual((await page.locator('.app-analysis-results').boundingBox()).y);
+        const header = page.locator('.app-results-card .app-results-header');
+        await expect(header.locator('.app-display-filters')).toHaveCount(1);
+        const title = await header.getByRole('heading').boundingBox();
+        const filterBox = await legend.boundingBox();
+        if (width < 960) expect(filterBox.y).toBeGreaterThanOrEqual(title.y + title.height);
+        else expect(filterBox.x + filterBox.width).toBeLessThanOrEqual(title.x + 1);
         const word = page.locator('.app-word-card').filter({ has: page.getByText('אור', { exact: true }) });
         const shared = word.locator('.word-value-group').filter({ has: page.getByText('105', { exact: true }) });
         await expect(shared.locator('.layer-mark')).toHaveCount(2);
@@ -118,7 +162,7 @@ for (const theme of ['light', 'dark']) for (const width of [320, 390, 1440]) tes
         localStorage.setItem('alephEfes:session', JSON.stringify({ version: 2, text, mode: 'aleph-zero', corpusSelection: { bookSlug: 'genesis', bookName: 'בראשית', scope: 'section', startSectionOrdinal: 75, endSectionOrdinal: 75, sectionCount: 1 } }));
     }, { theme, text: section.calculationText });
     await page.goto('/'); await expect(page.locator('.app-analysis-results')).toHaveAttribute('aria-busy', 'false');
-    await page.getByRole('textbox', { name: 'חיפוש בקבוצות' }).fill('הישמעאלים');
+    await page.getByPlaceholder('חפש מילה או ערך, למשל 20+11', { exact: true }).fill('הישמעאלים');
     const card = page.getByRole('button', { name: 'נעץ מילה הישמעאלים', exact: true });
     await card.scrollIntoViewIfNeeded();
     await expect.poll(() => card.locator('.research-word-title').evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);

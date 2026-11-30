@@ -467,22 +467,23 @@ const Legend = React.memo(() => {
 
     const primeColorClasses = COLOR_PALETTE[primeColor];
     return (
-        <>
-        <PrimeColorPicker ref={colorPicker} anchor={legend} color={primeColor} onChange={(color) => dispatch({ type: 'SET_PRIME_COLOR', payload: color })} />
-        <div ref={legend} data-prime-color={primeColor} className="app-legend relative" onMouseEnter={() => colorPicker.current?.show()} onMouseLeave={() => colorPicker.current?.leave()} onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); colorPicker.current?.show(true); } }}>
-            <div role="group" aria-labelledby="display-filter-label" className="app-legend-items noselect">
-                <button type="button" aria-pressed={filters.Prime} aria-description={t("חץ למטה לבחירת צבע הראשוניים")} onClick={() => toggleFilter('Prime')}>
-                    <span className={`filter-prime-mark ${primeColorClasses.light} ${primeColorClasses.dark}`}>♢</span>
-                    <span>{t('ראשוני')}</span>
-                </button>
-                {Object.entries(CARD_LAYERS).map(([layer, label]) =>
-                    <button key={layer} type="button" aria-pressed={filters[layer]} onClick={() => toggleFilter(layer)}>
-                        <LayerMark layer={layer} filled={filters[layer]} /><span>{t(label)}</span>
+        <div className="app-display-filters">
+            <span id="display-filter-label" className="app-section-label"><BilingualLabel message="מסנני תצוגה" /></span>
+            <PrimeColorPicker ref={colorPicker} anchor={legend} color={primeColor} onChange={(color) => dispatch({ type: 'SET_PRIME_COLOR', payload: color })} />
+            <div ref={legend} data-prime-color={primeColor} className="app-legend relative" onMouseEnter={() => colorPicker.current?.show()} onMouseLeave={() => colorPicker.current?.leave()} onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); colorPicker.current?.show(true); } }}>
+                <div role="group" aria-labelledby="display-filter-label" className="app-legend-items noselect">
+                    <button type="button" aria-pressed={filters.Prime} aria-description={t("חץ למטה לבחירת צבע הראשוניים")} onClick={() => toggleFilter('Prime')}>
+                        <span className={`filter-prime-mark ${primeColorClasses.light} ${primeColorClasses.dark}`}>♢</span>
+                        <span>{t('ראשוני')}</span>
                     </button>
-                )}
+                    {Object.entries(CARD_LAYERS).map(([layer, label]) =>
+                        <button key={layer} type="button" aria-pressed={filters[layer]} onClick={() => toggleFilter(layer)}>
+                            <LayerMark layer={layer} filled={filters[layer]} /><span>{t(label)}</span>
+                        </button>
+                    )}
+                </div>
             </div>
         </div>
-        </>
     );
 });
 
@@ -919,10 +920,10 @@ const ClusterView = memo(({ clusterRefs, unpinOnBackgroundClick, filteredWordsIn
             <div className="app-results-header mb-4">
                 <ExportToolbar getText={copySummaryToClipboard} getCSV={prepareSummaryCSV} getJSON={prepareSummaryJSON} id='summary' />
                 <DigitalRootHeading as="h2" message="קבוצות לפי שורש דיגיטלי" tooltipId="groups-dr-definition" />
+                <Legend />
             </div>
             <div className="mb-4">
-                <input dir="rtl" type="text" aria-label={t("חיפוש בקבוצות")} aria-describedby="groups-search-hint" placeholder={t("חפש מילה או ערך")} value={searchTerm} onChange={handleSearchChange} className={`workspace-search-field w-full p-2 border rounded-md text-right ${isDarkMode ? 'bg-gray-700 border-gray-600' : 'border-slate-300'}`} />
-                <small id="groups-search-hint" className="groups-search-hint"><BilingualLabel message="20+11 מחפש את שני הערכים באותה מילה, בשכבות שנבחרו." /></small>
+                <input dir="rtl" type="text" aria-description={t("20+11 מחפש את שני הערכים באותה מילה, בשכבות שנבחרו.")} placeholder={t("חפש מילה או ערך, למשל 20+11")} value={searchTerm} onChange={handleSearchChange} className={`workspace-search-field w-full p-2 border rounded-md text-right ${isDarkMode ? 'bg-gray-700 border-gray-600' : 'border-slate-300'}`} />
             </div>
             <VirtualizedGroups groups={filteredWordsInView} clusterRefs={clusterRefs} renderWord={(wordData) => (
                 <WordCard key={wordData.word} wordData={wordData} isAnalysisStale={isAnalysisStale} pinnedWord={pinnedWord} activeWord={activeWord} activeWordKey={activeWordKey} isConnectedToActive={connectedWordsSet.has(wordData.word)} isDarkMode={isDarkMode} primeColor={primeColor} connectionValues={scopedConnectionValues} dispatch={dispatch} filters={filters} />
@@ -2028,10 +2029,6 @@ const App = () => {
                     </nav>
 
                     <div ref={viewContentTopRef} />
-                    <div className="app-display-filters">
-                        <span id="display-filter-label" className="app-section-label"><BilingualLabel message="מסנני תצוגה" /></span>
-                        <Legend />
-                    </div>
                     <div className="app-analysis-results" aria-busy={isPending} inert={isAnalysisStale ? '' : undefined} style={isAnalysisStale ? { opacity: 0.6 } : undefined}>
 
                     {(view === 'research' || researchVisited) && <Suspense fallback={null}><OperatorExplorer open={view === 'research'} state={state} /></Suspense>}
@@ -2082,6 +2079,7 @@ const App = () => {
                                             <div className="app-results-header mb-4">
                                                 <ExportToolbar getText={prepareAllDetailsText} getCSV={prepareAllDetailsCSV} getJSON={prepareAllDetailsJSON} id='all-details' />
                                                 <h2 className="app-results-title text-center font-bold noselect">{t("סיכום כללי")}</h2>
+                                                <Legend />
                                                 <div className={`app-segmented-control items-center p-1 rounded-full noselect ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
                                                     <button ref={linesToggleRef} aria-pressed={detailsView === 'lines'} onClick={() => dispatch({ type: 'SET_DETAILS_VIEW', payload: 'lines' })} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors ${detailsView === 'lines' ? 'bg-white dark:bg-blue-500 text-blue-600 dark:text-white shadow' : ''}`}>{t("שורות")}</button>
                                                     <button aria-pressed={detailsView === 'words'} onClick={() => dispatch({ type: 'SET_DETAILS_VIEW', payload: 'words' })} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors ${detailsView === 'words' ? 'bg-white dark:bg-blue-500 text-blue-600 dark:text-white shadow' : ''}`}>{t("מילים")}</button>
@@ -2193,6 +2191,7 @@ const App = () => {
                                     <div className="app-results-header mb-4">
                                         <ExportToolbar getText={prepareAllDetailsText} getCSV={prepareAllDetailsCSV} getJSON={prepareAllDetailsJSON} id='all-details' />
                                         <h2 className="app-results-title text-center font-bold noselect"><BilingualLabel message="סיכום מילים ייחודיות ({0} מילים)" values={[coreResults.allWords.length]} /></h2>
+                                        <Legend />
                                         <div className={`app-segmented-control items-center p-1 rounded-full noselect ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
                                             <button aria-pressed={detailsView === 'lines'} onClick={() => dispatch({ type: 'SET_DETAILS_VIEW', payload: 'lines' })} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors ${detailsView === 'lines' ? 'bg-white dark:bg-blue-500 text-blue-600 dark:text-white shadow' : ''}`}>{t("שורות")}</button>
                                             <button aria-pressed={detailsView === 'words'} onClick={() => dispatch({ type: 'SET_DETAILS_VIEW', payload: 'words' })} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors ${detailsView === 'words' ? 'bg-white dark:bg-blue-500 text-blue-600 dark:text-white shadow' : ''}`}>{t("מילים")}</button>
@@ -2228,6 +2227,7 @@ const App = () => {
                             <div className="app-results-header mb-4">
                                 <ExportToolbar getText={selectedHotValue !== null ? prepareHotWordsText : prepareFrequenciesText} getCSV={selectedHotValue !== null ? prepareHotWordsCSV : prepareFrequenciesCSV} getJSON={selectedHotValue !== null ? prepareHotWordsJSON : prepareFrequenciesJSON} id='hot-words' researchSelection={selectedHotValue === null ? undefined : { value: selectedHotValue }} />
                                 <h2 className="app-results-title text-center font-bold noselect"><BilingualLabel message="ניתוח שכיחויות" /></h2>
+                                <Legend />
                                 <div className={`app-segmented-control items-center p-1 rounded-full noselect ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
                                     <button aria-pressed={hotView === 'values'} onClick={() => dispatch({ type: 'SET_HOT_VIEW', payload: 'values' })} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors ${hotView === 'values' ? 'bg-white dark:bg-blue-500 text-blue-600 dark:text-white shadow' : ''}`}>{t("ערכים")}</button>
                                     <button aria-pressed={hotView === 'words'} onClick={() => dispatch({ type: 'SET_HOT_VIEW', payload: 'words' })} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors ${hotView === 'words' ? 'bg-white dark:bg-blue-500 text-blue-600 dark:text-white shadow' : ''}`}>{t("מילים")}</button>

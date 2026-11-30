@@ -1,5 +1,6 @@
 export default {
   "גישה מהטלפון": "Phone access",
+  "פתחו את המחשבון בטלפון המחובר לאותה רשת אלחוטית.": "Use this calculator on a phone connected to the same Wi-Fi.",
   "רשת מקומית": "Local network",
   "פתחו בטלפון המחובר לאותה רשת:": "Open this address on a phone connected to the same Wi-Fi:",
   "חברו את המחשב והטלפון לאותה רשת אלחוטית.": "Connect your computer and phone to the same Wi-Fi.",
@@ -130,8 +131,7 @@ export default {
   "נעץ מילה {0}": "Pin word {0}",
   "קבוצות לפי שורש דיגיטלי": "Digital-root groups",
   "באפליקציה השורש הספרתי נקרא ״שורש דיגיטלי״ (ש״ד). מחברים את ספרות המספר שוב ושוב עד שנותרת ספרה אחת. למשל, סכום הספרות של 985 הוא 22, וסכום הספרות של 22 הוא 4.": "The digital root is the single digit left after repeatedly adding a number’s digits. For 985, the digits add up to 22, then to 4.",
-  "חיפוש בקבוצות": "Search groups",
-  "חפש מילה או ערך": "Search for a word or value",
+  "חפש מילה או ערך, למשל 20+11": "Search for a word or value, e.g. 20+11",
   "20+11 מחפש את שני הערכים באותה מילה, בשכבות שנבחרו.": "20+11 finds words with both values in the selected layers.",
   "אין נתונים להצגה.": "No results.",
   "גרף מרוכזת – ערכי מפתח לפי גישור בין שכבות": "Value graph by layer coverage",

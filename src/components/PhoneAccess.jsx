@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n/locale.js';
 
 // One live connection per browser origin, including when several tabs are open.
@@ -38,6 +38,7 @@ export default function PhoneAccess() {
     const [address, setAddress] = useState('');
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
+    const menu = useRef(null);
     useEffect(() => {
         let cancelled = false, stop;
         fetch('/', { method: 'HEAD' }).then(response => {
@@ -47,6 +48,19 @@ export default function PhoneAccess() {
         }).catch(() => {});
         return () => { cancelled = true; stop?.(); };
     }, []);
+
+    useEffect(() => {
+        if (!available) return;
+        const dismissOutside = event => {
+            if (menu.current?.open && !menu.current.contains(event.target)) menu.current.open = false;
+        };
+        document.addEventListener('pointerdown', dismissOutside);
+        document.addEventListener('focusin', dismissOutside);
+        return () => {
+            document.removeEventListener('pointerdown', dismissOutside);
+            document.removeEventListener('focusin', dismissOutside);
+        };
+    }, [available]);
 
     async function update(change = false) {
         setBusy(true);
@@ -64,7 +78,7 @@ export default function PhoneAccess() {
         finally { setBusy(false); }
     }
     if (!available) return null;
-    return <details className="app-phone-access" onToggle={event => { if (event.currentTarget.open) update(); }}
+    return <details ref={menu} className="app-phone-access" onToggle={event => { if (event.currentTarget.open) update(); }}
         onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary').focus(); } }}>
         <summary title={t('גישה מהטלפון')} aria-label={t('גישה מהטלפון')}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg>
@@ -72,6 +86,7 @@ export default function PhoneAccess() {
         <div className="app-phone-options">
             <strong>{t('גישה מהטלפון')}</strong>
             {state && <>
+                {!state.url && state.addresses.length > 0 && <p>{t('פתחו את המחשבון בטלפון המחובר לאותה רשת אלחוטית.')}</p>}
                 {state.addresses.length > 1 && !state.url && <select aria-label={t('רשת מקומית')} value={address} onChange={e => setAddress(e.target.value)}>
                     {state.addresses.map(ip => <option key={ip}>{ip}</option>)}
                 </select>}

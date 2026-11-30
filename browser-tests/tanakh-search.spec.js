@@ -40,7 +40,7 @@ test('a creation transition opens both sections and keeps the search available',
 });
 
 for (const [width, lang] of [[320, 'en'], [390, 'he'], [1440, 'en']]) {
-    test(`search reset stays beside the query and the results keep their own controls at ${width}px`, async ({ page }) => {
+    test(`search reset stays above the query and Show/Hide stays anchored at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 820 });
         await page.goto('/?lang=' + lang);
         const region = page.getByRole('search');
@@ -59,19 +59,23 @@ for (const [width, lang] of [[320, 'en'], [390, 'he'], [1440, 'en']]) {
         const hide = region.getByRole('button', { name: lang === 'he' ? 'הסתר תוצאות' : 'Hide results' });
         const clear = region.getByRole('button', { name: lang === 'he' ? 'אפס חיפוש' : 'Reset search' });
         await expect(clear).toHaveText(lang === 'he' ? 'אפס' : 'Reset');
-        const label = await region.locator('#tanakh-search-label').boundingBox();
         const clearBox = await clear.boundingBox();
         const inputBox = await input.boundingBox();
-        expect(Math.abs(clearBox.x - inputBox.x)).toBeLessThan(4);
-        if (width < 576) {
-            expect(clearBox.y + clearBox.height).toBeLessThanOrEqual(inputBox.y);
-            expect(clearBox.x + clearBox.width).toBeLessThanOrEqual(label.x);
-        } else {
-            expect(Math.abs(clearBox.y + clearBox.height / 2 - inputBox.y - inputBox.height / 2)).toBeLessThan(2);
-        }
+        expect(Math.abs(clearBox.x + clearBox.width - inputBox.x - inputBox.width)).toBeLessThan(2);
+        expect(clearBox.y + clearBox.height).toBeLessThanOrEqual(inputBox.y);
         expect((await hide.boundingBox()).y).toBeGreaterThanOrEqual(inputBox.y + inputBox.height);
+        const placement = () => region.locator('.tanakh-results-bar > button').evaluate(button => {
+            const rect = button.getBoundingClientRect();
+            return [rect.left, rect.top - button.parentElement.getBoundingClientRect().top, rect.width, rect.height];
+        });
+        const expanded = await placement();
         await hide.click();
         await expect(region.getByRole('status')).toHaveCount(0);
+        expect(await placement()).toEqual(expanded);
+        await page.locator('.app-language-switch').click();
+        expect(await placement()).toEqual(expanded);
+        await page.locator('.app-language-switch').click();
+        expect(await placement()).toEqual(expanded);
         await expect(input).toHaveValue('את');
         await region.getByRole('button', { name: lang === 'he' ? 'הצג תוצאות' : 'Show results' }).click();
         await expect(region.getByRole('status')).toContainText('9–16');
@@ -91,6 +95,11 @@ for (const [width, lang] of [[320, 'en'], [390, 'he'], [1440, 'en']]) {
         await page.getByRole('button', { name: lang === 'he' ? 'אפס טקסט' : 'Reset text' }).click();
         await expect(editor).toHaveValue('');
         await expect(input).toHaveValue('את');
+        await input.fill('תתתתתתת');
+        await expect(region.getByRole('status')).toHaveText(lang === 'he' ? 'לא נמצאו מופעים בכתיב הזה.' : 'No matches for this spelling.');
+        const empty = await placement();
+        await hide.click();
+        expect(await placement()).toEqual(empty);
     });
 }
 
@@ -143,7 +152,7 @@ test('search finds exact spellings and opens the selected pointed occurrence in 
     page.on('request', request => { if (request.url().includes('/corpus/')) bookRequests.push(request.url()); });
     await page.goto('/?lang=en');
     await page.locator('.app-textarea').fill('אב');
-    const search = page.getByRole('searchbox', { name: 'Search the Tanakh' });
+    const search = page.getByRole('searchbox', { name: 'Search for a word or phrase' });
     const results = page.locator('.tanakh-search-results button');
     await expect(search).toHaveAttribute('placeholder', 'Search for a word or phrase');
     await search.fill('20+11');
@@ -217,9 +226,9 @@ test('search can retry an index load, page through matches, and clear stale resu
 test('Tanakh and Groups use separate queries and localized prompts', async ({ page }) => {
     await page.goto('/?lang=he');
     await page.locator('.app-textarea').fill('ל גל בל');
-    const groups = page.getByRole('textbox', { name: 'חיפוש בקבוצות' });
+    const groups = page.getByPlaceholder('חפש מילה או ערך, למשל 20+11', { exact: true });
     const tanakh = page.getByRole('searchbox');
-    await expect(groups).toHaveAttribute('placeholder', 'חפש מילה או ערך');
+    await expect(groups).toHaveAttribute('placeholder', 'חפש מילה או ערך, למשל 20+11');
     await expect(tanakh).toHaveAttribute('placeholder', 'חפש מילה או צירוף');
     await groups.fill('20+11');
     await expect(page.locator('.research-word-title')).toHaveText(['ל']);
@@ -228,8 +237,8 @@ test('Tanakh and Groups use separate queries and localized prompts', async ({ pa
     await page.locator('.app-language-switch').click();
     await expect(tanakh).toHaveAttribute('placeholder', 'Search for a word or phrase');
     await expect(tanakh).toHaveValue('שלום');
-    const translated = page.getByRole('textbox', { name: 'Search groups' });
+    const translated = page.getByPlaceholder('Search for a word or value, e.g. 20+11', { exact: true });
     await expect(translated).toHaveValue('20+11');
-    await expect(translated).toHaveAttribute('placeholder', 'Search for a word or value');
+    await expect(translated).toHaveAttribute('placeholder', 'Search for a word or value, e.g. 20+11');
     await expect(translated).toHaveAccessibleDescription('20+11 finds words with both values in the selected layers.');
 });
