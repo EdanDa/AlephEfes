@@ -1,3 +1,6 @@
+import PhoneAccess from './components/PhoneAccess.jsx';
+import { flushSync } from 'react-dom';
+import { TEXT_SIZES, nextTextSize } from './state/textSizes.js';
 import { direction, switchLanguage, switchLanguageUrl, t, translateLabel } from './i18n/locale.js';
 import useLanguage, { BilingualLabel, LanguageProvider } from './i18n/LanguageContext.jsx';
 import React, { Suspense, lazy, useState, useMemo, useEffect, useRef, useCallback, useDeferredValue, useTransition, useLayoutEffect, memo } from 'react';
@@ -54,16 +57,6 @@ const EMPTY_SET = new Set();
 // -----------------------------------------------------------------------------
 // 2. Constants & Styles
 // -----------------------------------------------------------------------------
-const TEXT_SIZE_CLASSNAMES = Object.freeze({
-    sm: 'text-base leading-6',
-    md: 'text-lg leading-7',
-    lg: 'text-xl leading-8',
-});
-const TEXT_SIZE_OPTIONS = Object.freeze([
-    { value: 'sm', label: 'קטן' },
-    { value: 'md', label: 'בינוני' },
-    { value: 'lg', label: 'גדול' },
-]);
 const HEB_MARKS_RE = /[\u034F\u0591-\u05BD\u05BF-\u05C7\uFB1E]/g;
 const INPUT_PUNCT_TO_SPACE_RE = /[^\u05D0-\u05EA\u05DA\u05DD\u05DF\u05E3\u05E5\n ]+/g;
 const INPUT_HEBREW_JOINERS_RE = /([\u05D0-\u05EA\u05DA\u05DD\u05DF\u05E3\u05E5])["'׳״‘’“”]+(?=[\u05D0-\u05EA\u05DA\u05DD\u05DF\u05E3\u05E5])/g;
@@ -689,7 +682,7 @@ const StatsPanel = memo(() => {
         <div className={`app-stats-panel p-6 rounded-xl border mb-8 ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)]'}`}>
             <button aria-expanded={!isStatsCollapsed} onClick={() => dispatch({ type: 'TOGGLE_STATS_COLLAPSED' })} className="app-stats-toggle w-full flex justify-between items-center text-2xl font-bold text-gray-800 dark:text-gray-200 noselect">
                 <div className="flex-1"></div>
-                <span className="text-center flex-grow">{t("תקציר הטקסט")}</span>
+                <span className="text-center flex-grow">{t("נתוני הטקסט")}</span>
                 <div className="flex-1 flex justify-end"><Icon name="chevron-down" className={`w-6 h-6 transition-transform duration-300 ${isStatsCollapsed ? '' : 'rotate-180'}`} /></div>
             </button>
             {!isStatsCollapsed && (
@@ -1012,6 +1005,19 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
     }, [clearCommitTimer, onTextChange, sanitizeHebrewInput]);
 
     useEffect(() => {
+        const saveDraft = () => {
+            if (commitTimerRef.current !== null) flushSync(commitChanges);
+        };
+        const visibilityChanged = () => { if (document.hidden) saveDraft(); };
+        window.addEventListener('pagehide', saveDraft);
+        document.addEventListener('visibilitychange', visibilityChanged);
+        return () => {
+            window.removeEventListener('pagehide', saveDraft);
+            document.removeEventListener('visibilitychange', visibilityChanged);
+        };
+    }, [commitChanges]);
+
+    useEffect(() => {
         const sanitized = sanitizeHebrewInput(text);
         const textarea = textareaRef.current;
         if (!textarea) {
@@ -1307,7 +1313,8 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
                 ref={textareaRef}
                 dir="rtl"
                 id="text-input"
-                className={`app-textarea w-full resize-none p-4 border rounded-lg focus:ring-2 focus:border-blue-500 transition duration-150 text-right ${TEXT_SIZE_CLASSNAMES[textSize] || TEXT_SIZE_CLASSNAMES.md} ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' : 'bg-gray-50 border-gray-300'} ${isDragActive ? 'ring-2 ring-blue-400 border-blue-400' : ''}`}
+                aria-label={t("טקסט לניתוח")}
+                className={`app-textarea w-full resize-none p-4 border rounded-lg focus:ring-2 focus:border-blue-500 transition duration-150 text-right ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' : 'bg-gray-50 border-gray-300'} ${isDragActive ? 'ring-2 ring-blue-400 border-blue-400' : ''}`}
                 style={manualHeight !== null ? { height: `${manualHeight}px` } : undefined}
                 rows={MIN_INPUT_ROWS}
                 defaultValue={text}
@@ -1324,7 +1331,7 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
                 autoCorrect="off"
                 autoCapitalize="off"
                 autoComplete="off"
-                placeholder={t("הקלידו או הדביקו טקסט בעברית")}
+                placeholder={t("הקלידו, הדביקו או גררו טקסט בעברית. אפשר גם לגרור קובץ טקסט או לבחור מהתנ״ך.")}
             />
             <div
                 role="presentation"
@@ -1829,7 +1836,7 @@ const App = () => {
         window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     };
     const handleModeChange = (newMode) => dispatch({ type: 'SET_MODE', payload: newMode });
-    const handleTextSizeChange = (e) => dispatch({ type: 'SET_TEXT_SIZE', payload: e.target.value });
+    const nextSize = nextTextSize(textSize);
     const handleClearText = useCallback(() => {
         dispatch({ type: 'SET_TEXT', payload: '' });
         dispatch({ type: 'CLEAR_CORPUS_SELECTION' });
@@ -1919,6 +1926,7 @@ const App = () => {
                             <span dir="ltr">Aleph Efes</span>
                         </a>
                         <div className="app-top-tools">
+                            {window.location.hostname === '127.0.0.1' && <PhoneAccess />}
                             <div className="app-value-table-action relative" onPointerEnter={handleTableIconHover} onPointerLeave={handleTableIconLeave}>
                                 <button aria-expanded={isValueTableOpen} ref={valueTableButtonRef} onClick={handleTableIconClick} className={`p-2 rounded-full text-xl transition-colors noselect ${isDarkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-slate-100 hover:bg-slate-300'}`} aria-label={t("הצג טבלת ערכי אותיות")}>
                                     <Icon name="hash" className="w-5 h-5 text-purple-600"/>
@@ -1957,23 +1965,19 @@ const App = () => {
                 
                 {!isValueTableOpen && (
                 <>
-                    <div className={`app-card p-6 rounded-xl border mb-8 transition-all ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)] hover:shadow-xl'}`}>
+                    <div style={{ '--editor-font-size': `${TEXT_SIZES[textSize]}rem` }} className={`app-card p-6 rounded-xl border mb-8 transition-all ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)] hover:shadow-xl'}`}>
                         <div className="app-editor-heading">
-                            <div className="app-source-controls">
-                                <div className="app-source-button-row">
-                                    <button
-                                        type="button"
-                                        onClick={() => setTanakhPanel(panel => panel ? null : { key: 0, hit: null })}
-                                        className={`rounded-full border px-5 py-2 font-semibold transition-colors ${isTanakhOpen ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700' : (isDarkMode ? 'bg-gray-800 border-gray-700 hover:bg-gray-700' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100')}`}
-                                        aria-expanded={isTanakhOpen}
-                                    >
-                                        <Icon name="book" className="w-5 h-5 shrink-0" />
-                                        <BilingualLabel message={isTanakhOpen ? 'סגור תנ״ך' : 'פתח תנ״ך'} />
-                                    </button>
-                                </div>
-                                {corpusSelection && <SourceBadge selection={corpusSelection} song={selectedSong} isDarkMode={isDarkMode} />}
-                            </div>
-                            <TanakhSearch onOpen={openTanakhResult} />
+                            <TanakhSearch onOpen={openTanakhResult} sourceAction={
+                                <button
+                                    type="button"
+                                    onClick={() => setTanakhPanel(panel => panel ? null : { key: 0, hit: null })}
+                                    className={`rounded-full border px-5 py-2 font-semibold transition-colors ${isTanakhOpen ? 'bg-blue-600 border-blue-600 text-white hover:bg-blue-700' : (isDarkMode ? 'bg-gray-800 border-gray-700 hover:bg-gray-700' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100')}`}
+                                    aria-expanded={isTanakhOpen}
+                                >
+                                    <Icon name="book" className="w-5 h-5 shrink-0" />
+                                    <BilingualLabel message={isTanakhOpen ? 'סגור תנ״ך' : 'פתח תנ״ך'} />
+                                </button>
+                            } sourceBadge={corpusSelection && <SourceBadge selection={corpusSelection} song={selectedSong} isDarkMode={isDarkMode} />} />
                         </div>
                         {isTanakhOpen && (
                             <Suspense fallback={<div className={`rounded-xl border p-8 mb-8 text-center ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-slate-300'}`}>{t("טוען תנ״ך…")}</div>}>
@@ -1981,7 +1985,6 @@ const App = () => {
                             </Suspense>
                         )}
                         <div className="app-input-toolbar">
-                            <label htmlFor="text-input" className="app-section-label"><BilingualLabel message="טקסט לניתוח" /></label>
                             <div className={`app-mode-toggle flex items-center p-1 rounded-full justify-self-start w-fit ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
                                 <button aria-pressed={mode === 'aleph-zero'} onClick={() => handleModeChange('aleph-zero')} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === 'aleph-zero' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><bdo dir="ltr">א=0</bdo></button>
                                 <button aria-pressed={mode === 'aleph-one'} onClick={() => handleModeChange('aleph-one')} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === 'aleph-one' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><bdo dir="ltr">א=1</bdo></button>
@@ -2000,21 +2003,14 @@ const App = () => {
                             onDraftChange={handleDraftChange}
                         />
                         <div className="app-editor-actions">
-                            <label className="app-text-size-control text-sm font-semibold noselect">
-                                <span>{t("גודל גופן")}</span>
-                                <span className="app-text-size-picker">
-                                    <select
-                                        dir={direction}
-                                        value={textSize}
-                                        onChange={handleTextSizeChange}
-                                        className={`px-3 py-1 rounded-md border ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-slate-300 text-gray-800'}`}
-                                    >
-                                        {TEXT_SIZE_OPTIONS.map((option) => (
-                                            <option key={option.value} value={option.value}>{t(option.label)}</option>
-                                        ))}
-                                    </select>
-                                </span>
-                            </label>
+                            <button type="button" className="app-text-size-control" aria-describedby="text-size-state"
+                                title={t('לחצו לשינוי גודל הגופן')}
+                                onClick={() => dispatch({ type: 'SET_TEXT_SIZE', payload: nextSize })}>
+                                <BilingualLabel message="גודל גופן" />
+                            </button>
+                            <span id="text-size-state" aria-live="polite" aria-atomic="true">
+                                {t('גודל נוכחי: {0}%. בלחיצה הבאה: {1}%.', Math.round(TEXT_SIZES[textSize] * 100), Math.round(TEXT_SIZES[nextSize] * 100))}
+                            </span>
                         </div>
                         {isPending && <p role="status" className="mt-2 text-center text-sm text-gray-600 dark:text-gray-300 noselect">{t("מחשב... התוצאות הקודמות אינן זמינות לייצוא עד לסיום.")}</p>}
                     </div>

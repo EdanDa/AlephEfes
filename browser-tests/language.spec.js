@@ -38,11 +38,8 @@ for (const width of [320, 1280]) {
             }
             await expect(page.locator('.app-legend-items > *')).toHaveCount(4);
             await expect(page.locator('.app-legend-items > button')).toHaveCount(4);
-            const fontSize = page.getByRole('combobox', { name: lang === 'he' ? 'גודל גופן' : 'Font size', exact: true });
-            const labelBox = await page.locator('.app-text-size-control > span').first().boundingBox();
-            const selectBox = await fontSize.boundingBox();
-            expect(Math.abs(labelBox.y + labelBox.height / 2 - selectBox.y - selectBox.height / 2)).toBeLessThanOrEqual(2);
-            await expect(fontSize).toHaveCSS('text-align-last', 'center');
+            const fontSize = page.getByRole('button', { name: lang === 'he' ? 'גודל גופן' : 'Font size', exact: true });
+            await expect(fontSize).toHaveCSS('font-size', await page.locator('.app-textarea').evaluate(el => getComputedStyle(el).fontSize));
             await expect(page.locator('.app-subtitle')).toContainText(lang === 'he' ? 'טקסט עברי' : 'Hebrew text');
 
             const groupHeading = page.locator('.workspace-group-heading').first();
@@ -83,7 +80,7 @@ for (const width of [320, 390, 940, 990, 1280]) {
             }
             const controls = page.locator([
                 '.app-header-copy', '.app-source-controls > *', '.app-legend button', '.app-input-toolbar button',
-                '.app-text-size-control select', '.app-textarea', '.app-stats-toggle', '.app-view-tab',
+                '.app-text-size-control', '.app-textarea', '.app-stats-toggle', '.app-view-tab',
                 '.app-results-header summary button', '.app-segmented-control button', '.research-numbering-options button',
                 '.research-detail-controls > button', '.app-frequency-table-header button', '.app-word-frequency-row:first-child button', '.app-results-card input',
             ].join(', '));
@@ -113,7 +110,7 @@ test('the source badge reserves the taller translation across phone wrapping wid
         corpusSelection: { bookSlug: 'genesis', bookName: 'בראשית', scope: 'section', startSectionOrdinal: 32, endSectionOrdinal: 32, sectionCount: 1 },
     })));
     await page.goto('/?lang=he');
-    const badge = page.locator('.app-source-controls > span');
+    const badge = page.locator('.app-source-badge-row > span');
     const heights = () => badge.evaluate(el => {
         const sizes = [];
         for (let width = 120; width <= 200; width += 4) {
@@ -146,7 +143,7 @@ for (const [width, height] of [[320, 740], [390, 844], [820, 850], [1280, 800]])
         await page.locator('.app-language-switch').scrollIntoViewIfNeeded();
         const geometry = () => page.evaluate(() => Object.fromEntries([
             '.app-language-switch', '.app-header-copy', '.app-title', '.app-repository-link', '.app-value-table-action',
-            '.app-theme-toggle', '.app-mode-toggle', '.app-clear-control', '.app-text-size-control select',
+            '.app-theme-toggle', '.app-mode-toggle', '.app-clear-control', '.app-text-size-control',
             '.app-source-controls button', '.app-input-toolbar', '.app-view-tabs', '.app-legend',
             '.tanakh-division-tabs', '.tanakh-scope-tabs', '.tanakh-section-navigation', '.tanakh-actions button',
             '.app-detail-summary .app-segmented-control', '.app-stats-grid', '.app-detail-summary summary button'
@@ -160,7 +157,7 @@ for (const [width, height] of [[320, 740], [390, 844], [820, 850], [1280, 800]])
         await expect(page.locator('html')).toHaveAttribute('lang', 'en');
         await expect(page.locator('body')).toHaveAttribute('data-same-workspace', 'true');
         await expect(page.getByRole('button', { name: 'One section', exact: true })).toBeVisible();
-        await expect(page.locator('.app-text-size-control option:checked')).toHaveText('Medium');
+        await expect(page.locator('#text-size-state')).toContainText('Current size: 113%');
         await expect(page.getByRole('button', { name: 'Details', exact: true })).toHaveAttribute('aria-pressed', 'true');
         await expect(row).toHaveAttribute('aria-expanded', 'true');
         const after = await geometry();

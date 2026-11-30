@@ -3,16 +3,53 @@ import fs from 'node:fs';
 const genesis = JSON.parse(fs.readFileSync('public/corpus/books/genesis.json', 'utf8'));
 const section = genesis.sections[74];
 
+test('leaving the tab saves an edit that is still waiting for analysis', async ({ page }) => {
+    await page.goto('/');
+    const editor = page.locator('.app-textarea');
+    await editor.evaluate(el => {
+        el.focus();
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(el, 'אור');
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        window.dispatchEvent(new PageTransitionEvent('pagehide'));
+    });
+    await page.reload();
+    await expect(editor).toHaveValue('אור');
+});
+
+test('the font button cycles five readable sizes and remembers the chosen size', async ({ page }) => {
+    await page.goto('/?lang=he');
+    const size = page.getByRole('button', { name: 'גודל גופן', exact: true });
+    const editor = page.getByRole('textbox', { name: 'טקסט לניתוח', exact: true });
+    await expect(editor).toHaveAttribute('placeholder', /גררו.*קובץ טקסט.*מהתנ״ך/);
+    await expect(editor).toHaveCSS('font-size', '18px');
+    await size.focus();
+    for (const pixels of [20, 24, 28, 16, 18]) {
+        await page.keyboard.press('Enter');
+        await expect(size).toHaveCSS('font-size', pixels + 'px');
+        await expect(editor).toHaveCSS('font-size', pixels + 'px');
+        await expect(size).toBeFocused();
+        if (pixels === 28) {
+            await page.reload();
+            await expect(editor).toHaveCSS('font-size', '28px');
+            await size.focus();
+        }
+    }
+});
+
 for (const [width, lang, theme] of [[320, 'en', 'light'], [390, 'he', 'dark'], [1440, 'he', 'dark']]) {
-    test(`centered editor controls and shared word values at ${width}px`, async ({ page }, testInfo) => {
+    test(`editor reading order and shared word values at ${width}px`, async ({ page }, testInfo) => {
         await page.setViewportSize({ width, height: 850 });
         await page.emulateMedia({ colorScheme: theme });
         await page.goto('/?lang=' + lang);
         const editor = page.locator('.app-card:has(.app-textarea)');
         const middle = box => box.x + box.width / 2;
-        for (const control of ['.app-mode-toggle', '.app-source-controls button']) {
-            expect(Math.abs(middle(await editor.locator(control).boundingBox()) - middle(await editor.boundingBox()))).toBeLessThan(2);
-        }
+        const source = await editor.locator('.app-source-controls button').boundingBox();
+        const search = await editor.getByRole('searchbox').boundingBox();
+        expect(source.x).toBeGreaterThanOrEqual(search.x + search.width);
+        expect(Math.abs(source.y + source.height / 2 - search.y - search.height / 2)).toBeLessThan(2);
+        const mode = await editor.locator('.app-mode-toggle').boundingBox();
+        const field = await editor.locator('.app-textarea').boundingBox();
+        expect(Math.abs(mode.x + mode.width - field.x - field.width)).toBeLessThan(2);
         const reset = editor.locator('.app-clear-control button');
         await expect(reset).toBeDisabled();
         await page.locator('.app-textarea').fill('אור גשג שגג');

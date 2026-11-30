@@ -247,7 +247,7 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
             </div>
 
             <div className="tanakh-content p-5">
-                <div className="tanakh-reading-picker"><CatalogPicker label={t('שירות, מזמורים וקטעים')} placeholder={t('בחירת קטע לקריאה')}
+                <div className="tanakh-reading-picker"><CatalogPicker label={t('שירה ומזמורים')} placeholder={t('בחירת קטע לקריאה')}
                     value={fullSong?.id} options={songs.map(song => ({
                         id: song.id, label: passageTitle(song), detail: t(song.book) + ' \u2066' + songNumbers(song) + '\u2069',
                         group: t(song.kind === 'psalm' ? 'תהלים' : song.kind === 'lament' ? 'איכה' : 'שירות וקטעים'),

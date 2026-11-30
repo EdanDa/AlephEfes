@@ -34,9 +34,9 @@ test('a named song opens with a numeric reference and enters analysis only on re
     await expect(editor).toHaveValue('אב');
     await page.getByRole('button', { name: 'נתח את השירה' }).click();
     expect((await editor.inputValue()).split('\n')).toHaveLength(44);
-    await expect(page.locator('.app-source-controls')).toContainText('שירת הים · שמות 15:1–19');
+    await expect(page.locator('.app-source-badge-row')).toContainText('שירת הים · שמות 15:1–19');
     await page.locator('.app-language-switch').click();
-    const picker = page.getByRole('combobox', { name: 'Songs, psalms and passages' });
+    const picker = page.getByRole('combobox', { name: 'Poetry and Psalms' });
     await picker.fill('deborah');
     await page.waitForFunction(() => typeof window.finishSongAnalysis === 'function');
     await page.evaluate(() => window.finishSongAnalysis());
@@ -51,7 +51,7 @@ test('a named song opens with a numeric reference and enters analysis only on re
 test('the reading picker opens the 22 stanzas of Psalm 119 and the shared section 114–115', async ({ page }) => {
     await page.goto('/?lang=he');
     await page.getByRole('button', { name: 'פתח תנ״ך', exact: true }).click();
-    const picker = page.getByRole('combobox', { name: 'שירות, מזמורים וקטעים' });
+    const picker = page.getByRole('combobox', { name: 'שירה ומזמורים' });
     await picker.fill('119');
     await picker.press('Enter');
     await expect(page.getByRole('heading', { name: 'מזמור 119 · תהלים 119:1–176' })).toBeFocused();

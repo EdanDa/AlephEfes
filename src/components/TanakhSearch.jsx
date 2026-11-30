@@ -20,7 +20,7 @@ async function loadSearchData() {
     return { index: buildSpellingIndex(index), books, contentHash: manifest.contentHash };
 }
 
-export default function TanakhSearch({ onOpen }) {
+export default function TanakhSearch({ onOpen, sourceAction, sourceBadge }) {
     const language = useLanguage();
     const [query, setQuery] = useState('');
     const [data, setData] = useState(null);
@@ -97,6 +97,7 @@ export default function TanakhSearch({ onOpen }) {
                     </div>}
                 </div>
             </div>
+            <div className="app-source-controls">{sourceAction}</div>
             <input ref={inputRef} id="tanakh-search" className="workspace-search-field" type="search" dir="rtl" lang={query ? 'he' : language} autoComplete="off" spellCheck={false} onKeyDown={handleKey}
                 placeholder={t('חפש מילה או צירוף')} value={query}
                 onChange={({ currentTarget: input }) => updateInput(input, input.value, input.selectionStart, normalizeTypedTanakhSearchInput)}
@@ -106,6 +107,7 @@ export default function TanakhSearch({ onOpen }) {
                     const prefix = input.value.slice(0, input.selectionStart) + event.clipboardData.getData('text/plain');
                     updateInput(input, prefix + input.value.slice(input.selectionEnd), prefix.length, normalizeTanakhSearchInput);
                 }} />
+            {sourceBadge && <div className="app-source-badge-row">{sourceBadge}</div>}
             {searching && <div id="tanakh-matches" hidden={collapsed} onKeyDown={handleKey}>
                 {namedSongs.length > 0 && <div className="tanakh-named-songs" role="group" aria-label={t('שירות וקטעים')}>
                     {namedSongs.map(song => <button key={song.id} type="button" onClick={() => onOpen(song)}>

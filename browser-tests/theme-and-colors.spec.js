@@ -79,7 +79,7 @@ for (const theme of ['light', 'dark']) for (const size of [{ width: 320, height:
 
 for (const size of [{ width: 320, height: 740 }, { width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1440, height: 1000 }]) test(`light workspace, dialogs and text contrast: ${size.width}`, async ({ page }, testInfo) => {
     await page.setViewportSize(size); await open(page);
-    await page.getByRole('button', { name: 'תקציר הטקסט', exact: true }).click();
+    await page.getByRole('button', { name: 'נתוני הטקסט', exact: true }).click();
     const ratios = await page.locator('.app-stat-label, .app-stat-value, .app-stat-secondary, .app-legend-items button > span:last-child').evaluateAll((elements) => {
         const rgb = (value) => value.match(/[\d.]+/g).map(Number);
         const luminance = (channels) => channels.slice(0, 3).map((v) => v / 255).map((v) => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);

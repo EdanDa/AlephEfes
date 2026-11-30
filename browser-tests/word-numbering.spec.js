@@ -19,7 +19,7 @@ for (const mode of ['aleph-zero', 'aleph-one']) test(`line letter counts use eve
     const passage = 'אָב ה אב־מם ם ך\nא\n\nבית שן';
     await open(page, mode, { text: passage });
     const counts = page.locator('.app-line-letter-count');
-    await page.getByRole('button', { name: 'תקציר הטקסט', exact: true }).click();
+    await page.getByRole('button', { name: 'נתוני הטקסט', exact: true }).click();
     await expect(summaryLetters(page)).toHaveText('15');
     await expect(counts).toHaveText(['סה״כ אותיות: 9', 'סה״כ אותיות: 1', 'סה״כ אותיות: 5']);
     // A standalone א is one letter even when its numerical value is zero.
@@ -56,7 +56,7 @@ for (const mode of ['aleph-zero', 'aleph-one']) test(`Tanakh letter counts agree
     await expect(count).toHaveText(sum(sections.slice(1, 3)).toLocaleString('he-IL'));
     await page.locator('.tanakh-actions button').click();
     await expect(page.locator('.app-analysis-results')).toHaveAttribute('aria-busy', 'false');
-    await page.getByRole('button', { name: 'תקציר הטקסט', exact: true }).click();
+    await page.getByRole('button', { name: 'נתוני הטקסט', exact: true }).click();
     await expect(summaryLetters(page)).toHaveText(String(sum(sections.slice(1, 3))));
     await expect(page.locator('.app-line-letter-count')).toHaveText(letters(sections.slice(1, 3)).map((count) => `סה״כ אותיות: ${count}`));
 });
@@ -117,7 +117,7 @@ for (const theme of ['light', 'dark']) for (const size of [{ width: 320, height:
         await page.setViewportSize(size); await page.emulateMedia({ colorScheme: theme });
         await page.addInitScript((theme) => localStorage.setItem('alephThemeMode', theme), theme);
         await open(page);
-        await page.getByRole('button', { name: 'תקציר הטקסט', exact: true }).click();
+        await page.getByRole('button', { name: 'נתוני הטקסט', exact: true }).click();
         await expect(summaryLetters(page)).toHaveText('13');
         await page.locator('.app-stats-panel').screenshot({ path: testInfo.outputPath('letter-summary.png') });
         await choice(page, 0).click();

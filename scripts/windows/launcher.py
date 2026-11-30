@@ -4,17 +4,17 @@ import errno
 import hashlib
 import http.client
 import ipaddress
+import json
 import socket
-import subprocess
 import sys
 import threading
-import tkinter as tk
+import time
 import webbrowser
-import winreg
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from tkinter import messagebox, ttk
+from urllib.parse import urlsplit
+from tkinter import messagebox
 
 
 HOST = "127.0.0.1"
@@ -22,31 +22,56 @@ PORTS = range(42080, 42085)
 BUILD_HEADER = "X-Aleph-Efes-Build"
 
 
-def registry_value(hive, key, name=""):
-    try:
-        with winreg.OpenKey(hive, key) as handle:
-            return winreg.QueryValueEx(handle, name)[0]
-    except OSError:
-        return ""
+class DesktopSession:
+    """Keep the local site available while a browser has a calculator tab."""
+    def __init__(self, server):
+        self.server = server
+        self.lock = threading.Lock()
+        self.clients = 0
+        self.deadline = time.monotonic() + 90  # Allow time to open the default browser.
+        self.closed = threading.Event()
+        self.phone = None
 
+    def attach(self):
+        with self.lock:
+            self.clients += 1
 
-def open_calculator(url):
-    """Prefer the user's Chromium browser for a dedicated calculator window."""
-    default = registry_value(winreg.HKEY_CURRENT_USER,
-                             r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice",
-                             "ProgId").lower()
-    browsers = ("chrome.exe", "msedge.exe") if "chrome" in default else ("msedge.exe", "chrome.exe")
-    for browser in browsers:
-        key = rf"Software\Microsoft\Windows\CurrentVersion\App Paths\{browser}"
-        for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
-            path = registry_value(hive, key).strip('"')
-            if path and Path(path).is_file():
-                try:
-                    subprocess.Popen([path, f"--app={url}"])
-                    return True
-                except OSError:
-                    continue
-    return webbrowser.open(url)
+    def detach(self):
+        with self.lock:
+            self.clients -= 1
+            self.deadline = time.monotonic() + 6  # A reload or a tab switch can reconnect.
+
+    def active(self):
+        with self.lock:
+            return self.clients > 0 or time.monotonic() < self.deadline
+
+    def wifi(self, change=False, address=None):
+        with self.lock:
+            addresses = wifi_addresses()
+            if change:
+                if address is not None and address not in addresses:
+                    raise ValueError("Unknown Wi-Fi interface")
+                current = self.phone.server_address[0] if self.phone else None
+                if address != current:
+                    new = None
+                    if address:
+                        new = CalculatorServer((address, 0), self.server.RequestHandlerClass)
+                        new.build_id = self.server.build_id
+                        threading.Thread(target=new.serve_forever, daemon=True).start()
+                    if self.phone:
+                        self.phone.shutdown()
+                        self.phone.server_close()
+                    self.phone = new
+            url = "http://%s:%d/" % self.phone.server_address if self.phone else None
+            return {"addresses": addresses, "url": url}
+
+    def close(self):
+        self.closed.set()
+        with self.lock:
+            if self.phone:
+                self.phone.shutdown()
+                self.phone.server_close()
+                self.phone = None
 
 
 class CalculatorHandler(SimpleHTTPRequestHandler):
@@ -68,8 +93,73 @@ class CalculatorHandler(SimpleHTTPRequestHandler):
             return False
         return True
 
+    def desktop_request(self):
+        if self.server.desktop is None or self.headers.get("Sec-Fetch-Site") == "cross-site":
+            self.send_error(404)
+            return False
+        return True
+
+    def send_wifi(self, state):
+        data = json.dumps(state).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        path = urlsplit(self.path).path
+        if path not in ("/_desktop/events", "/_desktop/wifi"):
+            return super().do_GET()
+        if not self.desktop_request():
+            return
+        desktop = self.server.desktop
+        if path == "/_desktop/wifi":
+            self.send_wifi(desktop.wifi())
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        desktop.attach()
+        try:
+            while not desktop.closed.is_set():
+                self.wfile.write(b": connected\n\n")
+                self.wfile.flush()
+                desktop.closed.wait(1)
+        except OSError:
+            pass  # The browser released the connection.
+        finally:
+            desktop.detach()
+
+    def do_POST(self):
+        if self.path != "/_desktop/wifi":
+            self.send_error(404)
+            return
+        if not self.desktop_request():
+            return
+        if self.headers.get("Origin") != "http://" + self.headers["Host"]:
+            self.send_error(403)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if self.headers.get_content_type() != "application/json" or not 0 < length <= 256:
+                raise ValueError
+            payload = json.loads(self.rfile.read(length))
+            if not isinstance(payload, dict) or "address" not in payload:
+                raise ValueError
+            state = self.server.desktop.wifi(change=True, address=payload["address"])
+        except (ValueError, UnicodeError):
+            self.send_error(400)
+            return
+        except OSError:
+            self.send_error(503)
+            return
+        self.send_wifi(state)
+
     def end_headers(self):
         self.send_header(BUILD_HEADER, self.server.build_id)
+        if self.server.desktop is not None:
+            self.send_header("X-Aleph-Efes-Desktop", "1")
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         super().end_headers()
@@ -85,6 +175,7 @@ class CalculatorHandler(SimpleHTTPRequestHandler):
 class CalculatorServer(ThreadingHTTPServer):
     # Windows otherwise allows two HTTPServer instances to bind the same port.
     allow_reuse_address = False
+    desktop = None
 
 
 def same_calculator(port, build_id):
@@ -136,82 +227,24 @@ def run():
     else:
         site = Path(__file__).resolve().parents[2] / "dist"
 
-    window = tk.Tk()
-    window.withdraw()
-    window.title("Aleph Efes")
     try:
         server, url = local_site(site)
-
-        def open_browser():
-            if not open_calculator(url):
-                messagebox.showinfo("Open the calculator", f"Open this address in your browser:\n{url}", parent=window)
-
         if server is None:
-            open_browser()
+            if not webbrowser.open_new_tab(url):
+                messagebox.showinfo("Aleph Efes", f"Open {url} in your browser.")
             return
-
         with server:
-            worker = threading.Thread(target=server.serve_forever, daemon=True)
-            worker.start()
-            phone_server = None
+            desktop = server.desktop = DesktopSession(server)
+            server.timeout = 0.5
             try:
-                panel = ttk.Frame(window, padding=16)
-                panel.pack()
-                ttk.Label(panel, text="Aleph Efes is running on this computer.").grid(columnspan=2, sticky="w")
-                ttk.Label(panel, text=url).grid(columnspan=2, sticky="w", pady=(4, 16))
-                ttk.Button(panel, text="Open calculator", command=open_browser).grid(row=2, column=0, padx=(0, 8))
-                ttk.Button(panel, text="Quit calculator", command=window.quit).grid(row=2, column=1)
-                phones = ttk.LabelFrame(panel, text="Android / iOS", padding=8)
-                phones.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(12, 0))
-                addresses = wifi_addresses()
-                choice = tk.StringVar(value=addresses[0] if addresses else "")
-                if len(addresses) > 1:
-                    ttk.Combobox(phones, textvariable=choice, values=addresses, state="readonly").pack(fill="x")
-                phone_url = tk.StringVar()
-
-                def toggle_phone():
-                    nonlocal phone_server
-                    if phone_server is not None:
-                        phone_server.shutdown()
-                        phone_server.server_close()
-                        phone_server = None
-                        phone_url.set("")
-                        phone_button.configure(text="Open on my Wi-Fi")
-                        return
-                    if not choice.get():
-                        messagebox.showinfo("Android / iOS", "Connect this computer and your phone to the same private Wi-Fi, then reopen the launcher.", parent=window)
-                        return
-                    try:
-                        phone_server = CalculatorServer((choice.get(), 0), server.RequestHandlerClass)
-                    except OSError as error:
-                        messagebox.showerror("Android / iOS", str(error), parent=window)
-                        return
-                    phone_server.build_id = server.build_id
-                    threading.Thread(target=phone_server.serve_forever, daemon=True).start()
-                    address, port = phone_server.server_address
-                    phone_url.set(f"http://{address}:{port}/")
-                    phone_button.configure(text="Stop Wi-Fi access")
-
-                phone_button = ttk.Button(phones, text="Open on my Wi-Fi", command=toggle_phone)
-                phone_button.pack(fill="x")
-                ttk.Label(phones, textvariable=phone_url).pack()
-                icon = tk.PhotoImage(file=str(site / "icons/icon-192.png"))
-                window.iconphoto(True, icon)
-                window.resizable(False, False)
-                window.protocol("WM_DELETE_WINDOW", window.quit)
-                window.deiconify()
-                window.after(100, open_browser)
-                window.mainloop()
+                if not webbrowser.open_new_tab(url):
+                    messagebox.showinfo("Aleph Efes", f"Open {url} in your browser.")
+                while desktop.active():
+                    server.handle_request()
             finally:
-                if phone_server is not None:
-                    phone_server.shutdown()
-                    phone_server.server_close()
-                server.shutdown()
-                worker.join()
+                desktop.close()
     except OSError as error:
-        messagebox.showerror("Aleph Efes", f"The calculator could not start.\n\n{error}", parent=window)
-    finally:
-        window.destroy()
+        messagebox.showerror("Aleph Efes", f"The calculator could not start.\n\n{error}")
 
 
 if __name__ == "__main__":

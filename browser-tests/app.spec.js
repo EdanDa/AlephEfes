@@ -251,7 +251,7 @@ for (const scope of ['section', 'range']) {
         // Focusing and leaving unchanged text must preserve its MAM association.
         await page.locator('textarea').focus();
         await page.getByRole('button', { name: 'א=1', exact: true }).click();
-        await page.getByRole('button', { name: 'תקציר הטקסט', exact: true }).click();
+        await page.getByRole('button', { name: 'נתוני הטקסט', exact: true }).click();
         await expect(page.locator('.app-stats-grid')).toContainText('פרשיות');
         await view(page, 'פירוט');
         const result = await json(page);
