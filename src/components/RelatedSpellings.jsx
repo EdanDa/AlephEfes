@@ -35,7 +35,7 @@ export default function RelatedSpellings({ data, query, onOpen }) {
     const start = page * PAGE_SIZE;
     const annotated = Object.values(index.coverage).reduce((sum, book) => sum + book.annotated, 0);
     return <div className="tanakh-variants">
-        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        <button type="button" className="tanakh-disclosure" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
             {t`מופעים נוספים עם תחיליות או בכתיב חלופי (${total})`}
         </button>
         {expanded && <>
@@ -46,7 +46,7 @@ export default function RelatedSpellings({ data, query, onOpen }) {
                 {t('בחיפוש')} <bdi dir="rtl">{segmentedForm(query, reading.queryBase)}</bdi> · {t('במקרא')} <bdi dir="rtl">{segmentedForm(spelling, reading.base)}</bdi>
                 {' · '}<bdi dir="ltr">OSHB {reading.lemma} ({reading.morph})</bdi>
             </small>)}
-            <ul className="tanakh-search-results">{positions.slice(start, start + PAGE_SIZE).map(offset =>
+            <ul className="tanakh-search-results" key={`${spelling}-${page}`}>{positions.slice(start, start + PAGE_SIZE).map(offset =>
                 <SpellingResult key={offset} data={data} hit={hitAtWord(data.index, offset)} onOpen={onOpen} />
             )}</ul>
             {positions.length > PAGE_SIZE && <div className="tanakh-search-pages">

@@ -39,30 +39,37 @@ test('a creation transition opens both sections and keeps the search available',
     await expect(result).toBeVisible();
 });
 
-for (const [width, lang] of [[390, 'he'], [1440, 'en']]) {
-    test(`clear and collapse stay by the Tanakh search label at ${width}px`, async ({ page }) => {
+for (const [width, lang] of [[320, 'en'], [390, 'he'], [1440, 'en']]) {
+    test(`search reset stays beside the query and the results keep their own controls at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 820 });
         await page.goto('/?lang=' + lang);
         const region = page.getByRole('search');
         const input = region.getByRole('searchbox');
+        const editor = page.locator('.app-textarea');
+        await editor.fill('אור');
         await input.fill('את');
         const next = region.getByRole('button', { name: lang === 'he' ? 'תוצאות נוספות' : 'More results', exact: true });
+        const list = region.locator('.tanakh-search-results').first();
+        if (width < 576) {
+            expect(await list.evaluate(el => { el.scrollTop = el.scrollHeight; return el.scrollTop; })).toBeGreaterThan(0);
+        }
         await next.first().click();
         await expect(region.getByRole('status')).toContainText('9–16');
+        expect(await list.evaluate(el => el.scrollTop)).toBe(0);
         const hide = region.getByRole('button', { name: lang === 'he' ? 'הסתר תוצאות' : 'Hide results' });
-        const clear = region.getByRole('button', { name: lang === 'he' ? 'נקה חיפוש' : 'Clear search' });
+        const clear = region.getByRole('button', { name: lang === 'he' ? 'אפס חיפוש' : 'Reset search' });
+        await expect(clear).toHaveText(lang === 'he' ? 'אפס' : 'Reset');
         const label = await region.locator('#tanakh-search-label').boundingBox();
         const clearBox = await clear.boundingBox();
-        const hideBox = await hide.boundingBox();
-        expect(Math.abs(clearBox.y - hideBox.y)).toBeLessThan(2);
-        expect(Math.abs(clearBox.x - hideBox.x - hideBox.width)).toBeLessThan(9);
-        const rightEdge = clearBox.x + clearBox.width;
-        if (clearBox.y >= label.y + label.height) {
-            expect(Math.abs(rightEdge - label.x - label.width)).toBeLessThan(2);
-            expect(clearBox.y - label.y - label.height).toBeLessThan(9);
+        const inputBox = await input.boundingBox();
+        expect(Math.abs(clearBox.x - inputBox.x)).toBeLessThan(4);
+        if (width < 576) {
+            expect(clearBox.y + clearBox.height).toBeLessThanOrEqual(inputBox.y);
+            expect(clearBox.x + clearBox.width).toBeLessThanOrEqual(label.x);
         } else {
-            expect(Math.abs(label.x - rightEdge)).toBeLessThan(9);
+            expect(Math.abs(clearBox.y + clearBox.height / 2 - inputBox.y - inputBox.height / 2)).toBeLessThan(2);
         }
+        expect((await hide.boundingBox()).y).toBeGreaterThanOrEqual(inputBox.y + inputBox.height);
         await hide.click();
         await expect(region.getByRole('status')).toHaveCount(0);
         await expect(input).toHaveValue('את');
@@ -78,8 +85,12 @@ for (const [width, lang] of [[390, 'he'], [1440, 'en']]) {
         await clear.click();
         await expect(input).toHaveValue('');
         await expect(input).toBeFocused();
+        await expect(editor).toHaveValue('אור');
         await input.fill('את');
         await expect(region.getByRole('status')).toContainText('1–8');
+        await page.getByRole('button', { name: lang === 'he' ? 'אפס טקסט' : 'Reset text' }).click();
+        await expect(editor).toHaveValue('');
+        await expect(input).toHaveValue('את');
     });
 }
 

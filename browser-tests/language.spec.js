@@ -143,7 +143,7 @@ for (const [width, height] of [[320, 740], [390, 844], [820, 850], [1280, 800]])
         await page.locator('.app-language-switch').scrollIntoViewIfNeeded();
         const geometry = () => page.evaluate(() => Object.fromEntries([
             '.app-language-switch', '.app-header-copy', '.app-title', '.app-repository-link', '.app-value-table-action',
-            '.app-theme-toggle', '.app-mode-toggle', '.app-clear-control', '.app-text-size-control',
+            '.app-theme-toggle', '.app-mode-toggle', '.app-input-toolbar .app-reset', '.app-text-size-control',
             '.app-source-controls button', '.app-input-toolbar', '.app-view-tabs', '.app-legend',
             '.tanakh-division-tabs', '.tanakh-scope-tabs', '.tanakh-section-navigation', '.tanakh-actions button',
             '.app-detail-summary .app-segmented-control', '.app-stats-grid', '.app-detail-summary summary button'

@@ -1,4 +1,5 @@
 import PhoneAccess from './components/PhoneAccess.jsx';
+import ResetButton from './components/ResetButton.jsx';
 import { flushSync } from 'react-dom';
 import { TEXT_SIZES, nextTextSize } from './state/textSizes.js';
 import { direction, switchLanguage, switchLanguageUrl, t, translateLabel } from './i18n/locale.js';
@@ -420,7 +421,6 @@ const GlobalStyles = () => (
 // -----------------------------------------------------------------------------
 const Icon = React.memo(({ name, className }) => {
     switch (name) {
-        case 'reset': return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.8 7.2M4 4v6h6"/></svg>;
         case 'book': return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="M12 6c-3-2-6-2.5-10-1v14c4-1.5 7-1 10 1 3-2 6-2.5 10-1V5c-4-1.5-7-1-10 1Zm0 0v14"/></svg>;
         case 'research': return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>;
         case 'sun': return <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>;
@@ -1989,20 +1989,7 @@ const App = () => {
                                 <button aria-pressed={mode === 'aleph-zero'} onClick={() => handleModeChange('aleph-zero')} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === 'aleph-zero' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><bdo dir="ltr">א=0</bdo></button>
                                 <button aria-pressed={mode === 'aleph-one'} onClick={() => handleModeChange('aleph-one')} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === 'aleph-one' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><bdo dir="ltr">א=1</bdo></button>
                             </div>
-                            <div className="app-clear-control">
-                                <button type="button" onClick={handleClearText} disabled={!text}>
-                                    <Icon name="reset" className="w-4 h-4" /><BilingualLabel message="אפס" />
-                                </button>
-                            </div>
-                        </div>
-                        <MainTextInput
-                            text={text}
-                            isDarkMode={isDarkMode}
-                            textSize={textSize}
-                            onTextChange={handleTextChange}
-                            onDraftChange={handleDraftChange}
-                        />
-                        <div className="app-editor-actions">
+                            <ResetButton label={t('אפס טקסט')} onClick={handleClearText} disabled={!text} />
                             <button type="button" className="app-text-size-control" aria-describedby="text-size-state"
                                 title={t('לחצו לשינוי גודל הגופן')}
                                 onClick={() => dispatch({ type: 'SET_TEXT_SIZE', payload: nextSize })}>
@@ -2012,6 +1999,13 @@ const App = () => {
                                 {t('גודל נוכחי: {0}%. בלחיצה הבאה: {1}%.', Math.round(TEXT_SIZES[textSize] * 100), Math.round(TEXT_SIZES[nextSize] * 100))}
                             </span>
                         </div>
+                        <MainTextInput
+                            text={text}
+                            isDarkMode={isDarkMode}
+                            textSize={textSize}
+                            onTextChange={handleTextChange}
+                            onDraftChange={handleDraftChange}
+                        />
                         {isPending && <p role="status" className="mt-2 text-center text-sm text-gray-600 dark:text-gray-300 noselect">{t("מחשב... התוצאות הקודמות אינן זמינות לייצוא עד לסיום.")}</p>}
                     </div>
 

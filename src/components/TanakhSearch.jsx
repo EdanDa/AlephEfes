@@ -6,6 +6,7 @@ import { boundaryTypeNames } from '../core/researchModel.js';
 import SpellingResult from './SpellingResult.jsx';
 import RelatedSpellings from './RelatedSpellings.jsx';
 import SongLabel from './SongLabel.jsx';
+import ResetButton from './ResetButton.jsx';
 import { findSongs } from '../core/tanakhSongs.js';
 import useLanguage, { BilingualLabel } from '../i18n/LanguageContext.jsx';
 import { t } from '../i18n/locale.js';
@@ -86,17 +87,7 @@ export default function TanakhSearch({ onOpen, sourceAction, sourceBadge }) {
 
     return (
         <div className="tanakh-search" role="search" aria-labelledby="tanakh-search-label">
-            <div className="tanakh-search-heading">
-                <div className="tanakh-search-tools" onKeyDown={handleKey}>
-                    <label id="tanakh-search-label" htmlFor="tanakh-search"><BilingualLabel message="חיפוש בתנ״ך" /></label>
-                    {query && <div className="tanakh-search-actions">
-                        <button type="button" onClick={clearSearch}>{t('נקה חיפוש')}</button>
-                        {searching && <button type="button" aria-expanded={!collapsed} aria-controls="tanakh-matches" onClick={() => setCollapsed(!collapsed)}>
-                            {collapsed ? t('הצג תוצאות') : t('הסתר תוצאות')}
-                        </button>}
-                    </div>}
-                </div>
-            </div>
+            <label id="tanakh-search-label" htmlFor="tanakh-search"><BilingualLabel message="חיפוש בתנ״ך" /></label>
             <div className="app-source-controls">{sourceAction}</div>
             <input ref={inputRef} id="tanakh-search" className="workspace-search-field" type="search" dir="rtl" lang={query ? 'he' : language} autoComplete="off" spellCheck={false} onKeyDown={handleKey}
                 placeholder={t('חפש מילה או צירוף')} value={query}
@@ -107,43 +98,51 @@ export default function TanakhSearch({ onOpen, sourceAction, sourceBadge }) {
                     const prefix = input.value.slice(0, input.selectionStart) + event.clipboardData.getData('text/plain');
                     updateInput(input, prefix + input.value.slice(input.selectionEnd), prefix.length, normalizeTanakhSearchInput);
                 }} />
+            {query && <ResetButton label={t('אפס חיפוש')} onClick={clearSearch} onKeyDown={handleKey} />}
             {sourceBadge && <div className="app-source-badge-row">{sourceBadge}</div>}
-            {searching && <div id="tanakh-matches" hidden={collapsed} onKeyDown={handleKey}>
-                {namedSongs.length > 0 && <div className="tanakh-named-songs" role="group" aria-label={t('שירות וקטעים')}>
-                    {namedSongs.map(song => <button key={song.id} type="button" onClick={() => onOpen(song)}>
-                        <SongLabel song={song} /> · {t(song.kind === 'passage' ? 'פתח את הקטע המלא' : 'פתח את השירה')}
-                    </button>)}
-                </div>}
-                {allMatches.length > 0 && <label className="tanakh-match-filter">
-                    {t('סינון לפי פרשיות')}
-                    <select value={filter} onChange={event => { setFilter(event.target.value); setPage(0); }}>
-                        <option value="all">{t('כל המופעים')}</option>
-                        <option value="within">{t('בתוך פרשיה אחת')}</option>
-                        <option value="whole">{t('פרשיה שלמה')}</option>
-                        <option value="across">{t('חוצה גבול פרשיה')}</option>
-                        {counts.length > 0 && <optgroup label={t('מספר הגבולות שנחצו')}>
-                            {counts.map(count => <option key={count} value={`count:${count}`}>{count}</option>)}
-                        </optgroup>}
-                        {counts.length > 0 && <optgroup label={t('סוג הגבול שנחצה')}>
-                            {Object.entries(boundaryTypeNames).map(([type, name]) => <option key={type} value={type}>{t(name)}</option>)}
-                        </optgroup>}
-                    </select>
-                </label>}
-                <p role="status">{failed ? t('טעינת מפתח החיפוש נכשלה.') : !data ? t('טוען את מפתח החיפוש…')
-                    : !allMatches.length ? t('לא נמצאו מופעים בכתיב הזה.')
-                    : !matches.length ? t('אין מופעים התואמים לסינון.')
-                    : t`מופעים ${first + 1}–${end} מתוך ${matches.length}`}</p>
-                {failed && <button type="button" onClick={() => setAttempt(n => n + 1)}>{t('נסה שוב')}</button>}
-                {matches.length > 0 && <>
-                    <ul className="tanakh-search-results">
-                        {matches.slice(first, end).map(hit => <SpellingResult key={hit.start} data={data} hit={hit} onOpen={onOpen} />)}
-                    </ul>
-                    {matches.length > PAGE_SIZE && <div className="tanakh-search-pages">
-                        <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>{t('תוצאות קודמות')}</button>
-                        <button type="button" disabled={end === matches.length} onClick={() => setPage(page + 1)}>{t('תוצאות נוספות')}</button>
+            {searching && <div className="tanakh-results-panel" onKeyDown={handleKey}>
+                <div className="tanakh-results-bar">
+                    {!collapsed && <p role="status">{failed ? t('טעינת מפתח החיפוש נכשלה.') : !data ? t('טוען את מפתח החיפוש…')
+                        : !allMatches.length ? t('לא נמצאו מופעים בכתיב הזה.')
+                        : !matches.length ? t('אין מופעים התואמים לסינון.')
+                        : t`מופעים ${first + 1}–${end} מתוך ${matches.length}`}</p>}
+                    {!collapsed && allMatches.length > 0 && <label className="tanakh-match-filter">
+                        {t('סינון לפי פרשיות')}
+                        <select value={filter} onChange={event => { setFilter(event.target.value); setPage(0); }}>
+                            <option value="all">{t('כל המופעים')}</option>
+                            <option value="within">{t('בתוך פרשיה אחת')}</option>
+                            <option value="whole">{t('פרשיה שלמה')}</option>
+                            <option value="across">{t('חוצה גבול פרשיה')}</option>
+                            {counts.length > 0 && <optgroup label={t('מספר הגבולות שנחצו')}>
+                                {counts.map(count => <option key={count} value={`count:${count}`}>{count}</option>)}
+                            </optgroup>}
+                            {counts.length > 0 && <optgroup label={t('סוג הגבול שנחצה')}>
+                                {Object.entries(boundaryTypeNames).map(([type, name]) => <option key={type} value={type}>{t(name)}</option>)}
+                            </optgroup>}
+                        </select>
+                    </label>}
+                    <button type="button" className="tanakh-disclosure" aria-expanded={!collapsed} aria-controls="tanakh-matches" onClick={() => setCollapsed(!collapsed)}>
+                        {collapsed ? t('הצג תוצאות') : t('הסתר תוצאות')}
+                    </button>
+                </div>
+                <div id="tanakh-matches" hidden={collapsed}>
+                    {namedSongs.length > 0 && <div className="tanakh-named-songs" role="group" aria-label={t('שירות וקטעים')}>
+                        {namedSongs.map(song => <button key={song.id} type="button" onClick={() => onOpen(song)}>
+                            <SongLabel song={song} /> · {t(song.kind === 'passage' ? 'פתח את הקטע המלא' : 'פתח את השירה')}
+                        </button>)}
                     </div>}
-                </>}
-                {data && words.length === 1 && <RelatedSpellings key={spelling} data={data} query={spelling} onOpen={onOpen} />}
+                    {failed && <button type="button" onClick={() => setAttempt(n => n + 1)}>{t('נסה שוב')}</button>}
+                    {matches.length > 0 && <>
+                        <ul className="tanakh-search-results" key={`${spelling}:${filter}:${page}`}>
+                            {matches.slice(first, end).map(hit => <SpellingResult key={hit.start} data={data} hit={hit} onOpen={onOpen} />)}
+                        </ul>
+                        {matches.length > PAGE_SIZE && <div className="tanakh-search-pages">
+                            <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>{t('תוצאות קודמות')}</button>
+                            <button type="button" disabled={end === matches.length} onClick={() => setPage(page + 1)}>{t('תוצאות נוספות')}</button>
+                        </div>}
+                    </>}
+                    {data && words.length === 1 && <RelatedSpellings key={spelling} data={data} query={spelling} onOpen={onOpen} />}
+                </div>
             </div>}
         </div>
     );

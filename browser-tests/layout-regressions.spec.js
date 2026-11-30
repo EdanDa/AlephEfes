@@ -50,7 +50,15 @@ for (const [width, lang, theme] of [[320, 'en', 'light'], [390, 'he', 'dark'], [
         const mode = await editor.locator('.app-mode-toggle').boundingBox();
         const field = await editor.locator('.app-textarea').boundingBox();
         expect(Math.abs(mode.x + mode.width - field.x - field.width)).toBeLessThan(2);
-        const reset = editor.locator('.app-clear-control button');
+        const reset = editor.getByRole('button', { name: lang === 'he' ? 'אפס טקסט' : 'Reset text', exact: true });
+        const clearBox = await reset.boundingBox();
+        const font = await editor.locator('.app-text-size-control').boundingBox();
+        expect(mode.x - clearBox.x - clearBox.width).toBeGreaterThanOrEqual(0);
+        expect(mode.x - clearBox.x - clearBox.width).toBeLessThan(10);
+        expect(Math.abs(font.x - field.x)).toBeLessThan(2);
+        for (const control of [clearBox, font]) {
+            expect(Math.abs(control.y + control.height / 2 - mode.y - mode.height / 2)).toBeLessThan(2);
+        }
         await expect(reset).toBeDisabled();
         await page.locator('.app-textarea').fill('אור גשג שגג');
         await expect(reset).toBeEnabled();
