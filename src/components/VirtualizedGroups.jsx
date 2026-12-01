@@ -30,7 +30,8 @@ export default function VirtualizedGroups({ groups, renderWord, clusterRefs }) {
                 const textWidth = measure.measureText(wordData.word).width;
                 const width = Math.min(viewport.width, Math.ceil(Math.max(96 * viewport.scale, textWidth + 32 * viewport.scale, valueWidth)));
                 const lines = Math.max(1, Math.ceil(textWidth / Math.max(1, width - 28 * viewport.scale)));
-                const height = 96 * viewport.scale + (lines - 1) * viewport.fontSize * 1.25;
+                const labelHeight = lines * viewport.fontSize * 1.25 + parseFloat(viewport.valueFont) * 1.25;
+                const height = Math.max(96 * viewport.scale, Math.ceil(50 * viewport.scale + labelHeight));
                 if (used && used + 8 + width > viewport.width) flush();
                 row.push({ wordData, width, height, wrap: lines > 1 }); used += (used ? 8 : 0) + width;
             });

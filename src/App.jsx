@@ -186,9 +186,6 @@ const GlobalStyles = () => (
                 min-height: 2.75rem;
                 width: 2.75rem;
             }
-            .app-shell:has(.app-view-nav) .app-scroll-top {
-                display: none;
-            }
             .app-view-tab {
                 flex-direction: column;
                 font-size: 0.75rem;
@@ -217,7 +214,7 @@ const GlobalStyles = () => (
                 padding: 0.875rem;
             }
             .app-value-table-title {
-                font-size: 1.35rem;
+                font-size: calc(1.35 * var(--reading-font));
                 line-height: 1.25;
             }
             .app-distribution-card .app-results-title {
@@ -302,15 +299,6 @@ const GlobalStyles = () => (
             .app-cluster-grid > * {
                 min-width: 0;
             }
-            .app-scroll-top {
-                bottom: calc(5.25rem + env(safe-area-inset-bottom));
-                right: 0.75rem;
-                top: auto;
-                transform: none;
-            }
-            .app-scroll-top button {
-                padding: 0.625rem;
-            }
             .tanakh-header,
             .tanakh-content {
                 padding: 0.875rem;
@@ -359,7 +347,7 @@ const GlobalStyles = () => (
                 grid-template-columns: 1fr;
             }
             .tanakh-preview {
-                font-size: 1.05rem;
+                font-size: calc(1.05 * var(--reading-font));
                 line-height: 2;
                 max-height: 18rem;
                 padding: 0.875rem;
@@ -955,7 +943,7 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
         if (!textarea) return;
 
         const computedStyle = window.getComputedStyle(textarea);
-        const lineHeight = parseFloat(computedStyle.lineHeight) || 24;
+        const lineHeight = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.5;
         const paddingTop = parseFloat(computedStyle.paddingTop) || 0;
         const paddingBottom = parseFloat(computedStyle.paddingBottom) || 0;
         const borderTop = parseFloat(computedStyle.borderTopWidth) || 0;
@@ -967,6 +955,7 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
         minTextareaHeightRef.current = minHeight;
         maxTextareaHeightRef.current = maxHeight;
         textarea.style.minHeight = `${minHeight}px`;
+        textarea.style.setProperty('--editor-default-height', minHeight + 'px');
         textarea.style.maxHeight = `${maxHeight}px`;
         textarea.style.overflowY = 'auto';
     }, []);
@@ -1290,7 +1279,7 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
                 id="text-input"
                 aria-label={t("טקסט לניתוח")}
                 className={`app-textarea w-full resize-none p-4 border rounded-lg focus:ring-2 focus:border-blue-500 transition duration-150 text-right ${isDarkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' : 'bg-gray-50 border-gray-300'} ${isDragActive ? 'ring-2 ring-blue-400 border-blue-400' : ''}`}
-                style={manualHeight !== null ? { height: `${manualHeight}px` } : undefined}
+                style={{ height: manualHeight !== null ? `${manualHeight}px` : 'var(--editor-default-height)' }}
                 rows={MIN_INPUT_ROWS}
                 defaultValue={text}
                 onChange={handleChange}
@@ -1343,6 +1332,8 @@ const App = () => {
 
     const clusterRefs = useRef({});
     const valueTableRef = useRef(null);
+    const tableCloseTimer = useRef(null);
+    const suppressTableHover = useRef(false);
     const titleRef = useRef(null);
     const valueTableButtonRef = useRef(null);
     const viewContentTopRef = useRef(null);
@@ -1350,8 +1341,8 @@ const App = () => {
     const corpusAnalysisOrigin = useRef(null);
     
     useLayoutEffect(() => {
-        document.documentElement.style.fontSize = TEXT_SIZES[textSize] * 100 + '%';
-        return () => document.documentElement.style.removeProperty('font-size');
+        document.documentElement.style.setProperty('--reading-font', TEXT_SIZES[textSize] + 'rem');
+        return () => document.documentElement.style.removeProperty('--reading-font');
     }, [textSize]);
 
     const letterTable = useMemo(() => buildLetterTable(mode), [mode]);
@@ -1363,20 +1354,17 @@ const App = () => {
         requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     }, [selectedDR, view]);
 
-    // Fixed: Properly close table when clicking outside
     useEffect(() => {
-        function handleClickOutside(event) {
-            if (isValueTableOpen) {
-                if (event.target.closest('.app-top-tools, .app-language-switch')) return;
-                if (valueTableRef.current && !valueTableRef.current.contains(event.target)) {
-                    // Explicitly unpin and close
-                    dispatch({ type: 'CLOSE_VALUE_TABLE' });
-                }
-            }
-        }
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, [isValueTableOpen, dispatch]);
+        // Collapsing an inline panel can place the trigger back under a stationary mouse.
+        const allowNextHover = event => {
+            if (suppressTableHover.current && !valueTableButtonRef.current?.contains(event.target)) suppressTableHover.current = false;
+        };
+        document.addEventListener('pointermove', allowNextHover, { passive: true });
+        return () => {
+            clearTimeout(tableCloseTimer.current);
+            document.removeEventListener('pointermove', allowNextHover);
+        };
+    }, []);
 
     // ... scroll effect, localstorage effect ...
     useEffect(() => {
@@ -1802,13 +1790,32 @@ const App = () => {
     const prepareFrequenciesJSON = useCallback(() => JSON.stringify({ mode, hotView, rows: sortedHotViewList }, null, 2), [mode, hotView, sortedHotViewList]);
 
     // --- Event Handlers ---
+    const keepTableOpen = () => clearTimeout(tableCloseTimer.current);
     const handleTableIconHover = (event) => {
-        if (!isValueTableOpen && event.pointerType === 'mouse' && window.matchMedia('(hover: hover)').matches) {
+        keepTableOpen();
+        if (!suppressTableHover.current && !isValueTableOpen && event.pointerType === 'mouse' && window.matchMedia('(hover: hover)').matches) {
             dispatch({ type: 'SET_VALUE_TABLE_OPEN', payload: true });
         }
     };
-    const handleTableIconLeave = () => !isValueTablePinned && dispatch({ type: 'SET_VALUE_TABLE_OPEN', payload: false });
-    const handleTableIconClick = () => dispatch({ type: 'TOGGLE_VALUE_TABLE_PIN' });
+    const scheduleTableClose = () => {
+        keepTableOpen();
+        if (isValueTablePinned) return;
+        tableCloseTimer.current = setTimeout(() => {
+            if (!valueTableRef.current?.matches(':hover, :focus-within')) dispatch({ type: 'DISMISS_VALUE_TABLE_PREVIEW' });
+        }, 1400);
+    };
+    const handleTableIconClick = () => {
+        keepTableOpen();
+        suppressTableHover.current = isValueTablePinned;
+        dispatch({ type: 'TOGGLE_VALUE_TABLE_PIN' });
+    };
+    const closeTableOnEscape = event => {
+        if (event.key !== 'Escape' || !isValueTableOpen) return;
+        keepTableOpen();
+        suppressTableHover.current = true;
+        dispatch({ type: 'CLOSE_VALUE_TABLE' });
+        valueTableButtonRef.current?.focus({ preventScroll: true });
+    };
     const scrollToTop = () => {
         // Both return controls disappear during the scroll. Leave focus at the destination.
         titleRef.current?.focus({ preventScroll: true });
@@ -1822,6 +1829,8 @@ const App = () => {
         trigger.scrollIntoView({ block: 'start', behavior: 'instant' });
     };
     const scale = TEXT_SIZES[textSize];
+    const valueRowHeight = Math.max(40, Math.ceil(18 * scale * 1.5) + 12);
+    const wordRowHeight = Math.max(60, valueRowHeight);
     const nextSize = nextTextSize(textSize);
     const handleClearText = useCallback(() => {
         dispatch({ type: 'SET_TEXT', payload: '' });
@@ -1885,7 +1894,7 @@ const App = () => {
     }, [corpusSelection, coreResults, isAnalysisStale]);
 
     return (
-        <div dir={direction} data-large-type={scale >= 1.25 || undefined} data-theme={isDarkMode ? 'dark' : 'light'} className={`app-shell ${!isValueTableOpen ? 'app-shell-has-nav' : ''} min-h-screen font-sans p-4 sm:p-6 lg:p-8 transition-colors duration-500 ${isDarkMode ? 'bg-gray-900 text-gray-200' : 'bg-gradient-to-br from-slate-100 to-blue-100 text-gray-900'}`}>
+        <div dir={direction} data-theme={isDarkMode ? 'dark' : 'light'} className={`app-shell app-shell-has-nav min-h-screen font-sans p-4 sm:p-6 lg:p-8 transition-colors duration-500 ${isDarkMode ? 'bg-gray-900 text-gray-200' : 'bg-gradient-to-br from-slate-100 to-blue-100 text-gray-900'}`}>
             <GlobalStyles />
             <div className="max-w-7xl mx-auto">
                 <header className="app-header">
@@ -1924,8 +1933,8 @@ const App = () => {
                             <span id="text-size-state" aria-live="polite" aria-atomic="true">
                                 {t('גודל נוכחי: {0}%. בלחיצה הבאה: {1}%.', Math.round(TEXT_SIZES[textSize] * 100), Math.round(TEXT_SIZES[nextSize] * 100))}
                             </span>
-                            <div className="app-value-table-action relative" onPointerEnter={handleTableIconHover} onPointerLeave={handleTableIconLeave}>
-                                <button aria-expanded={isValueTableOpen} ref={valueTableButtonRef} onClick={handleTableIconClick} className={`p-2 rounded-full text-xl transition-colors noselect ${isDarkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-slate-100 hover:bg-slate-300'}`} aria-label={t("הצג טבלת ערכי אותיות")}>
+                            <div className="app-value-table-action relative" onPointerEnter={handleTableIconHover} onPointerLeave={scheduleTableClose} onKeyDown={closeTableOnEscape}>
+                                <button aria-expanded={isValueTableOpen} aria-controls={isValueTableOpen ? 'letter-reference' : undefined} ref={valueTableButtonRef} onClick={handleTableIconClick} className={`p-2 rounded-full text-xl transition-colors noselect ${isDarkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-slate-100 hover:bg-slate-300'}`} aria-label={t("הצג טבלת ערכי אותיות")}>
                                     <Icon name="hash" className="w-5 h-5 text-purple-600"/>
                                 </button>
                             </div>
@@ -1937,13 +1946,13 @@ const App = () => {
                 </header>
 
                 {isValueTableOpen && (
-                    <div ref={valueTableRef} className={`app-value-table-card p-6 rounded-xl border mb-8 ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)]'}`}>
+                    <section id="letter-reference" ref={valueTableRef} aria-labelledby="letter-reference-title"
+                        onPointerEnter={keepTableOpen} onPointerLeave={scheduleTableClose} onFocus={keepTableOpen} onBlur={scheduleTableClose} onKeyDown={closeTableOnEscape}
+                        className={`app-value-table-card p-6 rounded-xl border mb-8 ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)]'}`}>
                         <LetterValues dark={isDarkMode} scale={TEXT_SIZES[textSize]} />
-                    </div>
+                    </section>
                 )}
                 
-                {!isValueTableOpen && (
-                <>
                     <div className={`app-card p-6 rounded-xl border mb-8 transition-all ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)] hover:shadow-xl'}`}>
                         <div className="app-editor-heading">
                             <TanakhSearch onOpen={openTanakhResult} sourceAction={
@@ -2029,7 +2038,7 @@ const App = () => {
                                                 title={hasWords ? t`סינון לפי ש"ד ${dr}` : t`ש"ד ${dr} - ללא מילים`}
                                             >
                                                 <div className="h-8 flex items-center justify-center mb-1">
-                                                    {hasWords ? <div className="rounded-full flex items-center justify-center bg-blue-600 text-xs font-bold text-white shadow-md" style={{ width: `${indicatorSize / 16}rem`, height: `${indicatorSize / 16}rem` }}>{count}</div> : <span className="app-dr-empty text-gray-400" aria-hidden="true">—</span>}
+                                                    {hasWords ? <div className="rounded-full flex items-center justify-center bg-blue-600 text-xs font-bold text-white shadow-md" style={{ minWidth: `${indicatorSize / 16}rem`, minHeight: `${indicatorSize / 16}rem`, paddingInline: '.2em' }}>{count}</div> : <span className="app-dr-empty text-gray-400" aria-hidden="true">—</span>}
                                                 </div>
                                                 <div className={`app-dr-label font-bold text-lg mt-1 ${isPrimeDR ? `${primeColorClasses.light} ${primeColorClasses.dark}` : 'text-gray-600 dark:text-gray-400'}`}><span className="app-dr-prefix">{t("ש\"ד")}</span>{" "}<span>{dr}</span></div>
                                             </button>
@@ -2231,11 +2240,11 @@ const App = () => {
                                             </div>
                                             <VirtualizedList
                                                 items={sortedHotViewList}
-                                                itemHeight={40 * scale}
+                                                itemHeight={valueRowHeight}
                                                 listHeight={384} 
                                                 getKey={(item) => item.value}
                                                 renderItem={({ value, count }) => (
-                                                    <button type="button" disabled={isAnalysisStale} aria-label={t`הצג מילים עם הערך ${value}`} className="app-frequency-table-row w-full flex items-center text-right hover:bg-gradient-to-l from-slate-100 to-indigo-100 dark:hover:bg-gray-700/50 cursor-pointer border-b border-gray-200 dark:border-gray-700/50 noselect" style={{ height: 40 * scale }} onClick={() => dispatch({ type: 'SET_SELECTED_HOT_VALUE', payload: { value, list: visibleValueToWordsMap.get(value) || [] } })}>
+                                                    <button type="button" disabled={isAnalysisStale} aria-label={t`הצג מילים עם הערך ${value}`} className="app-frequency-table-row w-full flex items-center text-right hover:bg-gradient-to-l from-slate-100 to-indigo-100 dark:hover:bg-gray-700/50 cursor-pointer border-b border-gray-200 dark:border-gray-700/50 noselect" style={{ height: valueRowHeight }} onClick={() => dispatch({ type: 'SET_SELECTED_HOT_VALUE', payload: { value, list: visibleValueToWordsMap.get(value) || [] } })}>
                                                         <div className="w-1/4 p-2 font-bold text-lg text-blue-700 dark:text-blue-300">{value}</div>
                                                         <div className="w-1/4 p-2 text-center text-gray-900 dark:text-gray-100">{count}</div>
                                                         <div className="w-1/2 p-2 text-sm text-gray-700 dark:text-gray-300 truncate">{[...new Set((visibleValueToWordsMap.get(value) || []).map(w => w.word))].join(', ')}</div>
@@ -2287,8 +2296,8 @@ const App = () => {
                                         <div className="min-w-0">{t("מילה")}</div>
                                         <button type="button" className="min-w-0 text-center cursor-pointer" aria-label={t("מיין לפי כמות מופעים")} onClick={() => dispatch({ type: 'SET_HOT_SORT', payload: 'count' })}><BilingualLabel message="כמות {0}" values={[hotSort.key === 'count' ? (hotSort.order === 'desc' ? '↓' : '↑') : '']} /></button>
                                     </div>
-                                    <VirtualizedList items={sortedHotViewList} itemHeight={60 * scale} listHeight={384} getKey={(item) => item.word} renderItem={({ word, count }) => (
-                                        <div className="app-word-frequency-row items-center text-right hover:bg-gradient-to-l from-slate-100 to-indigo-100 dark:hover:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700/50 noselect" style={{ height: 60 * scale }}>
+                                    <VirtualizedList items={sortedHotViewList} itemHeight={wordRowHeight} listHeight={384} getKey={(item) => item.word} renderItem={({ word, count }) => (
+                                        <div className="app-word-frequency-row items-center text-right hover:bg-gradient-to-l from-slate-100 to-indigo-100 dark:hover:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700/50 noselect" style={{ height: wordRowHeight }}>
                                             <div className="min-w-0 p-2 font-bold text-lg text-blue-700 dark:text-blue-300">{word}</div>
                                             <div className="min-w-0 p-2 text-center font-mono text-gray-900 dark:text-gray-100">{count}</div>
                                             <InspectWord word={word} />
@@ -2300,16 +2309,6 @@ const App = () => {
                     )}
 
                     </div>
-                </>
-                )}
-                {showScrollTop && isValueTableOpen && (
-                    <div className="app-scroll-top group">
-                        <button onClick={scrollToTop} aria-label={t("גלול לראש העמוד")} className="bg-gray-800/55 dark:bg-white/20 text-white p-3 rounded-full hover:bg-gray-800/75 dark:hover:bg-white/30 transition-opacity shadow-lg">
-                            <Icon name="arrow-up" className="w-7 h-7" />
-                        </button>
-                        <div className="absolute top-1/2 right-16 -translate-y-1/2 px-2 py-1 bg-gray-800 text-white text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">{t("לראש הדף")}</div>
-                    </div>
-                )}
             </div>
             <footer className="app-credits">
                 <a href={import.meta.env.BASE_URL + 'credits/' + language + '.html' + (scale === 1 ? '' : '?scale=' + scale)} target="_blank" rel="noopener noreferrer">{t('מקורות ורישיונות')}</a>

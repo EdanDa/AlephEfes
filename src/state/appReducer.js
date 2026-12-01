@@ -107,6 +107,7 @@ function appReducer(state, action) {
             return {
                 ...state,
                 view: action.payload,
+                isValueTableOpen: state.isValueTablePinned,
                 pinnedWord: null,
                 hoveredWord: null,
                 searchTerm: '',
@@ -115,7 +116,6 @@ function appReducer(state, action) {
                 hotWordsList: [],
                 isPrimesCollapsed: true,
                 copiedId: null,
-                isValueTableOpen: false,
             };
         case 'SET_MODE':
             if (state.mode === action.payload) return state;
@@ -148,6 +148,8 @@ function appReducer(state, action) {
             return { ...state, isValueTablePinned: !state.isValueTablePinned, isValueTableOpen: !state.isValueTablePinned };
         case 'SET_VALUE_TABLE_OPEN':
             return { ...state, isValueTableOpen: action.payload };
+        case 'DISMISS_VALUE_TABLE_PREVIEW':
+            return state.isValueTablePinned ? state : { ...state, isValueTableOpen: false };
         case 'CLOSE_VALUE_TABLE':
             return { ...state, isValueTableOpen: false, isValueTablePinned: false };
         case 'TOGGLE_PRIMES_COLLAPSED':

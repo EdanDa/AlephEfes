@@ -1,30 +1,32 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; overflow: hidden; }
+:root { --reading-font: 1rem; }
 :root[data-pointer-reading] { caret-color: transparent; }
-body { font: 1rem/1.5 system-ui, sans-serif; }
+body { font: var(--reading-font)/1.5 system-ui, sans-serif; }
 section { --ink: #1e293b; --muted: #475569; --paper: #fff; --rule: #94a3b8; color: var(--ink); background: var(--paper); display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; padding-block: .35rem; }
 section[data-theme="dark"] { --ink: #f1f5f9; --muted: #cbd5e1; --paper: #1f2937; --rule: #64748b; }
 h3, p { margin: 0; }
-h3 { font-size: 1.05rem; font-weight: 600; }
+h3 { font-size: calc(1.05 * var(--reading-font)); font-weight: 600; }
 .keys, .layer-keys, .side-keys, .reading { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .85rem; }
 .keys { justify-content: space-between; }
 .keys span, .reading span { display: inline-flex; align-items: center; gap: .3em; white-space: nowrap; }
-.layer-keys { font-size: .9375rem; }
-.side-keys, .scroll-hint { font-size: .8125rem; color: var(--muted); }
+.layer-keys { font-size: calc(.9375 * var(--reading-font)); }
+.side-keys, .scroll-hint { font-size: calc(.8125 * var(--reading-font)); color: var(--muted); }
 .side-keys i { border: 1.5px solid currentColor; border-radius: 50%; width: .65rem; height: .65rem; }
 .closed-dot { background: currentColor; }
 .line-key { width: 1rem; height: .2rem; background: currentColor; border-radius: 1rem; }
 .reading { padding-block-start: .45rem; border-block-start: 1px solid color-mix(in srgb, var(--rule) 40%, transparent); font-variant-numeric: tabular-nums; }
-.reading strong { font-size: 1.125rem; }
-.reading span { font-size: .9375rem; }
+.reading strong { font-size: calc(1.125 * var(--reading-font)); }
+.reading span { font-size: calc(.9375 * var(--reading-font)); }
+.metric-range { display: inline-flex; gap: .2em; }
 .reading abbr { text-decoration: none; }
 .ink-u { color: var(--u); } .ink-t { color: var(--t); } .ink-h { color: var(--h); }
 .chart-viewport { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
 .strip { position: relative; }
 .strip svg { display: block; width: 100%; }
-.strip text { fill: var(--ink); font: 13px system-ui, sans-serif; text-anchor: middle; font-variant-numeric: tabular-nums; }
-.strip .boundary-id { fill: var(--muted); font-size: 12px; }
-.strip .track-id { text-anchor: start; font-size: 11px; }
+.strip text { fill: var(--ink); font: calc(.8125 * var(--reading-font)) system-ui, sans-serif; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.strip .boundary-id { fill: var(--muted); font-size: calc(.75 * var(--reading-font)); }
+.strip .track-id { text-anchor: end; font-size: calc(.6875 * var(--reading-font)); }
 .strip [data-side] text { font-weight: 700; }
 .track { stroke: currentColor; fill: none; stroke-width: 3; }
 .ruler, .guide { stroke: var(--rule); } .guide { opacity: .35; } .guide.selected { stroke: var(--muted); opacity: .9; }
@@ -32,8 +34,8 @@ h3 { font-size: 1.05rem; font-weight: 600; }
 .highlight { fill: color-mix(in srgb, var(--u) 13%, transparent); }
 .endpoint { stroke: var(--ink); stroke-width: 1.6; fill: var(--paper); }
 [data-side="closing"] .endpoint { fill: var(--ink); }
-.cells { position: absolute; left: 1.125rem; right: 2.375rem; top: 1.125rem; display: grid; grid-template-columns: repeat(22, minmax(0, 1fr)); }
-.cells button { min-width: 0; min-height: 2.75rem; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 600 1.0625rem/1 system-ui, sans-serif; padding: 0; cursor: pointer; }
+.cells { position: absolute; left: 2.375rem; right: 1.125rem; top: 1.125rem; display: grid; grid-template-columns: repeat(22, minmax(0, 1fr)); }
+.cells button { min-width: 0; min-height: 2.75rem; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 600 calc(1.0625 * var(--reading-font))/1 system-ui, sans-serif; padding: 0; cursor: pointer; }
 .cells button:hover { background: color-mix(in srgb, var(--u) 15%, transparent); }
 .cells button[aria-pressed="true"] { background: #1d4ed8; color: #fff; }
 .cells button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }

@@ -1,6 +1,7 @@
-html { color-scheme: light dark; font-family: system-ui, sans-serif; }
+html { --reading-font: 1rem; color-scheme: light dark; font-family: system-ui, sans-serif; }
 body { margin: 0 auto; max-width: 42rem; padding: 1.5rem; line-height: 1.65; }
-h1 { font-size: 1.8rem; } h2 { margin-block: 1.3rem 0; font-size: 1.15rem; }
+body { font-size: var(--reading-font); }
+h1 { font-size: 1.8em; } h2 { margin-block: 1.3rem 0; font-size: 1.15em; }
 p { margin-block: .35rem; } details { margin-block: 1.5rem; } summary { cursor: pointer; }
 a { text-underline-offset: .15em; } a:focus-visible, summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 

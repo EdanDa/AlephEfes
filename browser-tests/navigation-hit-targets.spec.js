@@ -77,11 +77,24 @@ test.describe('values legend with a mouse', () => {
         const title = page.locator('.app-title');
         await toggle.hover();
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        const editor = page.locator('.app-textarea');
+        await expect(editor).toBeVisible();
+        const frame = page.frameLocator('.app-letter-diagram');
+        const letter = frame.locator('[data-cell="19"]');
+        await title.hover();
+        await page.waitForTimeout(600);
+        await letter.hover();
+        await expect(letter).toHaveAttribute('aria-pressed','true');
+        await page.waitForTimeout(1550);
+        await expect(frame.locator('.reading strong')).toHaveText('ר');
         await title.hover();
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
         await toggle.click();
         await title.hover();
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await editor.fill('אור');
+        await editor.click();
+        await expect(page.locator('.app-letter-diagram')).toBeVisible();
         await toggle.click();
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
         await toggle.hover({ position: { x: 14, y: 22 } });
@@ -92,15 +105,18 @@ test.describe('values legend with a mouse', () => {
     });
 });
 
-test('the value table return button works by keyboard without the CDN', async ({ page }) => {
+test('the pinned reference survives reloading and shares the workspace navigation without the CDN', async ({ page }) => {
     await page.route('https://cdn.tailwindcss.com**', route => route.abort());
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 375, height: 480 });
     await page.goto('/?lang=en');
     await page.locator('.app-value-table-action button').press('Enter');
     await expect(page.locator('.app-value-tables')).toBeVisible();
+    await page.reload();
+    await expect(page.locator('.app-value-tables')).toBeVisible();
+    await expect(page.locator('.app-textarea')).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 600));
-    const button = page.locator('.app-scroll-top button');
+    const button = page.locator('.app-nav-top');
     await expect(button).toBeInViewport();
     await button.press('Enter');
     await expect(page.locator('.app-title')).toBeFocused();
