@@ -579,7 +579,7 @@ input:not([readonly]):not(:disabled), textarea:not([readonly]):not(:disabled),
 .app-value-tables table { border-collapse: collapse; width: 100%; text-align: center; font-variant-numeric: tabular-nums; }
 .app-value-tables th, .app-value-tables td { padding: .3rem .2rem; border-top: 1px solid #94a3b844; }
 .app-value-tables thead { background: #94a3b818; }
-.app-letter-diagram { display: block; width: 100%; border: 0; }
+.app-letter-diagram { display: block; width: 100%; border: 0; margin-block-start: .5rem; }
 
 @media (max-width: 900px) {
   .app-header { column-gap: 0; }

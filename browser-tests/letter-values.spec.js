@@ -12,6 +12,24 @@ for (const [width, lang] of [[320, 'he'], [1280, 'en']]) {
         const frame = page.frameLocator('.app-letter-diagram');
         const cells = frame.locator('button[data-cell]');
         await expect(cells).toHaveCount(22);
+        const chart = frame.locator('.chart-viewport');
+        await expect(chart.locator('svg')).toHaveCount(1);
+        await expect(chart.locator('.boundary-id')).toHaveCount(23);
+        await expect(cells.last()).toHaveAttribute('aria-pressed', 'true');
+        await expect(frame.locator('.side-keys span')).toHaveCount(2);
+        if (width === 320) {
+            await expect(frame.locator('.scroll-hint')).toBeVisible();
+            expect(await chart.evaluate(el => el.scrollLeft + el.clientWidth >= el.scrollWidth - 2)).toBe(true);
+            await cells.last().press('Home');
+            await expect(cells.first()).toBeFocused();
+            await expect(frame.locator('.reading bdi[dir=ltr]')).toHaveText(['0 → 1', '0 → 1', '0 → 1']);
+            expect(await chart.evaluate(el => el.scrollLeft)).toBe(0);
+            expect(await frame.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        } else {
+            await expect(frame.locator('.scroll-hint')).toHaveCount(0);
+            expect(await chart.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        }
         const tables = page.locator('.app-value-tables details');
         for (let index = 0; index < 2; index++) {
             const details = tables.nth(index);
@@ -41,6 +59,15 @@ for (const [width, lang] of [[320, 'he'], [1280, 'en']]) {
         await page.locator('.app-language-switch').click();
         await expect(frame.locator('html')).toHaveAttribute('lang', lang === 'he' ? 'en' : 'he');
         await expect(cells.nth(10)).toHaveAttribute('aria-pressed', 'true');
+        if (width === 320) {
+            for (let i = 0; i < 3; i++) await page.locator('.app-top-tools .app-text-size-control').click();
+            await expect(frame.locator('html')).toHaveCSS('font-size', '28px');
+            expect(await chart.evaluate(el => {
+                const selected = el.querySelector('[aria-pressed=true]').getBoundingClientRect();
+                const visible = el.getBoundingClientRect();
+                return selected.left >= visible.left && selected.right <= visible.right;
+            })).toBe(true);
+        }
         await page.screenshot({ path: testInfo.outputPath('letter-boundaries.png'), scale: 'css' });
         await toggle.press('Enter');
         await expect(page.locator('.app-textarea')).toHaveValue('אור');

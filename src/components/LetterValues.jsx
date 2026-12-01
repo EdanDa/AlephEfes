@@ -16,45 +16,36 @@ function letterLabel(letter) {
     return finalForms[letter] ? letter + ' / ' + finalForms[letter] : letter;
 }
 
-// Wrap at the transitions between shared and distinct layer values.
-function stripRanges(capacity) {
-    if (capacity >= 22) return [[0, 22]];
-    if (capacity >= 12) return [[0, 10], [10, 22]];
-    return [[0, 10], [10, 19], [19, 22]].flatMap(([start, end]) => {
-        const count = Math.ceil((end - start) / capacity);
-        const cut = index => start + Math.round(index * (end - start) / count);
-        return Array.from({ length: count }, (_, i) => [cut(i), cut(i + 1)]);
-    });
-}
-
 function trackY(n, index) {
     const values = layers.map(([key]) => boundaries[n][key]);
     const first = values.indexOf(values[index]);
-    return 110 + first * 40 + (index - first) * 4;
+    return 98 + first * 42 + (index - first) * 4;
 }
 
-function BoundaryStrip({ start, end, step, width, selected, select }) {
-    const indices = Array.from({ length: end - start + 1 }, (_, index) => start + index);
-    const x = n => 18 + (n - start) * step;
+function BoundaryStrip({ width, selected, select }) {
+    const end = letters.length;
+    const step = (width - 56) / end;
+    const x = n => 18 + n * step;
     const height = trackY(end, 2) + 12;
-    return <div className="strip" dir="ltr">
+    return <div className="strip" style={{ width: width / 16 + 'rem' }}>
         <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-            {selected >= start && selected < end && <rect className="highlight" x={x(selected)} y="20" width={step} height={trackY(selected + 1, 2) - 13} rx="4" />}
-            <path className="ruler" d={`M ${x(start)} 70 H ${x(end)}`} />
-            {indices.map(n => <line key={n} className="guide" x1={x(n)} x2={x(n)} y1="22" y2={trackY(n, 2) + 4} />)}
+            <rect className="highlight" x={x(selected)} y="18" width={step} height={trackY(selected + 1, 2) - 12} rx="4" />
+            <path className="ruler" d={`M ${x(0)} 66 H ${x(end)}`} />
+            {boundaries.map((_, n) => <line key={n} className={n === selected || n === selected + 1 ? 'guide selected' : 'guide'}
+                x1={x(n)} x2={x(n)} y1="20" y2={trackY(n, 2) + 4} />)}
             {layers.map(([key], layer) => {
-                let path = `M ${x(start)} ${trackY(start, layer)}`;
-                for (let n = start + 1; n <= end; n++) {
+                let path = `M ${x(0)} ${trackY(0, layer)}`;
+                for (let n = 1; n <= end; n++) {
                     const mid = x(n) - step / 2;
                     path += ` C ${mid} ${trackY(n - 1, layer)} ${mid} ${trackY(n, layer)} ${x(n)} ${trackY(n, layer)}`;
                 }
                 return <path key={key} className={'track ink-' + key} d={path} />;
             })}
-            {indices.map(n => {
+            {boundaries.map((_, n) => {
                 const side = n === selected ? 'opening' : n === selected + 1 ? 'closing' : undefined;
                 return <g key={n} data-side={side}>
                     <text className="boundary-id" x={x(n)} y="15">v<tspan dy="2" fontSize="10">{n}</tspan></text>
-                    {side && <circle className="endpoint" cx={x(n)} cy="70" r="3.6" />}
+                    {side && <circle className="endpoint" cx={x(n)} cy="66" r="3.6" />}
                     {layers.map(([key], layer) => {
                         const value = boundaries[n][key];
                         const same = layers.filter(([other]) => boundaries[n][other] === value);
@@ -71,17 +62,20 @@ function BoundaryStrip({ start, end, step, width, selected, select }) {
                 </g>;
             })}
         </svg>
-        <div className="cells" style={{ left: 18 / width * 100 + '%', width: (end - start) * step / width * 100 + '%', gridTemplateColumns: `repeat(${end - start}, 1fr)` }}>
-            {indices.slice(0, -1).map(n => <button key={n} type="button" data-cell={n} aria-pressed={selected === n}
-                aria-label={letterLabel(letters[n])} onClick={() => select(n)}>{letters[n]}</button>)}
+        <div className="cells">
+            {letters.map((letter, n) => <button key={letter} type="button" data-cell={n} aria-pressed={selected === n} tabIndex={selected === n ? 0 : -1}
+                aria-label={letterLabel(letter)} onClick={() => select(n)}>{letter}</button>)}
         </div>
     </div>;
 }
 
 function Diagram({ frame, dark, scale, language }) {
     const host = useRef(null);
-    const [selected, select] = useState(letters.indexOf('ר'));
+    const scroller = useRef(null);
+    const [selected, select] = useState(letters.length - 1);
     const [width, setWidth] = useState(0);
+    const minCell = width < 56 + letters.length * 30 || matchMedia('(pointer: coarse)').matches ? 44 : 30;
+    const plotWidth = Math.max(width, 56 + letters.length * minCell);
     useLayoutEffect(() => {
         const doc = frame.contentDocument;
         doc.documentElement.lang = language;
@@ -97,8 +91,20 @@ function Diagram({ frame, dark, scale, language }) {
         observer.observe(host.current);
         return () => observer.disconnect();
     }, [frame, scale, language]);
-    const ranges = stripRanges(Math.max(1, Math.floor((width - 68) / (matchMedia('(pointer: coarse)').matches ? 46 : 36))));
-    const step = (width - 68) / Math.max(...ranges.map(([a, b]) => b - a));
+    // Keep both boundaries of the chosen cell visible without scrolling the host page.
+    useLayoutEffect(() => {
+        const viewport = scroller.current;
+        const button = viewport.querySelector('[aria-pressed="true"]');
+        const bounds = button.getBoundingClientRect();
+        const visible = viewport.getBoundingClientRect();
+        if (selected === 0 || selected === letters.length - 1) {
+            viewport.scrollLeft = selected === 0 ? 0 : viewport.scrollWidth;
+            return;
+        }
+        const margin = 18 * scale;
+        if (bounds.left < visible.left + margin) viewport.scrollLeft += bounds.left - visible.left - margin;
+        else if (bounds.right > visible.right - margin) viewport.scrollLeft += bounds.right - visible.right + margin;
+    }, [selected, width, scale, plotWidth]);
     const colors = Object.fromEntries(layers.map(([key]) => ['--' + key, LAYER_COLORS[key.toUpperCase()][dark ? 'strokeDark' : 'strokeLight']]));
     function onKeyDown(event) {
         const cell = event.target.closest('button[data-cell]');
@@ -108,19 +114,27 @@ function Diagram({ frame, dark, scale, language }) {
         if (!Object.hasOwn(positions, event.key)) return;
         event.preventDefault();
         select(positions[event.key]);
-        host.current.querySelector(`[data-cell="${positions[event.key]}"]`).focus();
+        host.current.querySelector(`[data-cell="${positions[event.key]}"]`).focus({ preventScroll: true });
     }
     return <>
         <style>{diagramStyles}</style>
         <section ref={host} data-theme={dark ? 'dark' : 'light'} style={colors}>
             <h3>{t('22 תאים, 23 גבולות')}</h3>
-            <p>{t('בחרו אות. הגבול השמאלי מציג את ערכיה בשיטת א=0, והימני בשיטת א=1.')}</p>
+            <div className="keys">
+                <div className="layer-keys">{layers.map(([k, label]) => <span key={k}><i className={'line-key ink-' + k} /><bdi>{k.toUpperCase()}</bdi> {t(label)}</span>)}</div>
+                <div className="side-keys">
+                    <span><i className="open-dot" /><bdo dir="ltr">א=0</bdo> {t('משמאל')}</span>
+                    <span><i className="closed-dot" /><bdo dir="ltr">א=1</bdo> {t('מימין')}</span>
+                </div>
+            </div>
+            <div className="chart-viewport" dir="ltr" ref={scroller} onKeyDown={onKeyDown}>
+                <BoundaryStrip {...{ width: plotWidth, selected, select }} />
+            </div>
+            {width > 0 && width < plotWidth && <p className="scroll-hint">{t('גללו לצדדים כדי לראות את כל האותיות.')}</p>}
             <div className="reading" aria-live="polite" aria-atomic="true">
                 <strong dir="rtl">{letterLabel(letters[selected])}</strong>
-                {layers.map(([k, label]) => <span key={k}><i className={'ink-' + k} />{t(label)} <bdi>{k.toUpperCase()}</bdi> <bdi dir="ltr">{boundaries[selected][k]} → {boundaries[selected + 1][k]}</bdi></span>)}
-            </div>
-            <div onKeyDown={onKeyDown}>
-                {width > 68 && ranges.map(([start, end]) => <BoundaryStrip key={start} {...{ start, end, width, step, selected, select }} />)}
+                {layers.map(([k, label]) => <span key={k} dir="ltr"><i className={'line-key ink-' + k} />
+                    <abbr title={t(label)}>{k.toUpperCase()}</abbr> <bdi dir="ltr">{boundaries[selected][k]} → {boundaries[selected + 1][k]}</bdi></span>)}
             </div>
         </section>
     </>;
@@ -131,6 +145,8 @@ export default function LetterValues({ dark, scale }) {
     const [frame, setFrame] = useState(null);
     return <>
         <h2 className="app-value-table-title">{t('ערכי האותיות')}</h2>
+        <iframe className="app-letter-diagram" title={t('מפת גבולות האותיות')} srcDoc={frameShell} onLoad={event => setFrame(event.currentTarget)} />
+        {frame?.contentDocument?.body && createPortal(<Diagram {...{ frame, dark, scale, language }} />, frame.contentDocument.body)}
         <div className="app-value-tables">
             {mappings.map((table, index) => <details key={index}>
                 <summary>{t('טבלת ערכים')} <bdo dir="ltr">{'א=' + index}</bdo></summary>
@@ -142,7 +158,5 @@ export default function LetterValues({ dark, scale }) {
                 </table>
             </details>)}
         </div>
-        <iframe className="app-letter-diagram" title={t('מפת גבולות האותיות')} srcDoc={frameShell} onLoad={event => setFrame(event.currentTarget)} />
-        {frame?.contentDocument?.body && createPortal(<Diagram {...{ frame, dark, scale, language }} />, frame.contentDocument.body)}
     </>;
 }
