@@ -88,6 +88,28 @@ for (const [width, lang] of [[320, 'he'], [1280, 'en']]) {
     });
 }
 
+test('ruler labels reserve their space across languages at narrow wrapping widths', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/?lang=he');
+    const frame = page.frameLocator('.app-letter-diagram');
+    const keys = frame.locator('.keys');
+    // Font metrics differ by platform. Sweep the wrap points instead of relying on one device.
+    const heights = () => keys.evaluate(el => {
+        const values = [];
+        for (let width = 220; width <= 355; width += 3) {
+            el.style.width = width + 'px';
+            values.push(el.getBoundingClientRect().height);
+        }
+        el.style.removeProperty('width');
+        return values;
+    });
+    const hebrew = await heights();
+    expect(new Set(hebrew).size).toBeGreaterThan(1);
+    await page.locator('.app-language-switch').click();
+    await expect(frame.locator('html')).toHaveAttribute('lang', 'en');
+    expect(await heights()).toEqual(hebrew);
+});
+
 test('font size scales reading text while the page, toolbar and editor keep their dimensions', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/?lang=en');

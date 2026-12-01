@@ -1,0 +1,3 @@
+.bilingual-label { display: grid; }
+.bilingual-label > span, .bilingual-label::after { grid-area: 1 / 1; }
+.bilingual-label::after { content: attr(data-alternate); visibility: hidden; pointer-events: none; }

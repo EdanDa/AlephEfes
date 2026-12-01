@@ -1,3 +1,5 @@
+@import './i18n/bilingual-label.css';
+
 :root { --reading-font: 1rem; }
 /* Reading size changes glyphs and line boxes. Layout and icons use the browser's rem. */
 :is(.app-analysis-results, .app-stats-grid, .app-value-tables table, .tanakh-search-results, .workspace-search-field, .tanakh-search input) { font-size: var(--reading-font); }
@@ -135,9 +137,6 @@ html[dir="rtl"] body { direction: rtl; }
 .app-header-copy { grid-area: 1 / 1; min-width: 0; text-align: right; }
 .app-header-copy .app-title { display: inline-block; margin-bottom: .35rem; font-size: 2.5rem; line-height: 1; }
 .app-subtitle { font-size: 1rem; line-height: 1.5; }
-.bilingual-label { display: grid; }
-.bilingual-label > span, .bilingual-label::after { grid-area: 1 / 1; }
-.bilingual-label::after { content: attr(data-alternate); visibility: hidden; pointer-events: none; }
 .app-project-tools, .app-utilities, .app-top-tools { display: flex; align-items: center; gap: .4rem; }
 .app-utilities { grid-area: 1 / 3; justify-self: end; }
 .app-top-tools button, .app-language-switch { display: grid; place-items: center; width: 44px; height: 44px; }

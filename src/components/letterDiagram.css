@@ -1,3 +1,5 @@
+@import '../i18n/bilingual-label.css';
+
 * { box-sizing: border-box; }
 html, body { margin: 0; overflow: hidden; }
 :root { --reading-font: 1rem; }
@@ -9,7 +11,7 @@ h3, p { margin: 0; }
 h3 { font-size: calc(1.05 * var(--reading-font)); font-weight: 600; }
 .keys, .layer-keys, .side-keys, .reading { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .85rem; }
 .keys { justify-content: space-between; }
-.keys span, .reading span { display: inline-flex; align-items: center; gap: .3em; white-space: nowrap; }
+.layer-keys > span, .side-keys > span, .reading > span { display: inline-flex; align-items: center; gap: .3em; white-space: nowrap; }
 .layer-keys { font-size: calc(.9375 * var(--reading-font)); }
 .side-keys, .scroll-hint { font-size: calc(.8125 * var(--reading-font)); color: var(--muted); }
 .side-keys i { border: 1.5px solid currentColor; border-radius: 50%; width: .65rem; height: .65rem; }

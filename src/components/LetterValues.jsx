@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BASE_LETTER_VALUES, HEB_FINALS, LAYER_COLORS, buildLetterTable } from '../core/analysisCore.js';
-import useLanguage from '../i18n/LanguageContext.jsx';
+import useLanguage, { BilingualLabel } from '../i18n/LanguageContext.jsx';
 import { t } from '../i18n/locale.js';
 import diagramStyles from './letterDiagram.css?inline';
 
@@ -126,12 +126,12 @@ function Diagram({ frame, dark, scale, language }) {
     return <>
         <style>{diagramStyles}</style>
         <section ref={host} data-theme={dark ? 'dark' : 'light'} style={colors}>
-            <h3>{t('22 תאים, 23 גבולות')}</h3>
+            <h3><BilingualLabel message="22 תאים, 23 גבולות" /></h3>
             <div className="keys">
-                <div className="layer-keys">{layers.map(([k, label]) => <span key={k}><i className={'line-key ink-' + k} /><bdi>{k.toUpperCase()}</bdi> {t(label)}</span>)}</div>
+                <div className="layer-keys">{layers.map(([k, label]) => <span key={k}><i className={'line-key ink-' + k} /><bdi>{k.toUpperCase()}</bdi> <BilingualLabel message={label} /></span>)}</div>
                 <div className="side-keys">
-                    <span><i className="open-dot" /><bdo dir="ltr">א=0</bdo> {t('מימין')}</span>
-                    <span><i className="closed-dot" /><bdo dir="ltr">א=1</bdo> {t('משמאל')}</span>
+                    <span><i className="open-dot" /><bdo dir="ltr">א=0</bdo> <BilingualLabel message="מימין" /></span>
+                    <span><i className="closed-dot" /><bdo dir="ltr">א=1</bdo> <BilingualLabel message="משמאל" /></span>
                 </div>
             </div>
             <div className="chart-viewport" dir="ltr" ref={scroller} onKeyDown={onKeyDown} onClick={event => {
@@ -140,7 +140,7 @@ function Diagram({ frame, dark, scale, language }) {
             }}>
                 <BoundaryStrip {...{ width: plotWidth, selected, select }} />
             </div>
-            {width > 0 && width < plotWidth && <p className="scroll-hint">{t('גללו לצדדים כדי לראות את כל האותיות.')}</p>}
+            {width > 0 && width < plotWidth && <p className="scroll-hint"><BilingualLabel message="גללו לצדדים כדי לראות את כל האותיות." /></p>}
             <div className="reading" aria-live="polite" aria-atomic="true">
                 <strong dir="rtl">{letterLabel(letters[selected])}</strong>
                 {layers.map(([k, label]) => <span key={k} dir="ltr"><i className={'line-key ink-' + k} />
