@@ -45,6 +45,7 @@ import {
 } from './core/searchInput';
 import { AppProvider, useAppState, useAppCoreState, useAppDispatch, useAppFilters, useAppClipboard, useAppStats } from './state/appStore';
 import { useHebrewInputSanitizer } from './hooks/useHebrewInputSanitizer';
+import { useAnchoredPopup } from './hooks/useAnchoredPopup.js';
 import { buildWordConnectionIndex as buildVisibleWordConnectionIndex, getConnectionValues, getPinnedClusters } from './core/wordConnections';
 
 const TanakhNavigator = lazy(() => import('./components/TanakhNavigator.jsx'));
@@ -315,23 +316,6 @@ const GlobalStyles = () => (
             .app-cluster-grid > * {
                 min-width: 0;
             }
-            .app-line-card {
-                padding: 1rem;
-            }
-            .app-line-heading {
-                font-size: 1.65rem;
-            }
-            .app-line-text {
-                font-size: 1.1rem;
-                margin-bottom: 1rem;
-                overflow-wrap: anywhere;
-            }
-            .app-line-totals {
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 0.5rem;
-                padding: 0.75rem;
-            }
             .app-scroll-top {
                 bottom: calc(5.25rem + env(safe-area-inset-bottom));
                 right: 0.75rem;
@@ -451,7 +435,7 @@ const Legend = React.memo(() => {
     const dispatch = useAppDispatch();
     const [, startTransition] = useTransition();
     const colorPicker = useRef(null);
-    const legend = useRef(null);
+    const primeButton = useRef(null);
     const toggleFilter = (filterKey) => {
         startTransition(() => {
             dispatch({ type: 'TOGGLE_FILTER', payload: filterKey });
@@ -462,10 +446,10 @@ const Legend = React.memo(() => {
     return (
         <div className="app-display-filters">
             <span id="display-filter-label" className="app-section-label"><BilingualLabel message="מסנני תצוגה" /></span>
-            <PrimeColorPicker ref={colorPicker} anchor={legend} color={primeColor} onChange={(color) => dispatch({ type: 'SET_PRIME_COLOR', payload: color })} />
-            <div ref={legend} data-prime-color={primeColor} className="app-legend relative" onMouseEnter={() => colorPicker.current?.show()} onMouseLeave={() => colorPicker.current?.leave()} onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); colorPicker.current?.show(true); } }}>
+            <PrimeColorPicker ref={colorPicker} anchor={primeButton} color={primeColor} onChange={(color) => dispatch({ type: 'SET_PRIME_COLOR', payload: color })} />
+            <div data-prime-color={primeColor} className="app-legend relative" onMouseEnter={() => colorPicker.current?.show()} onMouseLeave={() => colorPicker.current?.leave()} onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); colorPicker.current?.show(true); } }}>
                 <div role="group" aria-labelledby="display-filter-label" className="app-legend-items noselect">
-                    <button type="button" aria-pressed={filters.Prime} aria-description={t("חץ למטה לבחירת צבע הראשוניים")} onClick={() => toggleFilter('Prime')}>
+                    <button ref={primeButton} type="button" aria-pressed={filters.Prime} aria-description={t("חץ למטה לבחירת צבע הראשוניים")} onClick={() => toggleFilter('Prime')}>
                         <span className={`filter-prime-mark ${primeColorClasses.light} ${primeColorClasses.dark}`}>♢</span>
                         <span>{t('ראשוני')}</span>
                     </button>
@@ -507,6 +491,12 @@ function LineTotal({ label, value, repeat, prime, primeColor }) {
         {repeat && <span className="detail-ditto">〃</span>}
         <bdi className={`detail-number ${repeat ? primeClass : ''}`} dir="ltr">{value}{prime && ' ♢'}</bdi>
     </span>;
+}
+
+function lineCounts(line) {
+    const words = line.words.length === 1 ? t('מילה אחת') : t('{0} מילים', line.words.length);
+    const letters = line.letterCount === 1 ? t('אות אחת') : t('{0} אותיות', line.letterCount);
+    return `${words}, ${letters}`;
 }
 
 const TotalNumberDisplay = memo(({ value, isPrimeFlag, primeColor, layer, filters }) => {
@@ -828,16 +818,18 @@ const computeConnectedWordsSet = (activeWord, wordsByVisibleValue = new Map(), v
 function DigitalRootHeading({ as: Heading, message, tooltipId }) {
     useLanguage();
     const [open, setOpen] = useState(false);
+    const trigger = useRef(null), tooltip = useRef(null);
+    useAnchoredPopup(open, trigger, tooltip, setOpen);
     return (
         <Heading className="app-results-title app-dr-heading font-bold" aria-label={t(message)}>
-            <button type="button" aria-describedby={tooltipId}
+            <button ref={trigger} type="button" aria-describedby={tooltipId}
                 onPointerEnter={event => { if (event.pointerType === 'mouse') setOpen(true); }}
                 onPointerLeave={() => setOpen(false)}
                 onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => setOpen(true)}
                 onKeyDown={event => { if (event.key === 'Escape') setOpen(false); }}>
                 <BilingualLabel message={message} />
             </button>
-            <span id={tooltipId} role="tooltip" hidden={!open} className="app-dr-tooltip">
+            <span ref={tooltip} id={tooltipId} role="tooltip" hidden={!open} className="app-dr-tooltip">
                 {t("באפליקציה השורש הספרתי נקרא ״שורש דיגיטלי״ (ש״ד). מחברים את ספרות המספר שוב ושוב עד שנותרת ספרה אחת. למשל, סכום הספרות של 985 הוא 22, וסכום הספרות של 22 הוא 4.")}
             </span>
         </Heading>
@@ -1663,9 +1655,8 @@ const App = () => {
             if (isValueVisible('U', line.isPrimeTotals.U, filters)) lineValues.push(t`י'=${line.totals.units}${primeMarker(line.isPrimeTotals.U)}`);
             if (isValueVisible('T', line.isPrimeTotals.T, filters)) lineValues.push(t`ע=${line.totals.tens}${primeMarker(line.isPrimeTotals.T)}`);
             if (isValueVisible('H', line.isPrimeTotals.H, filters)) lineValues.push(t`מ=${line.totals.hundreds}${primeMarker(line.isPrimeTotals.H)}`);
-            const lineWordCount = line.words.length;
-            const wordsSuffix = lineWordCount > 1 ? t` (${lineWordCount} מילים)` : '';
-            lineValues.push(t`ש"ד=${line.totalsDR}${wordsSuffix}`);
+            const countsSuffix = ` (${lineCounts(line)})`;
+            lineValues.push(t`ש"ד=${line.totalsDR}${countsSuffix}`);
             lines.push(t`  סה"כ שורה: ${lineValues.join(', ')}`);
         });
         
@@ -1830,6 +1821,12 @@ const App = () => {
         window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     };
     const handleModeChange = (newMode) => dispatch({ type: 'SET_MODE', payload: newMode });
+    const collapseFromEnd = (lineIndex) => {
+        flushSync(() => dispatch({ type: 'TOGGLE_ROW_EXPAND', payload: lineIndex }));
+        const trigger = document.getElementById('line-toggle-' + lineIndex);
+        trigger.focus({ preventScroll: true });
+        trigger.scrollIntoView({ block: 'start', behavior: 'instant' });
+    };
     const nextSize = nextTextSize(textSize);
     const handleClearText = useCallback(() => {
         dispatch({ type: 'SET_TEXT', payload: '' });
@@ -2155,24 +2152,35 @@ const App = () => {
                                         return (
                                             <div
                                                 key={lineIndex}
-                                                className={`app-line-card p-4 sm:p-6 rounded-xl border mb-8 transition-shadow ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)] hover:shadow-xl'}`}
+                                                className={`app-line-card rounded-xl border transition-shadow ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)] hover:shadow-xl'}`}
                                                 style={isExpanded ? { contentVisibility: 'auto', containIntrinsicSize: '560px' } : undefined}
                                             >
-                                                <button type="button" className="app-line-disclosure w-full cursor-pointer" onClick={() => dispatch({ type: 'TOGGLE_ROW_EXPAND', payload: lineIndex })} aria-expanded={isExpanded} aria-label={t`החלף מצב תצוגה עבור שורה ${lineIndex + 1}`}>
-                                                    <div className="app-line-heading-row"><h2 className="app-line-heading text-2xl font-bold">{t("שורה ")}{lineIndex + 1}</h2><Icon name="chevron-down" className={`w-6 h-6 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} /></div>
-                                                    <p dir="rtl" lang="he" className={`app-line-text ${isDarkMode ? 'text-gray-200' : 'text-gray-800'}`}>{lineResult.lineText}</p>
-                                                    <p className={`app-line-letter-count text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>{t("סה״כ אותיות: ")}{lineResult.letterCount}</p>
-                                                    {showTotalsLine && <div className={`app-line-totals font-bold text-sm text-center p-2 rounded-lg ${isDarkMode ? 'bg-gray-700 text-gray-100' : 'bg-slate-200 text-gray-900'}`}><span className="app-line-totals-label">{t("סה\"כ שורה:")}</span>
-                                                        {lineResult.words.length > 1 && <span className="app-line-word-count mx-2">({lineResult.words.length}{t(" מילים)")}</span>}
-                                                        {unitsVisible && <LineTotal label="יחידות" value={lineResult.totals.units} prime={lineResult.isPrimeTotals.U} primeColor={primeColor} />}
-                                                        {tensVisible && <LineTotal label="עשרות" value={lineResult.totals.tens} repeat={tensUsesDitto} prime={lineResult.isPrimeTotals.T} primeColor={primeColor} />}
-                                                        {hundredsVisible && <LineTotal label="מאות" value={lineResult.totals.hundreds} repeat={hundredsUsesDitto} prime={lineResult.isPrimeTotals.H} primeColor={primeColor} />}
-                                                        <LineTotal label={'ש"ד'} value={lineResult.totalsDR} />
-                                                    </div>}
-                                                </button>
+                                                <div className="app-line-header">
+                                                    <h2><button type="button" id={'line-toggle-' + lineIndex} className="app-line-disclosure"
+                                                        aria-expanded={isExpanded} aria-controls={isExpanded ? 'line-details-' + lineIndex : undefined}
+                                                        aria-describedby={'line-counts-' + lineIndex}
+                                                        onClick={() => dispatch({ type: 'TOGGLE_ROW_EXPAND', payload: lineIndex })}>
+                                                        <Icon name="chevron-down" className={isExpanded ? 'rotate-180' : ''} />
+                                                        {t("שורה ")}{lineIndex + 1}
+                                                    </button></h2>
+                                                    <span id={'line-counts-' + lineIndex} className="app-line-counts">{lineCounts(lineResult)}</span>
+                                                </div>
+                                                <p dir="rtl" lang="he" className="app-line-text selectable">{lineResult.lineText}</p>
+                                                {showTotalsLine && <div className="app-line-totals" role="group" aria-label={t("סה\"כ שורה:")}><span aria-hidden="true" className="app-line-totals-label">{t("סה\"כ שורה:")}</span>
+                                                    {unitsVisible && <LineTotal label="יחידות" value={lineResult.totals.units} prime={lineResult.isPrimeTotals.U} primeColor={primeColor} />}
+                                                    {tensVisible && <LineTotal label="עשרות" value={lineResult.totals.tens} repeat={tensUsesDitto} prime={lineResult.isPrimeTotals.T} primeColor={primeColor} />}
+                                                    {hundredsVisible && <LineTotal label="מאות" value={lineResult.totals.hundreds} repeat={hundredsUsesDitto} prime={lineResult.isPrimeTotals.H} primeColor={primeColor} />}
+                                                    <LineTotal label={'ש"ד'} value={lineResult.totalsDR} />
+                                                </div>}
                                                 {isExpanded && (
-                                                    <WordDetailTable words={visibleWords} filters={filters} primeColor={primeColor}
-                                                        lineIndex={lineIndex} positions={visibleWordPositionsByLine[lineIndex]} numberingStart={lineResult.words.length > 1 ? wordNumberingStart : null} />
+                                                    <div id={'line-details-' + lineIndex} className="app-line-details">
+                                                        <WordDetailTable words={visibleWords} filters={filters} primeColor={primeColor}
+                                                            lineIndex={lineIndex} positions={visibleWordPositionsByLine[lineIndex]} numberingStart={lineResult.words.length > 1 ? wordNumberingStart : null} />
+                                                        <button type="button" className="app-line-collapse" aria-label={t('קפל שורה {0}', lineIndex + 1)}
+                                                            onClick={() => collapseFromEnd(lineIndex)}>
+                                                            <Icon name="chevron-down" className="rotate-180" />{t('קפל')}
+                                                        </button>
+                                                    </div>
                                                 )}
                                             </div>
                                         );

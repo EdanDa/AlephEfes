@@ -57,14 +57,27 @@ for (const width of [320, 1280]) {
             await middleTab.click();
             const disclosure = page.locator('.app-line-disclosure').first();
             if (await disclosure.getAttribute('aria-expanded') === 'false') await disclosure.click();
-            const line = disclosure.locator('.app-line-heading-row');
-            await expectCenteredText(line.getByRole('heading'), line);
+            await expect(disclosure).toHaveAccessibleName(lang === 'he' ? 'שורה 1' : 'Line 1');
+            await expect(disclosure).toHaveAccessibleDescription(lang === 'he' ? /מילים, .* אותיות/ : /words, .* letters/);
             const lines = page.locator('.app-segmented-control button').first();
             await expectCenteredText(lines, lines);
             await page.getByRole('button', { name: lang === 'he' ? 'קבוצות' : 'Groups', exact: true }).click();
         }
     });
 }
+
+test('the digital-root explanation clears the sticky navigation', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/?lang=he');
+    await page.locator('.app-textarea').fill(babel.calculationText);
+    const heading = page.locator('.app-distribution-card .app-dr-heading');
+    await heading.evaluate(node => window.scrollTo({ top: scrollY + node.getBoundingClientRect().top - 90, behavior: 'instant' }));
+    await heading.getByRole('button').focus();
+    const tip = await heading.getByRole('tooltip').boundingBox();
+    const dock = await page.locator('.app-view-tabs').boundingBox();
+    expect(tip.y).toBeGreaterThanOrEqual(dock.y + dock.height);
+    expect(tip.y + tip.height).toBeLessThanOrEqual(900);
+});
 
 for (const width of [320, 390, 940, 990, 1280]) {
     test(`translated result controls keep their positions in every view at ${width}px`, async ({ page }) => {
@@ -172,7 +185,7 @@ for (const [width, height] of [[320, 740], [390, 844], [820, 850], [1280, 800]])
         const toggle = page.locator('.app-mode-toggle button').first();
         expect(await toggle.locator('bdo').getAttribute('dir')).toBe('ltr');
         await expect(toggle).toHaveText('א=0');
-        const passage = row.locator('.app-line-text');
+        const passage = page.locator('.app-line-card').first().locator('.app-line-text');
         await expect(passage).toHaveAttribute('dir', 'rtl');
         await expect(passage).toHaveCSS('word-break', 'normal');
         const table = page.locator('.research-detail-table').first();

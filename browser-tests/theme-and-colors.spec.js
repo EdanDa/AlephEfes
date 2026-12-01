@@ -45,7 +45,7 @@ for (const theme of ['light', 'dark']) test(`explicit ${theme} overrides system 
 });
 
 for (const theme of ['light', 'dark']) for (const size of [{ width: 320, height: 740 }, { width: 390, height: 844 }, { width: 844, height: 390 }, { width: 1440, height: 1000 }, { width: 1920, height: 1000 }]) {
-    test(`color flower centered and keyboard accessible: ${theme} ${size.width}`, async ({ page }, testInfo) => {
+    test(`color flower anchored to the prime filter and keyboard accessible: ${theme} ${size.width}`, async ({ page }, testInfo) => {
         await page.setViewportSize(size); await open(page, { theme });
         const trigger = page.locator('.app-legend-items > button').first();
         if (size.width >= 1440) await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
@@ -56,15 +56,18 @@ for (const theme of ['light', 'dark']) for (const size of [{ width: 320, height:
         await expect(flower).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
         await expect(flower).toHaveCSS('box-shadow', 'none');
         await expect(flower).toHaveCSS('border-top-width', '0px');
-        const rect = await flower.boundingBox(), width = await page.evaluate(() => document.documentElement.clientWidth);
-        expect(Math.abs(rect.x + rect.width / 2 - width / 2)).toBeLessThanOrEqual(2);
+        const rect = await flower.boundingBox(), anchor = await trigger.boundingBox();
+        const width = await page.evaluate(() => document.documentElement.clientWidth);
+        const left = Math.max(6, Math.min(anchor.x + (anchor.width - rect.width) / 2, width - rect.width - 6));
+        expect(Math.abs(rect.x - left)).toBeLessThanOrEqual(2);
+        expect(rect.width).toBeLessThan(100);
         expect(rect.x).toBeGreaterThanOrEqual(0); expect(rect.y).toBeGreaterThanOrEqual(0);
         expect(rect.y + rect.height).toBeLessThanOrEqual(size.height);
         const dock = page.locator('.app-view-nav');
         if (await dock.evaluate(el => getComputedStyle(el).position === 'fixed')) {
             expect(rect.y + rect.height).toBeLessThanOrEqual((await dock.boundingBox()).y + 1);
         }
-        await page.screenshot({ path: testInfo.outputPath('centered-flower.png') });
+        await page.screenshot({ path: testInfo.outputPath('anchored-flower.png') });
         await expect(flower.getByRole('button', { name: 'צבע צהוב', exact: true })).toBeFocused();
         await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter');
         await expect(page.locator('.app-legend')).toHaveAttribute('data-prime-color', 'red');
@@ -129,7 +132,7 @@ test('touching the existing legend opens the original flower and allows color se
 
 test.describe('desktop hover behavior', () => {
     test.use({ isMobile: false, hasTouch: false, viewport: { width: 1440, height: 1000 } });
-    test('hovering the existing legend opens the centered flower and allows mouse selection', async ({ page }) => {
+    test('hovering the existing legend opens the anchored flower and allows mouse selection', async ({ page }) => {
         await open(page);
         await page.locator('.app-legend').hover();
         const flower = page.getByRole('group', { name: 'צבעי הראשוניים', exact: true });

@@ -23,8 +23,8 @@ for (const width of [320, 390, 1280]) test(`folded lines and text statistics fit
     await expect(lines.first()).toHaveAttribute('aria-expanded', 'false');
     const first = await lines.nth(0).boundingBox();
     const second = await lines.nth(1).boundingBox();
-    expect(second.y - first.y).toBeLessThan(width < 600 ? 145 : 82);
-    await expect(lines.first().locator('.app-line-total')).toHaveCount(4);
+    expect(second.y - first.y).toBeLessThan(width < 600 ? 145 : 95);
+    await expect(page.locator('.app-line-card').first().locator('.app-line-total')).toHaveCount(4);
     await lines.first().scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath('folded-lines.png') });
     await lines.first().click();
@@ -34,7 +34,13 @@ for (const width of [320, 390, 1280]) test(`folded lines and text statistics fit
     await expect(grid.locator('.app-stat-value')).toHaveCount(7);
     // Allow system fonts to wrap differently. Measure the surplus height in each
     // row after its tallest metric has been given room for its label and value.
-    const rowSlack = await grid.evaluate(element => {
+    const rowSlack = await grid.evaluate((element, desktop) => {
+        if (desktop) {
+            const cells = [...element.children];
+            const contentHeight = [0, 1, 2].reduce((sum, index) =>
+                sum + Math.max(...cells.map(cell => cell.children[index]?.getBoundingClientRect().height || 0)), 0);
+            return [element.getBoundingClientRect().height - contentHeight];
+        }
         const rows = new Map();
         for (const cell of element.children) {
             const bounds = cell.getBoundingClientRect();
@@ -44,35 +50,77 @@ for (const width of [320, 390, 1280]) test(`folded lines and text statistics fit
             rows.set(bounds.top, Math.min(rows.get(bounds.top) ?? Infinity, bounds.height - content));
         }
         return [...rows.values()];
-    });
+    }, width >= 1024);
     expect(rowSlack).toHaveLength(width < 600 ? 4 : 1);
     for (const slack of rowSlack) expect(slack).toBeLessThan(18);
+    if (width >= 1024) {
+        const valuePositions = await grid.locator('.app-stat-value').evaluateAll(values => values.map(value => value.getBoundingClientRect().top));
+        expect(Math.max(...valuePositions) - Math.min(...valuePositions)).toBeLessThan(1);
+    }
     expect(await grid.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await page.locator('.app-stats-panel').screenshot({ path: testInfo.outputPath('stats.png') });
+});
+
+for (const [width, lang] of [[375, 'he'], [1280, 'en']]) test(`read a full folded passage and collapse from word 511 at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const passage = [...Array(510).fill('אב'), 'אחרית'].join(' ');
+    await page.goto('/?lang=' + lang);
+    await page.locator('.app-textarea').fill('אור\n' + passage + '\nשלום');
+    await page.getByRole('button', { name: lang === 'he' ? 'פירוט' : 'Details', exact: true }).click();
+    const cards = page.locator('.app-line-card');
+    const card = cards.nth(1), header = card.locator('.app-line-disclosure');
+    if (await header.getAttribute('aria-expanded') === 'true') await header.click();
+    const paragraph = card.locator('.app-line-text');
+    await expect(paragraph).toHaveText(passage);
+    await expect(header).toHaveAccessibleDescription(lang === 'he' ? '511 מילים, 1025 אותיות' : '511 words, 1025 letters');
+    const readable = await paragraph.evaluate(p => {
+        const last = document.createRange();
+        last.setStart(p.firstChild, p.textContent.lastIndexOf('אחרית'));
+        last.setEnd(p.firstChild, p.textContent.length);
+        const box = p.getBoundingClientRect(), word = last.getBoundingClientRect();
+        return word.top > box.top + 20 && word.bottom <= box.bottom + 1 && word.left >= box.left - 1 && word.right <= box.right + 1;
+    });
+    expect(readable).toBe(true);
+    const neighbor = cards.first().locator('.app-line-disclosure');
+    if (await neighbor.getAttribute('aria-expanded') === 'false') await neighbor.click();
+    await header.click();
+    await expect(card.locator('tbody tr')).toHaveCount(511);
+    const footer = card.getByRole('button', { name: lang === 'he' ? 'קפל שורה 2' : 'Collapse line 2', exact: true });
+    await footer.focus();
+    await footer.press('Enter');
+    await expect(header).toHaveAttribute('aria-expanded', 'false');
+    await expect(header).toBeFocused();
+    await expect(header).toBeInViewport();
+    expect(await header.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    })).toBe(true);
+    await expect(card.locator('tbody')).toHaveCount(0);
+    await expect(cards.first().locator('.app-line-disclosure')).toHaveAttribute('aria-expanded', 'true');
 });
 
 for (const mode of ['aleph-zero', 'aleph-one']) test(`line letter counts use every canonical occurrence before filtering (${mode})`, async ({ page }) => {
     const passage = 'אָב ה אב־מם ם ך\nא\n\nבית שן';
     await open(page, mode, { text: passage });
-    const counts = page.locator('.app-line-letter-count');
+    const counts = page.locator('.app-line-counts');
     await page.getByRole('button', { name: 'נתוני הטקסט', exact: true }).click();
     await expect(summaryLetters(page)).toHaveText('15');
-    await expect(counts).toHaveText(['סה״כ אותיות: 9', 'סה״כ אותיות: 1', 'סה״כ אותיות: 5']);
+    await expect(counts).toHaveText(['6 מילים, 9 אותיות', 'מילה אחת, אות אחת', '2 מילים, 5 אותיות']);
     // A standalone א is one letter even when its numerical value is zero.
     await expect(counts.nth(1)).toBeVisible();
     await choice(page, 0).click();
     await page.getByRole('button', { name: 'קפל הכל', exact: true }).click();
-    await expect(counts).toHaveText(['סה״כ אותיות: 9', 'סה״כ אותיות: 1', 'סה״כ אותיות: 5']);
+    await expect(counts).toHaveText(['6 מילים, 9 אותיות', 'מילה אחת, אות אחת', '2 מילים, 5 אותיות']);
     await page.getByRole('button', { name: 'פתח הכל', exact: true }).click();
     await page.getByRole('button', { name: 'עשרות', exact: true }).click();
     const dr = computeCoreResults(passage, mode).wordDataMap.get('ה').dr;
     await page.getByRole('button', { name: `ש"ד ${dr}`, exact: true }).click();
-    await expect(counts.first()).toHaveText('סה״כ אותיות: 9');
+    await expect(counts.first()).toHaveText('6 מילים, 9 אותיות');
     await expect(summaryLetters(page)).toHaveText('15');
     await expect(page.locator('.app-line-card').first().locator('tbody tr')).toHaveCount(1);
     await page.getByRole('textbox', { name: 'טקסט לניתוח', exact: true }).fill('א־ב');
     await expect(page.locator('.app-analysis-results')).toHaveAttribute('aria-busy', 'false');
-    await expect(counts).toHaveText(['סה״כ אותיות: 2']);
+    await expect(counts).toHaveText(['2 מילים, 2 אותיות']);
     await expect(summaryLetters(page)).toHaveText('2');
 });
 
@@ -94,7 +142,7 @@ for (const mode of ['aleph-zero', 'aleph-one']) test(`Tanakh letter counts agree
     await expect(page.locator('.app-analysis-results')).toHaveAttribute('aria-busy', 'false');
     await page.getByRole('button', { name: 'נתוני הטקסט', exact: true }).click();
     await expect(summaryLetters(page)).toHaveText(String(sum(sections.slice(1, 3))));
-    await expect(page.locator('.app-line-letter-count')).toHaveText(letters(sections.slice(1, 3)).map((count) => `סה״כ אותיות: ${count}`));
+    await expect(page.locator('.app-line-counts')).toHaveText(sections.slice(1, 3).map(section => `${section.wordCount} מילים, ${letters([section])[0]} אותיות`));
 });
 
 for (const mode of ['aleph-zero', 'aleph-one']) test(`line word numbering preserves original occurrences and mode (${mode})`, async ({ page }) => {

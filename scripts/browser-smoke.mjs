@@ -15,13 +15,14 @@ try {
     await page.goto(url);
     await expect(page.locator('.app-analysis-results')).toHaveAttribute('aria-busy', 'false');
     await expect(page.getByRole('button', { name: 'א=1', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.app-view-tab')).toHaveCount(3);
+    await expect(page.locator('.app-view-tab')).toHaveCount(4);
     if (stage >= 2) {
-        await page.getByRole('textbox', { name: 'חיפוש בקבוצות' }).fill('אב');
+        const groupSearch = page.getByPlaceholder('חפש מילה או ערך, למשל 20+11');
+        await groupSearch.fill('אב');
         await page.getByRole('button', { name: 'בדוק מילה אב', exact: true }).click();
         await expect(page.getByRole('dialog').locator('.research-count')).toContainText('2 מופעים');
         await page.keyboard.press('Escape');
-        await page.getByRole('textbox', { name: 'חיפוש בקבוצות' }).fill('');
+        await groupSearch.fill('');
     }
     if (stage >= 3) {
         await page.getByRole('button', { name: 'קבוצות', exact: true }).click();
@@ -34,8 +35,8 @@ try {
         await page.keyboard.press('Escape');
         await page.getByRole('button', { name: 'פירוט', exact: true }).click();
         await page.getByRole('button', { name: 'פתח הכל', exact: true }).click();
-        await expect(page.locator('.app-line-letter-count')).toHaveText(['סה״כ אותיות: 5']);
-        await page.getByRole('button', { name: 'תקציר הטקסט', exact: true }).click();
+        await expect(page.locator('.app-line-counts')).toHaveText(['3 מילים, 5 אותיות']);
+        await page.getByRole('button', { name: 'נתוני הטקסט', exact: true }).click();
         await expect(page.locator('.app-stats-grid > div').filter({ has: page.getByText('אותיות', { exact: true }) }).locator('.app-stat-value')).toHaveText('5');
         await expect(page.locator('.research-detail-position')).toHaveText(['1', '2', '3']);
         await page.getByRole('button', { name: 'מ-0', exact: true }).click();
@@ -69,13 +70,13 @@ try {
     if (stage >= 5) {
         await expect(page.locator('.app-shell')).toHaveAttribute('data-theme', 'light');
         expect(await page.locator('html').evaluate((element) => element.classList.contains('dark'))).toBe(false);
-        await expect(page.getByRole('button', { name: 'יחידות', exact: true }).locator('span').last()).toHaveCSS('color', 'rgb(12, 74, 110)');
+        await expect(page.getByRole('button', { name: 'יחידות', exact: true })).toHaveAttribute('aria-pressed', 'true');
         const trigger = page.locator('.app-legend-items > button').first();
         await trigger.focus(); await page.keyboard.press('ArrowDown');
         const flower = page.getByRole('group', { name: 'צבעי הראשוניים', exact: true });
         await expect(flower).toBeVisible();
-        const rect = await flower.boundingBox(), width = await page.evaluate(() => document.documentElement.clientWidth);
-        expect(Math.abs(rect.x + rect.width / 2 - width / 2)).toBeLessThanOrEqual(2);
+        const rect = await flower.boundingBox(), anchor = await trigger.boundingBox();
+        expect(Math.abs(rect.x + rect.width / 2 - anchor.x - anchor.width / 2)).toBeLessThanOrEqual(2);
         await flower.getByRole('button', { name: 'צבע ורוד', exact: true }).click();
         await expect(page.locator('.app-legend')).toHaveAttribute('data-prime-color', 'pink');
         await expect(trigger).toBeFocused();
