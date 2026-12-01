@@ -15,7 +15,7 @@ export async function searchOperators(query, text, selection, signal) {
             lastYield = performance.now();
         }
         checkCancelled();
-        const { hits, cases, expected, eligible } = evaluateFormula(unit, query, compiled, { limit: 1, compareOrder: true });
+        const { hits, cases, expected, eligible } = evaluateFormula(unit, query, compiled, { limit: 5, compareOrder: true });
         result.eligible += eligible;
         result.units += 1;
         result.words += unit.wordCount;

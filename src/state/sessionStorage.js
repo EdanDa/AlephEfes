@@ -55,7 +55,8 @@ function restorePreferences(record) {
     if (['clusters', 'lines', 'hot-words', 'research'].includes(p.view)) result.view = p.view;
     if (p.view === 'graph') result.view = 'hot-words';
     if (p.view === 'network') result.view = 'clusters';
-    if (Object.hasOwn(TEXT_SIZES, p.textSize)) result.textSize = p.textSize;
+    if (p.textSize === 'md') result.textSize = 'lg';
+    else if (Object.hasOwn(TEXT_SIZES, p.textSize)) result.textSize = p.textSize;
     if (typeof p.isValueTableOpen === 'boolean') result.isValueTableOpen = p.isValueTableOpen;
     if (p.wordNumberingStart === 0 || p.wordNumberingStart === 1) result.wordNumberingStart = p.wordNumberingStart;
     if (p.filters && ['U', 'T', 'H', 'Prime'].every((key) => typeof p.filters[key] === 'boolean')) result.filters = Object.fromEntries(['U', 'T', 'H', 'Prime'].map((key) => [key, p.filters[key]]));

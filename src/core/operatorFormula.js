@@ -168,7 +168,7 @@ export function evaluateFormula(unit, query, compiled, { limit = Infinity, compa
         cases++;
         if (hits.length >= limit) return;
         const values = compiled.fields.map(key => [key, key === 'gap' ? b.pos - a.pos : key.startsWith('b.') ? b[key.slice(2)] : a[key] ?? measures[key]]);
-        hits.push({ word: a.form, position: a.pos, endPosition: b?.pos, values });
+        hits.push({ word: a.form, position: a.pos, endPosition: b?.pos, endWord: b?.form, values });
     }
     for (const a of words) {
         if (query.word && query.word !== a.form) continue;

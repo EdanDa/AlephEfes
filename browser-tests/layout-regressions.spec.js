@@ -18,17 +18,19 @@ test('one foldable text overview shares display filters across analysis views', 
     const disclosure = page.locator('.app-stats-toggle');
     await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.app-overview-counts bdi')).toHaveText(['1', '2', '7']);
-    await disclosure.click();
+    const counts = await page.locator('.app-overview-counts').boundingBox();
+    await page.mouse.click(counts.x + counts.width / 2, counts.y + counts.height / 2);
     await expect(page.locator('.app-stat-value')).toHaveCount(7);
     const root = page.locator('.app-dr-item button:enabled').first();
     await root.click();
     await disclosure.click();
-    await expect(page.locator('.app-distribution-card')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Clear digital root filter' }).click();
+    await expect(page.getByRole('heading', { name: 'Digital roots', exact: true })).toBeVisible();
+    await root.click();
     await disclosure.click();
     await expect(root).toHaveAttribute('aria-pressed', 'false');
     await page.getByRole('button', { name: 'Research', exact: true }).click();
     await expect(filters).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Digital roots', exact: true })).toBeVisible();
 });
 
 test('phone sharing menu dismisses on an outside click and Escape', async ({ page }) => {
@@ -63,14 +65,14 @@ test('leaving the tab saves an edit that is still waiting for analysis', async (
     await expect(editor).toHaveValue('אור');
 });
 
-test('the font button cycles five readable sizes and remembers the chosen size', async ({ page }) => {
+test('the font button cycles four readable sizes and remembers the chosen size', async ({ page }) => {
     await page.goto('/?lang=he');
     const size = page.getByRole('button', { name: 'גודל גופן', exact: true });
     const editor = page.getByRole('textbox', { name: 'טקסט לניתוח', exact: true });
     await expect(editor).toHaveAttribute('placeholder', /גררו.*קובץ טקסט.*מהתנ״ך/);
     await expect(editor).toHaveCSS('font-size', '16px');
     await size.focus();
-    for (const pixels of [18, 20, 24, 28, 16]) {
+    for (const pixels of [20, 24, 28, 16]) {
         await page.keyboard.press('Enter');
         await expect(size).toHaveCSS('font-size', pixels + 'px');
         await expect(editor).toHaveCSS('font-size', pixels + 'px');
@@ -214,14 +216,7 @@ for (const theme of ['light', 'dark']) for (const width of [320, 390, 1440]) tes
     expect(collisions).toBe(false);
     expect(await inspector.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath('four-digit-letter-positions.png') });
-    await inspector.getByRole('button', { name: 'הערת מחקר', exact: true }).click();
-    const note = page.getByRole('dialog', { name: 'הערת מחקר', exact: true });
-    await expect(note.getByRole('table')).toBeVisible();
-    await expect(note.locator('tbody tr')).toHaveCount(2);
-    await expect(note.locator('.research-note-preview')).not.toContainText('##');
-    await note.getByRole('table').scrollIntoViewIfNeeded();
-    expect(await note.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
-    await page.screenshot({ path: testInfo.outputPath('formatted-note-table.png') });
+
 });
 
 const ezekiel = JSON.parse(fs.readFileSync('public/corpus/books/ezekiel.json', 'utf8')).sections[29];
@@ -303,3 +298,50 @@ for (const [width, lang, theme] of [[375, 'he', 'dark'], [320, 'en', 'light']]) 
         await expect(page.getByRole('dialog')).toContainText('ויאמר');
     });
 }
+
+test.describe('digital roots on touchscreens', () => {
+    test.use({ hasTouch: true, viewport: { width: 360, height: 800 } });
+    test('a second tap dismisses the explanation with the overview folded', async ({ page }) => {
+        await page.goto('/');
+        await page.locator('.app-textarea').fill('אב אור');
+        const title = page.getByRole('button', { name: 'שורשים דיגיטליים', exact: true });
+        await title.tap();
+        await expect(page.locator('#distribution-dr-definition')).toBeVisible();
+        await title.tap();
+        await expect(page.locator('#distribution-dr-definition')).toBeHidden();
+    });
+});
+
+test('the legacy middle font size restores and the same glyph is visible at both widths', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('alephEfes:session', JSON.stringify({
+        version: 2, text: 'אב', mode: 'aleph-zero', preferences: { textSize: 'md' },
+    })));
+    await page.goto('/?lang=en');
+    const sample = page.getByRole('button', { name: 'Font size', exact: true }).locator('.app-size-sample');
+    for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        await expect(sample).toBeVisible();
+        await expect(sample).toHaveText('Aa');
+        await expect(page.locator('.app-textarea')).toHaveCSS('font-size', '20px');
+    }
+});
+
+test('the summary owns the prime breakdown and one-word details use the line header to fold', async ({ page }) => {
+    await page.goto('/?lang=en');
+    await page.locator('.app-textarea').fill('רביעי');
+    await page.getByRole('button', { name: 'Details', exact: true }).click();
+    const summary = page.locator('.app-detail-summary');
+    const primes = summary.getByRole('button', { name: 'Show or hide prime-value details' });
+    const table = summary.getByRole('table');
+    if (await primes.getAttribute('aria-expanded') === 'true') await primes.click();
+    await primes.click();
+    await expect(table).toContainText('179');
+    await primes.click();
+    await expect(table).toHaveCount(0);
+    const line = page.locator('.app-line-card');
+    await line.locator('.app-line-disclosure').click();
+    await expect(line.getByRole('table')).toBeVisible();
+    await expect(line.locator('.app-line-collapse')).toHaveCount(0);
+    await line.locator('.app-line-disclosure').click();
+    await expect(line.getByRole('table')).toHaveCount(0);
+});

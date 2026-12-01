@@ -11,11 +11,41 @@ export function queryDescription(query) {
     return [query.formula, t(domains[query.domain]), scopeLabel(query), query.mode === 'aleph-zero' ? 'א=0' : 'א=1', query.word].filter(Boolean).join(' · ');
 }
 
-export function describeHit(hit) {
-    const values = hit.values.map(([key, value]) => `${key}=${Number.isNaN(value) ? '—' : value}`);
-    if (hit.domain === 'unit') return [t('יחידה שלמה'), ...values].join(' · ');
+const layerNames = { U: 'יחידות', T: 'עשרות', H: 'מאות' };
+
+export function hitParts(hit, query) {
+    const fields = new Map(hit.values);
+    const values = [];
+    // These presets compare one shared target with three alternate measurements.
+    const target = /^U = (W|L) or T = \1 or H = \1$/.exec(query.formula)?.[1];
+    if (target) {
+        const value = fields.get(target);
+        const layers = Object.keys(layerNames).filter(key => fields.get(key) === value);
+        values.push(t(target === 'W' ? '{0} מילים ביחידה' : '{0} אותיות ביחידה', value),
+            layers.map(key => t(layerNames[key])).join(' / ') + ' = ' + value);
+    } else {
+        for (const [key, value] of fields) {
+            const parts = /^(b\.)?([UTH])$/.exec(key);
+            if (parts) {
+                const prefix = parts[1] || '';
+                const equal = Object.keys(layerNames).filter(k => fields.get(prefix + k) === value);
+                if (parts[2] !== equal[0]) continue;
+                values.push(equal.map(k => prefix + k).join('/') + '=' + value);
+            } else {
+                values.push(key + '=' + (Number.isNaN(value) ? '—' : value));
+            }
+        }
+    }
+    if (hit.domain === 'unit') return [t('יחידה שלמה'), ...values];
+    const words = hit.endPosition ? [hit.word, hit.endWord].join(' / ') : hit.word;
     const location = hit.endPosition ? t`מילים ${hit.position} ו־${hit.endPosition}` : t`מילה ${hit.position}`;
-    return [`״${hit.word}״`, location, ...values].join(' · ');
+    return [`״${words}״`, location, ...values];
+}
+
+export function groupCount(domain, count) {
+    if (domain === 'word') return t('מופעי מילים תואמים: {0}', count);
+    if (domain === 'unit') return t('יחידה תואמת');
+    return t('זוגות מילים תואמים: {0}', count);
 }
 
 export function resultCounts(result) {

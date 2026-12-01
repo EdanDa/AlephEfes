@@ -41,9 +41,8 @@
 :root:not(.dark) .research-dialog { background: var(--paper); color: var(--ink); box-shadow: -8px 0 48px #202c3d1c; }
 :root:not(.dark) .research-dialog > header { border-color: var(--line); }
 :root:not(.dark) .research-dialog :is(input:not([type="checkbox"]), select, textarea) { background: var(--paper); color: var(--ink); border-color: #cbd3dd; }
-:root:not(.dark) :is(.research-values, .research-note-passage) { background: var(--subtle); }
-:root:not(.dark) :is(.research-passage, .research-note-preview, .research-numbering, .research-dialog button, .research-note-table-scroll th, .research-note-table-scroll td) { border-color: #cbd3dd; }
-:root:not(.dark) .research-note-table-scroll th { background: var(--subtle); }
+:root:not(.dark) .research-values { background: var(--subtle); }
+:root:not(.dark) :is(.research-passage, .research-numbering, .research-dialog button) { border-color: #cbd3dd; }
 :root:not(.dark) .research-inspect { color: var(--accent); }
 .app-shell[data-theme="light"] .tanakh-header { background: var(--paper); border-color: var(--line); }
 .app-shell[data-theme="light"] .tanakh-preview { background: var(--subtle); border-color: var(--line); }

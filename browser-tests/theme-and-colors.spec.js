@@ -118,10 +118,7 @@ for (const size of [{ width: 320, height: 740 }, { width: 390, height: 844 }, { 
     const inspector = page.getByRole('dialog', { name: 'בדיקת מילה · בראשית', exact: true });
     await expect(inspector.locator('.research-unit-source')).toContainText('genesis-0001');
     await page.screenshot({ path: testInfo.outputPath('light-inspector.png') });
-    await inspector.getByRole('button', { name: 'הערת מחקר', exact: true }).click();
-    const note = page.getByRole('dialog', { name: 'הערת מחקר', exact: true });
-    await expect(note.getByRole('table')).toBeVisible(); await page.screenshot({ path: testInfo.outputPath('light-note.png') });
-    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'פתח תנ״ך', exact: true }).click();
     const navigator = page.getByRole('region', { name: 'בחירת טקסט מן התנ״ך', exact: true });
     await expect(navigator.getByRole('combobox', { name: 'התחלה', exact: true })).toBeVisible();

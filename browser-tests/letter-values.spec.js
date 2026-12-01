@@ -64,7 +64,7 @@ for (const [width, lang] of [[320, 'he'], [1280, 'en']]) {
         await expect(frame.locator('.reading strong')).toHaveText('כ / ך');
         await page.locator('.app-top-tools .app-text-size-control').click();
         await expect(frame.locator('html')).toHaveCSS('font-size', '16px');
-        await expect(frame.locator('body')).toHaveCSS('font-size', '18px');
+        await expect(frame.locator('body')).toHaveCSS('font-size', '20px');
         await page.locator('.app-theme-toggle').click();
         const dark = await page.locator('.app-shell').getAttribute('data-theme') === 'dark';
         expect(await frame.locator('section').evaluate(el => getComputedStyle(el).getPropertyValue('--u'))).toBe(dark ? LAYER_COLORS.U.strokeDark : LAYER_COLORS.U.strokeLight);
@@ -72,7 +72,7 @@ for (const [width, lang] of [[320, 'he'], [1280, 'en']]) {
         await expect(frame.locator('html')).toHaveAttribute('lang', lang === 'he' ? 'en' : 'he');
         await expect(cells.nth(10)).toHaveAttribute('aria-pressed', 'true');
         if (width === 320) {
-            for (let i = 0; i < 3; i++) await page.locator('.app-top-tools .app-text-size-control').click();
+            for (let i = 0; i < 2; i++) await page.locator('.app-top-tools .app-text-size-control').click();
             await expect(frame.locator('body')).toHaveCSS('font-size', '28px');
             await expect(chart.locator('.cells button').first()).toHaveCSS('height', '44px');
             expect(await chart.evaluate(el => {
@@ -126,7 +126,7 @@ test('font size scales reading text while the page, toolbar and editor keep thei
         return [box.width, box.height, getComputedStyle(el).paddingInlineStart];
     }));
     const initialGeometry = await geometry();
-    for (const scale of [1.125, 1.25, 1.5, 1.75, 1]) {
+    for (const scale of [1.25, 1.5, 1.75, 1]) {
         await control.click();
         const next = await sizes();
         next.forEach((size, index) => expect(size).toBeCloseTo(initial[index] * scale, 1));
@@ -136,7 +136,7 @@ test('font size scales reading text while the page, toolbar and editor keep thei
     await control.click();
     await page.reload();
     await expect(page.locator('html')).toHaveCSS('font-size', '16px');
-    await expect(input).toHaveCSS('font-size', '18px');
+    await expect(input).toHaveCSS('font-size', '20px');
     await page.locator('.app-line-text').first().click();
     await expect(page.locator('.app-line-text')).toHaveCSS('caret-color', 'rgba(0, 0, 0, 0)');
     await expect(input).not.toHaveCSS('caret-color', 'rgba(0, 0, 0, 0)');

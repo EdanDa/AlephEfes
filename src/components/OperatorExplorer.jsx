@@ -1,20 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadCorpusManifest } from '../core/corpusData.js';
 import { searchOperators } from '../core/operatorSearch.js';
-import { candidateCount, describeHit, queryDescription, resultCounts, shuffleSummary } from '../core/researchOperators.js';
+import { candidateCount, hitParts, groupCount, queryDescription, resultCounts, shuffleSummary } from '../core/researchOperators.js';
 import { locatorText, researchUnitLabel } from '../core/researchModel.js';
 import { normalizeTanakhSearchInput, normalizeTypedTanakhSearchInput } from '../core/searchInput.js';
 import { t } from '../i18n/locale.js';
 import { compileFormula, evaluateFormula } from '../core/operatorFormula.js';
 import FormulaEditor from './FormulaEditor';
-import ResearchNote from './ResearchNote';
 import { UnitPassage } from './WordInspector';
 
 const pageSize = 15;
 
-function ResultUnit({ group, result, onBack, onNote }) {
+function HitDescription({ hit, query }) {
+    return <span className="operator-hit">{hitParts(hit, query).map((part, index) =>
+        <bdi key={index}>{part}</bdi>)}</span>;
+}
+
+function ResultUnit({ group, result, onBack, initialIndex }) {
     const unit = useMemo(() => group.getUnit(), [group]);
-    const [index, setIndex] = useState(0);
+    const [index, setIndex] = useState(initialIndex);
     const hits = useMemo(() => evaluateFormula(unit, result.query, compileFormula(result.query.formula, result.query.domain)).hits, [unit, result.query]);
     const hit = hits[index];
     return <>
@@ -22,14 +26,13 @@ function ResultUnit({ group, result, onBack, onNote }) {
         <h3>{researchUnitLabel(unit)}</h3>
         {unit.source && <p>{locatorText(unit.source.locators.start)} – {locatorText(unit.source.locators.end)}</p>}
         <p>{queryDescription(result.query)}</p>
-        <p>{describeHit(hit)}</p>
+        <p><HitDescription hit={hit} query={result.query} /></p>
         {hits.length > 1 && <div className="research-actions">
             <button disabled={!index} onClick={() => setIndex(index - 1)}>{t('הקודם')}</button>
             <span>{index + 1} / {hits.length}</span>
             <button disabled={index + 1 === hits.length} onClick={() => setIndex(index + 1)}>{t('הבא')}</button>
         </div>}
         <UnitPassage unit={unit} position={hit.position} endPosition={hit.endPosition} positions={hit.positions} showWords scrollOnOpen />
-        <button type="button" onClick={() => onNote({ unit, hit, result })}>{t('הערת מחקר להתאמה זו')}</button>
     </>;
 }
 
@@ -37,7 +40,7 @@ export default function OperatorExplorer({ open, state }) {
     const [query, setQuery] = useState(() => ({ formula: '', domain: 'word', scope: 'corpus', mode: state.mode, word: '' }));
     const [books, setBooks] = useState([]), [bookError, setBookError] = useState(false), [retry, setRetry] = useState(0);
     const [result, setResult] = useState(null), [group, setGroup] = useState(null), [page, setPage] = useState(0);
-    const [busy, setBusy] = useState(false), [error, setError] = useState(''), [evidence, setEvidence] = useState(null);
+    const [busy, setBusy] = useState(false), [error, setError] = useState('');
     const running = useRef(null);
     useEffect(() => {
         if (!open || books.length) return;
@@ -52,7 +55,7 @@ export default function OperatorExplorer({ open, state }) {
     useEffect(() => {
         if (query.scope !== 'passage') return;
         running.current?.abort();
-        setBusy(false); setResult(null); setGroup(null); setEvidence(null);
+        setBusy(false); setResult(null); setGroup(null);
     }, [state.text, state.corpusSelection, query.scope]);
 
     function update(changes) {
@@ -90,7 +93,7 @@ export default function OperatorExplorer({ open, state }) {
     return <>
         <section className="research-panel app-results-card" aria-label={t('מחקר')}>
             <h2>{t('כללי בדיקה')}</h2>
-            {group ? <ResultUnit key={group.id} group={group} result={result} onBack={() => setGroup(null)} onNote={setEvidence} /> : <>
+            {group ? <ResultUnit key={group.row.id} group={group.row} initialIndex={group.index} result={result} onBack={() => setGroup(null)} /> : <>
                 <form className="operator-form" onSubmit={search}>
                     <FormulaEditor query={query} update={update} validate={validate} />
                     <label>{t('תחום החיפוש')}<select value={query.scope} onChange={(e) => update({ scope: e.target.value })}>
@@ -120,11 +123,20 @@ export default function OperatorExplorer({ open, state }) {
                     <p>{candidateCount(result)}</p>
                     {result.expected !== null && <p>{shuffleSummary(result.expected)}</p>}
                     <ul className="operator-results">{result.groups.slice(page * pageSize, (page + 1) * pageSize).map((row) =>
-                        <li key={row.id}><button type="button" onClick={() => setGroup(row)}>
-                            <strong>{researchUnitLabel(row)}</strong>
-                            <span>{row.source && <>{locatorText(row.source.locators.start)} · </>}{t`${row.cases} התאמות`}</span>
-                            <span>{describeHit(row.hits[0])}</span>
-                        </button></li>)}</ul>
+                        <li key={row.id}>
+                            <header><strong>{researchUnitLabel(row)}</strong>
+                                <span>{groupCount(result.query.domain, row.cases)}</span>
+                                {row.source && <span className="operator-section-source">
+                                    {t('טווח הפרשיה')} <bdi>{locatorText(row.source.locators.start)}</bdi> – <bdi>{locatorText(row.source.locators.end)}</bdi>
+                                </span>}
+                            </header>
+                            {row.hits.map((hit, index) => <button type="button" key={index}
+                                onClick={() => setGroup({ row, index })}><HitDescription hit={hit} query={result.query} /></button>)}
+                            {row.cases > row.hits.length && <button type="button"
+                                onClick={() => setGroup({ row, index: row.hits.length })}>
+                                {t('התאמות נוספות: {0}', row.cases - row.hits.length)}
+                            </button>}
+                        </li>)}</ul>
                     {result.groups.length > pageSize && <div className="research-actions">
                         <button disabled={!page} onClick={() => setPage(page - 1)}>{t('הקודם')}</button>
                         <span>{page + 1} / {Math.ceil(result.groups.length / pageSize)}</span>
@@ -133,6 +145,5 @@ export default function OperatorExplorer({ open, state }) {
                 </>}
             </>}
         </section>
-        {evidence && <ResearchNote request={{ word: evidence.hit.word, operatorEvidence: evidence }} state={state} onClose={() => setEvidence(null)} />}
     </>;
 }

@@ -4,11 +4,10 @@ import { readFileSync } from 'node:fs';
 import { compileFormula, evaluateFormula } from '../src/core/operatorFormula.js';
 import { operatorCatalog } from '../src/core/operatorCatalog.js';
 import { makeResearchUnit } from '../src/core/researchModel.js';
-import { buildResearchNote } from '../src/core/researchNote.js';
+import { hitParts } from '../src/core/researchOperators.js';
 import census from '../src/core/researchOperatorCensus.json' with { type: 'json' };
 
 const corpus = file => JSON.parse(readFileSync(`public/corpus/${file}`, 'utf8'));
-const filters = { U: false, T: false, H: false, Prime: true };
 function run(unit, formula, domain = 'word', word = '', options = {}) {
     return evaluateFormula(unit, { domain, word }, compileFormula(formula, domain), options);
 }
@@ -59,18 +58,30 @@ test('exact shuffled-order expectations agree with direct enumeration for custom
     }
 });
 
-test('Esther evidence records the user formula and witnesses only when requested', () => {
+test('Esther spelling and frequency restriction finds the word at position 48', () => {
     const section = corpus('books/esther.json').sections[32];
     const unit = makeResearchUnit(section.calculationText, 'aleph-zero', { lineNumber: 1, id: 'manual-line-1' });
     const query = { formula: 'U = W and freq = 1', domain: 'word', scope: 'passage', mode: unit.mode, word: 'נפשם' };
-    const { hits, cases, eligible } = run(unit, query.formula, query.domain, query.word);
+    const { hits, cases } = run(unit, query.formula, query.domain, query.word);
     assert.equal(cases, 1); assert.equal(hits[0].position, 48);
-    const plain = buildResearchNote({ unit, filters, word: 'אסתר' });
-    assert.ok(!plain.includes(query.formula));
-    const selected = buildResearchNote({ unit, filters, word: query.word, operatorEvidence: { hit: hits[0], result: {
-        query, cases, eligible, units: 1, groups: [{}], words: 61,
-    } } });
-    assert.ok(selected.includes(query.formula)); assert.ok(selected.includes('מילה 48 · U=61 · W=61 · freq=1'));
+    assert.equal(hits[0].word, 'נפשם');
+});
+
+test('equal layers count once per occurrence, including the two Genesis 5 witnesses', () => {
+    const query = operatorCatalog[0];
+    function matches(text, mode) {
+        return run(makeResearchUnit(text, mode), query.formula);
+    }
+    const genesis = corpus('books/genesis.json');
+    const second = matches(genesis.sections[1].calculationText, 'aleph-zero');
+    assert.equal(second.cases, 3);
+    assert.deepEqual(second.hits.map(hit => hit.word), ['ויבדל', 'מעל', 'בקר']);
+    assert.match(hitParts(second.hits[0], query).join(' '), /עשרות \/ מאות = 38/);
+    const fifth = matches(genesis.sections[4].calculationText, 'aleph-zero');
+    assert.deepEqual(fifth.hits.map(hit => [hit.word, hit.position]), [['השמים', 15], ['חמישי', 57]]);
+    const equal = matches('ב ב', 'aleph-one');
+    assert.equal(equal.cases, 2);
+    assert.match(hitParts(equal.hits[0], query).join(' '), /יחידות \/ עשרות \/ מאות = 2/);
 });
 
 test('every catalog formula reproduces the independent census in both alphabets', () => {

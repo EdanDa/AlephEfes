@@ -36,7 +36,7 @@ export function UnitSource({ unit }) {
     </div>;
 }
 
-export default function WordInspector({ request, state, dispatch, onClose, onFocus, onNote }) {
+export default function WordInspector({ request, state, dispatch, onClose }) {
     const word = exactResearchWord(request.word);
     const [units, setUnits] = useState(null), [scope, setScope] = useState('passage');
     const [index, setIndex] = useState(0), [corpus, setCorpus] = useState(null), [unit, setUnit] = useState(null);
@@ -72,10 +72,9 @@ export default function WordInspector({ request, state, dispatch, onClose, onFoc
         }).catch((failure) => { if (active) { setError({ at: 'unit', message: failure.message }); setLoading(false); } });
         return () => { active = false; };
     }, [scope, occurrence, units, state.mode, word, retry]);
-    useEffect(() => { if (unit && occurrence) onFocus({ unit, word, occurrence, scope, totalOccurrences: occurrences.length, passageOccurrences: passage.length, corpusHash: corpus?.corpus.contentHash }); }, [unit, word, occurrence, scope, occurrences.length, passage.length, corpus, onFocus]);
     const search = async () => {
         const id = ++searchId.current;
-        setSearching(true); setError(null); onFocus(null);
+        setSearching(true); setError(null);
         try {
             const result = await findCorpusOccurrences(word);
             if (alive.current && id === searchId.current) { setCorpus(result); setScope('corpus'); setIndex(0); }
@@ -126,7 +125,6 @@ export default function WordInspector({ request, state, dispatch, onClose, onFoc
             {showCenters && <p>{t("מרכז המילים: ")}{centerLabel(unit.wordCenter)}{t(" · מרכז האותיות: ")}{centerLabel(unit.letterCenter)}</p>}
             <p className="research-definition">{t("המיקומים מתחילים ב־1. ביחידה זוגית המרכז נמצא בין שני האיברים המרכזיים.")}</p>
             <UnitPassage unit={unit} word={word} position={token.position} showWords={showWords} showLetters={showLetters} showCenters={showCenters} />
-            <button className="research-load" onClick={() => onNote({ word, focus: { unit, word, occurrence, scope, totalOccurrences: occurrences.length, corpusHash: corpus?.corpus.contentHash } })}>{t("הערת מחקר")}</button>
             {scope === 'corpus' && <button className="research-load" onClick={loadIntoAnalysis}>{t("טען פרשיה זו לניתוח הראשי")}</button>}
         </>}
     </ResearchDialog>;

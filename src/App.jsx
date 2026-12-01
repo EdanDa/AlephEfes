@@ -14,7 +14,7 @@ import PrimeColorPicker from './components/PrimeColorPicker';
 import TanakhSearch from './components/TanakhSearch';
 import { passageTitle, songNumbers, songs } from './core/tanakhSongs';
 import WordDetailTable from './components/WordDetailTable';
-import ResearchWorkspace, { InspectWord, useResearch } from './components/ResearchWorkspace';
+import ResearchWorkspace, { InspectWord } from './components/ResearchWorkspace';
 import './workspace.css';
 import './light-theme.css';
 import { formatTextForClipboard, stripTrailingSpacesPerLine } from './utils/exportFormatting';
@@ -48,7 +48,7 @@ import { useAnchoredPopup } from './hooks/useAnchoredPopup.js';
 import { buildWordConnectionIndex as buildVisibleWordConnectionIndex, getConnectionValues, getPinnedClusters } from './core/wordConnections';
 
 const TanakhNavigator = lazy(() => import('./components/TanakhNavigator.jsx'));
-const OperatorExplorer = lazy(() => import('./components/OperatorExplorer.jsx'));
+import OperatorExplorer from './components/OperatorExplorer.jsx';
 
 // -----------------------------------------------------------------------------
 // 1. Context Definitions
@@ -501,8 +501,7 @@ const WordValuesDisplay = memo(({ wordData, isDarkMode, activeValues, connection
     );
 });
 
-const ExportToolbar = ({ getText, getCSV, getJSON, id, label = t("העתק"), researchSelection }) => {
-    const { openNote } = useResearch();
+const ExportToolbar = ({ getText, getCSV, getJSON, id, label = t("העתק") }) => {
     const { copiedId } = useAppClipboard();
     const { mode, filters, corpusSelection, isAnalysisStale } = useAppState();
     const language = useLanguage();
@@ -593,7 +592,6 @@ const ExportToolbar = ({ getText, getCSV, getJSON, id, label = t("העתק"), re
 
     return (
         <ExportMenu disabled={isAnalysisStale}>
-            <button disabled={isAnalysisStale} onClick={() => openNote(researchSelection)}>{t("הערת מחקר")}</button>
             <button 
                 onClick={handleCopy} 
                 disabled={isCopying || isAnalysisStale}
@@ -624,7 +622,7 @@ function RootDistribution({ stats, drOrder, primeColor, selectedDR, onSelect, is
     return (
         <section className="app-distribution-card">
             <div className="noselect">
-                <DigitalRootHeading as="h3" message="התפלגות שורשים דיגיטליים · צורות מילים שונות" tooltipId="distribution-dr-definition" />
+                <DigitalRootHeading as="h3" message="שורשים דיגיטליים" tooltipId="distribution-dr-definition" />
             </div>
             <div className={`app-dr-row flex justify-around items-center rounded-lg ${isDarkMode ? 'bg-gray-700/50' : 'bg-gray-100'}`}>
                 {drOrder.map((dr) => {
@@ -656,7 +654,7 @@ function RootDistribution({ stats, drOrder, primeColor, selectedDR, onSelect, is
     );
 }
 
-const StatsPanel = memo(({ showFilters, selectedDR, children }) => {
+const StatsPanel = memo(({ showFilters, children }) => {
     useLanguage();
     const { stats, isStatsCollapsed, isDarkMode, connectionValues, corpusSelection } = useAppStats();
     const dispatch = useAppDispatch();
@@ -689,14 +687,11 @@ const StatsPanel = memo(({ showFilters, selectedDR, children }) => {
                     {isStatsCollapsed && <div className="app-overview-counts">
                         {summaryItems.slice(0, 3).map(item => <span key={item.label}><BilingualLabel message={item.label} /> <bdi>{item.value}</bdi></span>)}
                     </div>}
-                    {showFilters && isStatsCollapsed && selectedDR !== null && <button type="button" className="app-root-selection" onClick={() => dispatch({ type: 'SET_SELECTED_DR', payload: null })}
-                        aria-label={t("בטל סינון לפי שורש דיגיטלי")}><span>{t('ש"ד')} {selectedDR}</span><span aria-hidden="true">×</span></button>}
                 </div>
                 {showFilters && <Legend />}
             </div>
             <div id="analysis-overview-details" hidden={isStatsCollapsed}>
-                {!isStatsCollapsed && <>
-                    <div className="app-stats-grid">
+                {!isStatsCollapsed && <div className="app-stats-grid">
                         {summaryItems.map(item => (
                             <div key={item.label} title={item.title} className="rounded-lg bg-slate-200 dark:bg-gray-700/50">
                                 <p className="app-stat-label text-sm text-gray-700 dark:text-gray-300 font-semibold"><BilingualLabel message={item.label} /></p>
@@ -704,10 +699,9 @@ const StatsPanel = memo(({ showFilters, selectedDR, children }) => {
                                 {item.secondary && <p className="app-stat-secondary text-xs text-gray-600 dark:text-gray-300">{item.secondary}</p>}
                             </div>
                         ))}
-                    </div>
-                    {children}
-                </>}
+                </div>}
             </div>
+            {children}
         </div>
     );
 });
@@ -847,18 +841,22 @@ function DigitalRootHeading({ as: Heading, message, tooltipId }) {
     useLanguage();
     const [open, setOpen] = useState(false);
     const trigger = useRef(null), tooltip = useRef(null);
+    const touchPress = useRef(false);
     useAnchoredPopup(open, trigger, tooltip, setOpen);
     return (
         <Heading className="app-results-title app-dr-heading font-bold" aria-label={t(message)}>
-            <button ref={trigger} type="button" aria-describedby={tooltipId}
+            <button ref={trigger} type="button" aria-expanded={open} aria-describedby={open ? tooltipId : undefined}
                 onPointerEnter={event => { if (event.pointerType === 'mouse') setOpen(true); }}
-                onPointerLeave={() => setOpen(false)}
-                onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => setOpen(true)}
+                onPointerLeave={event => { if (event.pointerType === 'mouse') setOpen(false); }}
+                onPointerDown={event => { touchPress.current = event.pointerType !== 'mouse'; }}
+                onFocus={() => { if (!touchPress.current) setOpen(true); }} onBlur={() => setOpen(false)}
+                onClick={() => { if (touchPress.current) setOpen(value => !value); else setOpen(true); touchPress.current = false; }}
                 onKeyDown={event => { if (event.key === 'Escape') setOpen(false); }}>
                 <BilingualLabel message={message} />
             </button>
             <span ref={tooltip} id={tooltipId} role="tooltip" hidden={!open} className="app-dr-tooltip">
                 {t("באפליקציה השורש הספרתי נקרא ״שורש דיגיטלי״ (ש״ד). מחברים את ספרות המספר שוב ושוב עד שנותרת ספרה אחת. למשל, סכום הספרות של 985 הוא 22, וסכום הספרות של 22 הוא 4.")}
+                {tooltipId === 'distribution-dr-definition' && <> {t("הספירה כוללת כל צורת מילה פעם אחת.")}</>}
             </span>
         </Heading>
     );
@@ -1941,7 +1939,7 @@ const App = () => {
                             <button type="button" className="app-text-size-control" aria-label={t('גודל גופן')} aria-describedby="text-size-state"
                                 title={t('לחצו לשינוי גודל הגופן')}
                                 onClick={() => dispatch({ type: 'SET_TEXT_SIZE', payload: nextSize })}>
-                                <span className="app-size-name"><BilingualLabel message="גודל גופן" /></span>
+
                                 <span className="app-size-sample" aria-hidden="true">{language === 'he' ? 'א' : 'A'}<small>{language === 'he' ? 'א' : 'a'}</small></span>
                             </button>
                             <span id="text-size-state" aria-live="polite" aria-atomic="true">
@@ -2022,12 +2020,12 @@ const App = () => {
                     <div ref={viewContentTopRef} />
                     <div className="app-analysis-results" aria-busy={isPending} inert={isAnalysisStale ? '' : undefined} style={isAnalysisStale ? { opacity: 0.6 } : undefined}>
 
-                    <StatsPanel showFilters={view !== 'research'} selectedDR={selectedDR}>
-                        {view !== 'research' && stats && <RootDistribution stats={stats} drOrder={drOrder} primeColor={primeColor}
+                    <StatsPanel showFilters={view !== 'research'}>
+                        {stats && <RootDistribution stats={stats} drOrder={drOrder} primeColor={primeColor}
                             selectedDR={selectedDR} onSelect={handleDrillDown} isDarkMode={isDarkMode} />}
                     </StatsPanel>
 
-                    {(view === 'research' || researchVisited) && <Suspense fallback={null}><OperatorExplorer open={view === 'research'} state={state} /></Suspense>}
+                    {(view === 'research' || researchVisited) && <OperatorExplorer open={view === 'research'} state={state} />}
 
                     {view === 'lines' && coreResults && (
                         <>
@@ -2049,35 +2047,14 @@ const App = () => {
                                                 <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'Σ-מאות'} /></p> <TotalNumberDisplay value={coreResults.grandTotals.hundreds} isPrimeFlag={coreResults.grandTotals.isPrime.H} primeColor={primeColor} layer="H" filters={filters}/> </div>
                                                 <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'ש"ד'} /></p> <p className="text-3xl font-bold">{coreResults.grandTotals.dr}</p> </div>
                                             </div>
-                                        </div>
-                                    )}
-                                    {coreResults.primeSummary.length > 0 && (
-                                        <div
-                                            className={`app-prime-summary relative p-4 sm:p-6 rounded-xl border mb-8 cursor-pointer ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)]'}`}
-                                            aria-expanded={!isPrimesCollapsed}
-                                            onClick={() => dispatch({ type: 'TOGGLE_PRIMES_COLLAPSED' })}
-                                            aria-label={t("הצג או הסתר פירוט ערכים ראשוניים")}
-                                            role="button"
-                                            tabIndex={0}
-                                            onKeyDown={(event) => {
-                                                if (event.key === 'Enter' || event.key === ' ') {
-                                                    event.preventDefault();
-                                                    dispatch({ type: 'TOGGLE_PRIMES_COLLAPSED' });
-                                                }
-                                            }}
-                                        >
-                                            <Icon name="chevron-down" className={`absolute top-4 left-4 w-6 h-6 text-gray-800 dark:text-gray-200 transition-transform duration-300 ${isPrimesCollapsed ? '' : 'rotate-180'}`} />
-                                            <h2 className="text-2xl font-bold text-center mb-4 text-gray-800 dark:text-gray-200 noselect">{t("מדדי ראשוניות שורות")}</h2>
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4 text-center">
-                                                <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50">
-                                                    <p className="text-sm text-gray-700 dark:text-gray-300 font-semibold">{t("שורות ראשוניות")}</p>
-                                                    <p className="text-3xl font-bold text-slate-900 dark:text-gray-100">{stats.primeLineTotals}</p>
-                                                </div>
-                                                <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50">
-                                                    <p className="text-sm text-gray-700 dark:text-gray-300 font-semibold">{t("ערכים ראשוניים")}</p>
-                                                    <p className="text-3xl font-bold text-slate-900 dark:text-gray-100">{coreResults.primeSummary.length}</p>
-                                                </div>
-                                            </div>
+                                            {coreResults.primeSummary.length > 0 && <div className="app-prime-summary">
+                                                <button type="button" className="app-prime-toggle" aria-expanded={!isPrimesCollapsed}
+                                                    aria-label={t("הצג או הסתר פירוט ערכים ראשוניים")}
+                                                    onClick={() => dispatch({ type: 'TOGGLE_PRIMES_COLLAPSED' })}>
+                                                    <Icon name="chevron-down" className={isPrimesCollapsed ? '' : 'rotate-180'} />
+                                                    <span>{t("שורות ראשוניות")} <bdi>{stats.primeLineTotals}</bdi></span>
+                                                    <span>{t("ערכים ראשוניים")} <bdi>{coreResults.primeSummary.length}</bdi></span>
+                                                </button>
                                             {!isPrimesCollapsed && (
                                                 <div className="mt-4">
                                                     <div className="overflow-x-auto max-w-lg mx-auto">
@@ -2095,6 +2072,7 @@ const App = () => {
                                                     </div>
                                                 </div>
                                             )}
+                                            </div>}
                                         </div>
                                     )}
                                     <div className="research-detail-controls">
@@ -2120,8 +2098,9 @@ const App = () => {
                                         return (
                                             <div
                                                 key={lineIndex}
+                                                data-single-word={lineResult.words.length === 1 || undefined}
                                                 className={`app-line-card rounded-xl border transition-shadow ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)] hover:shadow-xl'}`}
-                                                style={isExpanded ? { contentVisibility: 'auto', containIntrinsicSize: '560px' } : undefined}
+                                                style={isExpanded && lineResult.words.length > 1 ? { contentVisibility: 'auto', containIntrinsicSize: 'auto 560px' } : undefined}
                                             >
                                                 <div className="app-line-summary" onClick={event => {
                                                     if (event.target.closest('button')) return;
@@ -2151,10 +2130,10 @@ const App = () => {
                                                     <div id={'line-details-' + lineIndex} className="app-line-details">
                                                         <WordDetailTable words={visibleWords} filters={filters} primeColor={primeColor}
                                                             lineIndex={lineIndex} positions={visibleWordPositionsByLine[lineIndex]} numberingStart={lineResult.words.length > 1 ? wordNumberingStart : null} />
-                                                        <button type="button" className="app-line-collapse" aria-label={t('קפל שורה {0}', lineIndex + 1)}
+                                                        {lineResult.words.length > 1 && <button type="button" className="app-line-collapse" aria-label={t('קפל שורה {0}', lineIndex + 1)}
                                                             onClick={() => collapseFromEnd(lineIndex)}>
                                                             <Icon name="chevron-down" className="rotate-180" />{t('קפל')}
-                                                        </button>
+                                                        </button>}
                                                     </div>
                                                 )}
                                             </div>
@@ -2199,7 +2178,7 @@ const App = () => {
                     {view === 'hot-words' && coreResults && (
                         <div className={`app-results-card app-frequency-card p-4 sm:p-6 rounded-xl border ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)]'}`}>
                             <div className="app-results-header mb-4">
-                                <ExportToolbar getText={selectedHotValue !== null ? prepareHotWordsText : prepareFrequenciesText} getCSV={selectedHotValue !== null ? prepareHotWordsCSV : prepareFrequenciesCSV} getJSON={selectedHotValue !== null ? prepareHotWordsJSON : prepareFrequenciesJSON} id='hot-words' researchSelection={selectedHotValue === null ? undefined : { value: selectedHotValue }} />
+                                <ExportToolbar getText={selectedHotValue !== null ? prepareHotWordsText : prepareFrequenciesText} getCSV={selectedHotValue !== null ? prepareHotWordsCSV : prepareFrequenciesCSV} getJSON={selectedHotValue !== null ? prepareHotWordsJSON : prepareFrequenciesJSON} id='hot-words' />
                                 <h2 className="app-results-title text-center font-bold noselect"><BilingualLabel message="ניתוח שכיחויות" /></h2>
                                 <div className={`app-segmented-control items-center p-1 rounded-full noselect ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
                                     <button aria-pressed={hotView === 'values'} onClick={() => dispatch({ type: 'SET_HOT_VIEW', payload: 'values' })} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors ${hotView === 'values' ? 'bg-white dark:bg-blue-500 text-blue-600 dark:text-white shadow' : ''}`}>{t("ערכים")}</button>
