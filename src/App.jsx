@@ -17,7 +17,7 @@ import ResearchWorkspace, { InspectWord, useResearch } from './components/Resear
 import './workspace.css';
 import './light-theme.css';
 import { formatTextForClipboard, stripTrailingSpacesPerLine } from './utils/exportFormatting';
-import { withCSVMetadata } from './utils/exportMetadata';
+import { corpusAttribution, withCSVMetadata } from './utils/exportMetadata';
 import { shouldUseDitto } from './utils/valueDisplay';
 import { matchesSearchQuery } from './core/searchQuery';
 import {
@@ -446,7 +446,6 @@ const Legend = React.memo(() => {
     return (
         <div className="app-display-filters">
             <span id="display-filter-label" className="app-section-label"><BilingualLabel message="מסנני תצוגה" /></span>
-            <PrimeColorPicker ref={colorPicker} anchor={primeButton} color={primeColor} onChange={(color) => dispatch({ type: 'SET_PRIME_COLOR', payload: color })} />
             <div data-prime-color={primeColor} className="app-legend relative" onMouseEnter={() => colorPicker.current?.show()} onMouseLeave={() => colorPicker.current?.leave()} onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); colorPicker.current?.show(true); } }}>
                 <div role="group" aria-labelledby="display-filter-label" className="app-legend-items noselect">
                     <button ref={primeButton} type="button" aria-pressed={filters.Prime} aria-description={t("חץ למטה לבחירת צבע הראשוניים")} onClick={() => toggleFilter('Prime')}>
@@ -460,6 +459,7 @@ const Legend = React.memo(() => {
                     )}
                 </div>
             </div>
+            <PrimeColorPicker ref={colorPicker} anchor={primeButton} color={primeColor} onChange={(color) => dispatch({ type: 'SET_PRIME_COLOR', payload: color })} />
         </div>
     );
 });
@@ -531,7 +531,9 @@ const ExportToolbar = ({ getText, getCSV, getJSON, id, label = t("העתק"), re
     const { openNote } = useResearch();
     const { copiedId } = useAppClipboard();
     const { mode, filters, corpusSelection, isAnalysisStale } = useAppState();
-    const metadata = { mode, filters, corpusSelection };
+    const language = useLanguage();
+    const attribution = corpusSelection ? corpusAttribution(language) : undefined;
+    const metadata = { mode, filters, corpusSelection, attribution };
     const dispatch = useAppDispatch();
     const [isCopying, setIsCopying] = useState(false);
 
@@ -542,7 +544,8 @@ const ExportToolbar = ({ getText, getCSV, getJSON, id, label = t("העתק"), re
 
         try {
             const activeLayers = ['U', 'T', 'H'].filter((layer) => filters[layer]).join('/');
-            const text = formatTextForClipboard(t`מצב: ${mode === 'aleph-zero' ? t('א=0') : t('א=1')} · שכבות: ${activeLayers || t('ללא')} · ראשוניים בלבד: ${filters.Prime ? t('כן') : t('לא')}\n${getText()}`);
+            const report = formatTextForClipboard(t`מצב: ${mode === 'aleph-zero' ? t('א=0') : t('א=1')} · שכבות: ${activeLayers || t('ללא')} · ראשוניים בלבד: ${filters.Prime ? t('כן') : t('לא')}\n${getText()}`);
+            const text = attribution ? report + '\n\n' + [attribution.edition, attribution.license, attribution.credits].join(' · ') : report;
             if (!text || text.trim().length === 0) throw new Error("No visible text generated based on current filters");
             
             let success = false;
@@ -2051,7 +2054,7 @@ const App = () => {
                                                 <div className="h-8 flex items-center justify-center mb-1">
                                                     {hasWords ? <div className="rounded-full flex items-center justify-center bg-blue-600 text-xs font-bold text-white shadow-md" style={{ width: `${indicatorSize}px`, height: `${indicatorSize}px` }}>{count}</div> : <span className="app-dr-empty text-gray-400" aria-hidden="true">—</span>}
                                                 </div>
-                                                <div className={`app-dr-label font-bold text-lg mt-1 ${!hasWords ? 'text-gray-500 dark:text-gray-400' : selectedDR === dr ? 'text-purple-700 dark:text-purple-300' : isPrimeDR ? `${primeColorClasses.light} ${primeColorClasses.dark}` : 'text-gray-600 dark:text-gray-400'}`}><span className="app-dr-prefix">{t("ש\"ד")}</span>{" "}<span>{dr}</span></div>
+                                                <div className={`app-dr-label font-bold text-lg mt-1 ${isPrimeDR ? `${primeColorClasses.light} ${primeColorClasses.dark}` : 'text-gray-600 dark:text-gray-400'}`}><span className="app-dr-prefix">{t("ש\"ד")}</span>{" "}<span>{dr}</span></div>
                                             </button>
                                         </div>
                                     );
@@ -2079,7 +2082,7 @@ const App = () => {
                                                 <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'Σ-יחידות'} /></p> <TotalNumberDisplay value={coreResults.grandTotals.units} isPrimeFlag={coreResults.grandTotals.isPrime.U} primeColor={primeColor} layer="U" filters={filters}/> </div>
                                                 <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'Σ-עשרות'} /></p> <TotalNumberDisplay value={coreResults.grandTotals.tens} isPrimeFlag={coreResults.grandTotals.isPrime.T} primeColor={primeColor} layer="T" filters={filters}/> </div>
                                                 <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'Σ-מאות'} /></p> <TotalNumberDisplay value={coreResults.grandTotals.hundreds} isPrimeFlag={coreResults.grandTotals.isPrime.H} primeColor={primeColor} layer="H" filters={filters}/> </div>
-                                                <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'ש"ד'} /></p> <p className="text-3xl font-bold text-purple-600 dark:text-purple-400">{coreResults.grandTotals.dr}</p> </div>
+                                                <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'ש"ד'} /></p> <p className="text-3xl font-bold">{coreResults.grandTotals.dr}</p> </div>
                                             </div>
                                         </div>
                                     )}
@@ -2155,23 +2158,30 @@ const App = () => {
                                                 className={`app-line-card rounded-xl border transition-shadow ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)] hover:shadow-xl'}`}
                                                 style={isExpanded ? { contentVisibility: 'auto', containIntrinsicSize: '560px' } : undefined}
                                             >
-                                                <div className="app-line-header">
-                                                    <h2><button type="button" id={'line-toggle-' + lineIndex} className="app-line-disclosure"
-                                                        aria-expanded={isExpanded} aria-controls={isExpanded ? 'line-details-' + lineIndex : undefined}
-                                                        aria-describedby={'line-counts-' + lineIndex}
-                                                        onClick={() => dispatch({ type: 'TOGGLE_ROW_EXPAND', payload: lineIndex })}>
-                                                        <Icon name="chevron-down" className={isExpanded ? 'rotate-180' : ''} />
-                                                        {t("שורה ")}{lineIndex + 1}
-                                                    </button></h2>
-                                                    <span id={'line-counts-' + lineIndex} className="app-line-counts">{lineCounts(lineResult)}</span>
+                                                <div className="app-line-summary" onClick={event => {
+                                                    if (event.target.closest('button')) return;
+                                                    const selection = window.getSelection();
+                                                    if (selection && !selection.isCollapsed && selection.containsNode(event.currentTarget, true)) return;
+                                                    event.currentTarget.querySelector('.app-line-disclosure').click();
+                                                }}>
+                                                    <div className="app-line-header">
+                                                        <h2><button type="button" id={'line-toggle-' + lineIndex} className="app-line-disclosure"
+                                                            aria-expanded={isExpanded} aria-controls={isExpanded ? 'line-details-' + lineIndex : undefined}
+                                                            aria-describedby={'line-counts-' + lineIndex}
+                                                            onClick={() => dispatch({ type: 'TOGGLE_ROW_EXPAND', payload: lineIndex })}>
+                                                            <Icon name="chevron-down" className={isExpanded ? 'rotate-180' : ''} />
+                                                            {t("שורה ")}{lineIndex + 1}
+                                                        </button></h2>
+                                                        <span id={'line-counts-' + lineIndex} className="app-line-counts">{lineCounts(lineResult)}</span>
+                                                    </div>
+                                                    <p dir="rtl" lang="he" className="app-line-text selectable">{lineResult.lineText}</p>
+                                                    {showTotalsLine && <div className="app-line-totals" role="group" aria-label={t("סה\"כ שורה:")}><span aria-hidden="true" className="app-line-totals-label">{t("סה\"כ שורה:")}</span>
+                                                        {unitsVisible && <LineTotal label="יחידות" value={lineResult.totals.units} prime={lineResult.isPrimeTotals.U} primeColor={primeColor} />}
+                                                        {tensVisible && <LineTotal label="עשרות" value={lineResult.totals.tens} repeat={tensUsesDitto} prime={lineResult.isPrimeTotals.T} primeColor={primeColor} />}
+                                                        {hundredsVisible && <LineTotal label="מאות" value={lineResult.totals.hundreds} repeat={hundredsUsesDitto} prime={lineResult.isPrimeTotals.H} primeColor={primeColor} />}
+                                                        <LineTotal label={'ש"ד'} value={lineResult.totalsDR} />
+                                                    </div>}
                                                 </div>
-                                                <p dir="rtl" lang="he" className="app-line-text selectable">{lineResult.lineText}</p>
-                                                {showTotalsLine && <div className="app-line-totals" role="group" aria-label={t("סה\"כ שורה:")}><span aria-hidden="true" className="app-line-totals-label">{t("סה\"כ שורה:")}</span>
-                                                    {unitsVisible && <LineTotal label="יחידות" value={lineResult.totals.units} prime={lineResult.isPrimeTotals.U} primeColor={primeColor} />}
-                                                    {tensVisible && <LineTotal label="עשרות" value={lineResult.totals.tens} repeat={tensUsesDitto} prime={lineResult.isPrimeTotals.T} primeColor={primeColor} />}
-                                                    {hundredsVisible && <LineTotal label="מאות" value={lineResult.totals.hundreds} repeat={hundredsUsesDitto} prime={lineResult.isPrimeTotals.H} primeColor={primeColor} />}
-                                                    <LineTotal label={'ש"ד'} value={lineResult.totalsDR} />
-                                                </div>}
                                                 {isExpanded && (
                                                     <div id={'line-details-' + lineIndex} className="app-line-details">
                                                         <WordDetailTable words={visibleWords} filters={filters} primeColor={primeColor}
@@ -2324,6 +2334,9 @@ const App = () => {
                     </div>
                 )}
             </div>
+            <footer className="app-credits">
+                <a href={import.meta.env.BASE_URL + 'credits/' + language + '.html'} target="_blank" rel="noopener noreferrer">{t('מקורות ורישיונות')}</a>
+            </footer>
             {import.meta.env.MODE !== 'desktop' && window.location.protocol !== 'file:' && !['127.0.0.1', 'localhost'].includes(window.location.hostname) && <Analytics />}
         </div>
     );

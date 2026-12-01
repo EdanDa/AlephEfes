@@ -3,7 +3,7 @@ import useLanguage, { BilingualLabel } from '../i18n/LanguageContext.jsx';
 import { Fragment, memo, useEffect, useMemo, useRef, useState } from 'react';
 
 import { corpusUrl, loadCorpusManifest, loadVerifiedCorpusFile } from '../core/corpusData.js';
-import { createTanakhSelection, tanakhActionLabel, tanakhSelectionLabel } from '../core/tanakhSelection.js';
+import { createTanakhSelection, ketivReadingText, tanakhActionLabel, tanakhSelectionLabel } from '../core/tanakhSelection.js';
 import { sourceMatchRange } from '../core/tanakhSearch.js';
 import TanakhBoundary from './TanakhBoundary.jsx';
 import { passageTitle, passageAction, songs, songNumbers } from '../core/tanakhSongs.js';
@@ -38,8 +38,6 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
     const [selectionScope, setSelectionScope] = useState('book');
     const [rangeStart, setRangeStart] = useState(1);
     const [rangeEnd, setRangeEnd] = useState(1);
-    const [provenance, setProvenance] = useState(null);
-    const [provenanceError, setProvenanceError] = useState(null);
     const [status, setStatus] = useState('manifest');
     const [error, setError] = useState(null);
     const [manifestAttempt, setManifestAttempt] = useState(0);
@@ -120,17 +118,19 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
         [bookData, rangeEnd, rangeStart, selectionScope],
     );
 
+    const readingText = useMemo(() => activeSelection?.sections.map(section => ketivReadingText(section)).join('\n\n'), [activeSelection]);
     const matchParts = useMemo(() => {
         if (!searchHit || activeSelection?.sections[0].id !== searchHit.sectionId || activeSelection.endOrdinal !== searchHit.endOrdinal) return null;
         return activeSelection.sections.map((section, index) => {
             const first = index === 0 ? searchHit.position : 1;
             const last = section.ordinal === searchHit.endOrdinal ? searchHit.endPosition : section.wordCount;
-            const [start, end] = sourceMatchRange(section.sourceText, first, last - first + 1);
+            const reading = ketivReadingText(section);
+            const [start, end] = sourceMatchRange(reading, first, last - first + 1);
             return <Fragment key={section.id}>
                 {index > 0 && <>{'\n'}<TanakhBoundary boundary={activeSelection.sections[index - 1].boundaryAfter} />{'\n'}</>}
-                {section.sourceText.slice(0, start)}
-                <mark tabIndex={index === 0 ? -1 : undefined} ref={index === 0 ? matchRef : undefined}>{section.sourceText.slice(start, end)}</mark>
-                {section.sourceText.slice(end)}
+                {reading.slice(0, start)}
+                <mark tabIndex={index === 0 ? -1 : undefined} ref={index === 0 ? matchRef : undefined}>{reading.slice(start, end)}</mark>
+                {reading.slice(end)}
             </Fragment>;
         });
     }, [activeSelection, searchHit]);
@@ -190,14 +190,6 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
         chooseStart(ordinal);
     };
 
-    const loadProvenance = () => {
-        if (provenance || !manifest) return;
-        setProvenanceError(null);
-        loadVerifiedCorpusFile(manifest.provenance)
-            .then(setProvenance)
-            .catch((fetchError) => setProvenanceError(t`לא ניתן לטעון את פרטי המקור: ${fetchError.message}`));
-    };
-
     return (
         <section className={`app-corpus-panel rounded-xl border mb-8 overflow-hidden ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)]'}`} aria-label={t("בחירת טקסט מן התנ״ך")}>
             <div className={`tanakh-header p-5 border-b ${isDarkMode ? 'border-gray-700 bg-gray-800' : 'border-slate-200 bg-white/70'}`}>
@@ -206,27 +198,7 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
                         <h2 className="text-2xl font-bold"><BilingualLabel message="מקרא על פי המסורה" /></h2>
                         <p className={`text-sm mt-1 ${isDarkMode ? 'text-gray-400' : 'text-slate-600'}`}><BilingualLabel message="כתיב בלבד · פרשיות מסורה רציפות · פרקים ופסוקים לאיתור בלבד" /></p>
                     </div>
-                    {manifest && (
-                        <div className="tanakh-meta-actions flex flex-col items-end gap-2">
-                            <span className={`text-xs rounded-full px-3 py-1 ${isDarkMode ? 'bg-gray-700 text-gray-300' : 'bg-blue-50 text-blue-700'}`}>
-                                {manifest.statistics.sections.toLocaleString('he-IL')}{t(" פרשיות")}</span>
-                            {manifest.downloads?.fullCorpusJson && (
-                                <a
-                                    href={corpusUrl(manifest.downloads.fullCorpusJson)}
-                                    download="aleph-efes-tanakh-corpus.json"
-                                    className="tanakh-download inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2"
-                                ><BilingualLabel message="הורד קורפוס מלא · א=0 / א=1 · JSON" /></a>
-                            )}
-                            <div className="flex flex-wrap justify-end gap-3 text-xs">
-                                {manifest.downloads?.wordOccurrencesJson && (
-                                    <a className="text-blue-600 dark:text-blue-400 underline" href={corpusUrl(manifest.downloads.wordOccurrencesJson)} download={manifest.downloads.wordOccurrencesJson}><BilingualLabel message="אינדקס מופעים · JSON" /></a>
-                                )}
-                                {manifest.downloads?.tokenLocationsJson && (
-                                    <a className="text-blue-600 dark:text-blue-400 underline" href={corpusUrl(manifest.downloads.tokenLocationsJson)} download={manifest.downloads.tokenLocationsJson}><BilingualLabel message="מיקומי פסוקים · JSON" /></a>
-                                )}
-                            </div>
-                        </div>
-                    )}
+
                 </div>
 
                 <div className="tanakh-browse-controls">
@@ -353,8 +325,8 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
                             {fullSong && <h3 ref={songHeading} tabIndex={-1} className="tanakh-song-heading"><SongLabel song={fullSong} /></h3>}
                             <div className={`tanakh-preview rounded-xl border ${isDarkMode ? 'border-gray-700 bg-gray-900/35' : 'border-slate-200 bg-white'}`} dir="rtl" lang="he">
                                 {matchParts || (fullSong ? activeSelection.sections.map(section =>
-                                    <div className="tanakh-song-unit" key={section.id}>{section.sourceText.replace(/׃\s+/gu, '׃\n')}</div>
-                                ) : activeSelection.sourceText)}
+                                    <div className="tanakh-song-unit" key={section.id}>{ketivReadingText(section, true)}</div>
+                                ) : readingText)}
                             </div>
                             <div className="tanakh-actions mt-4 flex justify-end">
                                 {containingSong && !fullSong && <button type="button" onClick={() => onOpen(containingSong)}>
@@ -372,24 +344,30 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
                     </div>
                 )}
 
-                <details className={`mt-5 pt-4 border-t text-sm ${isDarkMode ? 'border-gray-700 text-gray-300' : 'border-slate-200 text-slate-600'}`} onToggle={(event) => {
-                    if (event.currentTarget.open) loadProvenance();
-                }}>
-                    <summary className="cursor-pointer font-semibold">{t("על הטקסט")}</summary>
-                    <div className="mt-3 space-y-2 leading-6">
-                        <p><a className="text-blue-600 dark:text-blue-400 underline" href="https://he.wikisource.org/wiki/מקרא_על_פי_המסורה#ראש" target="_blank" rel="noreferrer">{t("מקרא על פי המסורה (MAM), ויקיטקסט")}</a>{t(" · כתיב בלבד · ")}<a className="text-blue-600 dark:text-blue-400 underline" href="https://creativecommons.org/licenses/by-sa/4.0/deed.he" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>.</p>
-                        {provenanceError && <div><p role="alert">{provenanceError}</p><button type="button" className="underline" onClick={loadProvenance}>{t("נסה שוב")}</button></div>}
-                        {provenance && (
-                            <details className={`rounded-lg border px-3 py-2 ${isDarkMode ? 'border-gray-700 bg-gray-900/25' : 'border-slate-200 bg-white/70'}`}>
-                                <summary className="cursor-pointer text-xs font-semibold">{t("פרטי גרסאות טכניים")}</summary>
-                                <div className="mt-2 space-y-1 text-xs font-mono break-all" dir="ltr">
-                                    <p>MAM-parsed: {provenance.source.revision || 'revision unavailable'}</p>
-                                    <p>MAM-basics: {provenance.semanticsReference.revision || 'revision unavailable'}</p>
-                                </div>
-                            </details>
-                        )}
-                    </div>
-                </details>
+                {manifest && (
+                    <details className="tanakh-downloads">
+                        <summary>{t('הורדות')}</summary>
+                        <div className="tanakh-download-list">
+                            <span className={`text-xs rounded-full px-3 py-1 ${isDarkMode ? 'bg-gray-700 text-gray-300' : 'bg-blue-50 text-blue-700'}`}>
+                                {manifest.statistics.sections.toLocaleString('he-IL')}{t(" פרשיות")}</span>
+                            {manifest.downloads?.fullCorpusJson && (
+                                <a
+                                    href={corpusUrl(manifest.downloads.fullCorpusJson)}
+                                    download="aleph-efes-tanakh-corpus.json"
+                                    className="tanakh-download inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2"
+                                ><BilingualLabel message="הורד קורפוס מלא · א=0 / א=1 · JSON" /></a>
+                            )}
+                            <div className="flex flex-wrap justify-end gap-3 text-xs">
+                                {manifest.downloads?.wordOccurrencesJson && (
+                                    <a className="text-blue-600 dark:text-blue-400 underline" href={corpusUrl(manifest.downloads.wordOccurrencesJson)} download={manifest.downloads.wordOccurrencesJson}><BilingualLabel message="אינדקס מופעים · JSON" /></a>
+                                )}
+                                {manifest.downloads?.tokenLocationsJson && (
+                                    <a className="text-blue-600 dark:text-blue-400 underline" href={corpusUrl(manifest.downloads.tokenLocationsJson)} download={manifest.downloads.tokenLocationsJson}><BilingualLabel message="מיקומי פסוקים · JSON" /></a>
+                                )}
+                            </div>
+                        </div>
+                    </details>
+                )}
             </div>
         </section>
     );

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync, readdirSync } from 'node:fs';
 
-import { createTanakhSelection, tanakhActionLabel, tanakhSelectionLabel } from '../src/core/tanakhSelection.js';
+import { createTanakhSelection, ketivReadingText, tanakhActionLabel, tanakhSelectionLabel } from '../src/core/tanakhSelection.js';
 
 const sections = [1, 2, 3].map((ordinal) => ({
     ordinal,
@@ -47,4 +48,20 @@ test('whole-book selection includes every section in order', () => {
     assert.equal(selection.letterCount, 12);
     assert.equal(tanakhSelectionLabel(selection), 'הספר כולו');
     assert.equal(tanakhActionLabel(selection), 'נתח את הספר כולו');
+});
+
+test('the plain reader preserves every calculation word and extraordinary dot, including poetry', () => {
+    const books = new URL('../public/corpus/books/', import.meta.url);
+    for (const file of readdirSync(books)) {
+        const book = JSON.parse(readFileSync(new URL(file, books), 'utf8'));
+        for (const section of book.sections) {
+            const dots = text => text.match(/[\u05c4\u05c5]/gu) || [];
+            for (const poetry of [false, true]) {
+                const shown = ketivReadingText(section, poetry);
+                assert.equal(shown.replace(/[\u05c4\u05c5]/gu, '').replace(/\n/g, ' '), section.calculationText, section.id);
+                assert.deepEqual(dots(shown), dots(section.sourceText), section.id);
+            }
+        }
+    }
+    assert.equal(ketivReadingText({ sourceText: 'וַׄיִּׄשָּׁׄקֵ֑ׄהׄוּׄ' }), 'וׄיׄשׄקׄהׄוׄ');
 });

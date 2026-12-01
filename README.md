@@ -105,6 +105,8 @@ The two match counts are **1 and 5** for `aleph-zero` and **0 and 2** for `aleph
 
 ## Source and credits
 
+[מקורות ורישיונות](https://aleph-efes.vercel.app/credits/he.html) · [Sources and licenses](https://aleph-efes.vercel.app/credits/en.html)
+
 With Node.js 24, use `npm ci` and `npm run dev` to run from source. Edan-David Eyon developed Aleph Efes. [Software license (MIT)](LICENSE)
 
 The biblical text and its derivatives are credited to Seth (Avi) Kadish, Erel Segal-Halevi, Benjamin Denckla and Hebrew Wikisource contributors under CC BY-SA 4.0. [MAM edition](https://he.wikisource.org/wiki/מקרא_על_פי_המסורה) · [MAM-parsed](https://github.com/bdenckla/MAM-parsed) · [Corpus license](https://creativecommons.org/licenses/by-sa/4.0/)

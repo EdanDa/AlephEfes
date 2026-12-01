@@ -27,7 +27,12 @@ for (const width of [320, 390, 1280]) test(`folded lines and text statistics fit
     await expect(page.locator('.app-line-card').first().locator('.app-line-total')).toHaveCount(4);
     await lines.first().scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath('folded-lines.png') });
-    await lines.first().click();
+    const passage = page.locator('.app-line-text').first();
+    await passage.click();
+    await expect(lines.first()).toHaveAttribute('aria-expanded', 'true');
+    await page.locator('.app-line-totals').first().click();
+    await expect(lines.first()).toHaveAttribute('aria-expanded', 'false');
+    await lines.first().press('Space');
     await expect(page.locator('.app-line-card').first().locator('tbody tr')).toHaveCount(2);
     await page.getByRole('button', { name: 'נתוני הטקסט', exact: true }).click();
     const grid = page.locator('.app-stats-grid');

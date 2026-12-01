@@ -1,4 +1,6 @@
 export default {
+  "מקורות ורישיונות": "Sources and licenses",
+  "הורדות": "Downloads",
   "גישה מהטלפון": "Phone access",
   "פתחו את המחשבון בטלפון המחובר לאותה רשת אלחוטית.": "Use this calculator on a phone connected to the same Wi-Fi.",
   "רשת מקומית": "Local network",

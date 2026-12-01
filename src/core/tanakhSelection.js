@@ -8,6 +8,16 @@ function clampOrdinal(value, sectionCount) {
     return Math.min(Math.max(ordinal, 1), sectionCount);
 }
 
+// Preserve the extraordinary upper and lower dots as scribal marks on the ketiv.
+export function ketivReadingText(section, verseLines = false) {
+    if (!verseLines && !/[\u05c4\u05c5]/u.test(section.sourceText)) return section.calculationText;
+    const verses = verseLines ? section.sourceText.split('׃') : [section.sourceText];
+    return verses.map(verse => verse.normalize('NFKD')
+        .replace(/[\u034f\u0591-\u05bd\u05bf\u05c1\u05c2\u05c7\ufb1e]/gu, '')
+        .replace(/[^א-ת\u05c4\u05c5]+/gu, ' ').trim())
+        .filter(Boolean).join('\n');
+}
+
 export function createTanakhSelection(sections, requestedScope = 'section', requestedStart = 1, requestedEnd = requestedStart) {
     if (!Array.isArray(sections) || sections.length === 0) return null;
 

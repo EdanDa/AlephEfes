@@ -57,10 +57,20 @@ for (const theme of ['light', 'dark']) for (const size of [{ width: 320, height:
         await expect(flower).toHaveCSS('box-shadow', 'none');
         await expect(flower).toHaveCSS('border-top-width', '0px');
         const rect = await flower.boundingBox(), anchor = await trigger.boundingBox();
-        const width = await page.evaluate(() => document.documentElement.clientWidth);
-        const left = Math.max(6, Math.min(anchor.x + (anchor.width - rect.width) / 2, width - rect.width - 6));
-        expect(Math.abs(rect.x - left)).toBeLessThanOrEqual(2);
-        expect(rect.width).toBeLessThan(100);
+        const legend = await page.locator('.app-legend').boundingBox();
+        if (size.width > 640) {
+            expect(rect.x).toBeGreaterThanOrEqual(legend.x + legend.width);
+            expect(rect.width).toBeLessThanOrEqual(80);
+            if (size.width > 960) {
+                const title = await page.locator('.app-results-header:has(.app-legend) .app-results-title').boundingBox();
+                expect(rect.x + rect.width).toBeLessThanOrEqual(title.x + 1);
+            }
+        } else {
+            expect(rect.y).toBeGreaterThanOrEqual(anchor.y + anchor.height);
+            expect(rect.height).toBeLessThanOrEqual(44);
+        }
+        const selected = flower.locator('[aria-pressed="true"]');
+        expect(await selected.evaluate(el => getComputedStyle(el, '::after').content)).toBe('none');
         expect(rect.x).toBeGreaterThanOrEqual(0); expect(rect.y).toBeGreaterThanOrEqual(0);
         expect(rect.y + rect.height).toBeLessThanOrEqual(size.height);
         const dock = page.locator('.app-view-nav');
@@ -143,4 +153,19 @@ test.describe('desktop hover behavior', () => {
         await expect(page.locator('.app-legend')).toHaveAttribute('data-prime-color', 'pink');
         await expect(flower).not.toBeVisible();
     });
+});
+
+for (const lang of ['he', 'en']) test(`summary controls have distinct hit targets and prime root colors at 990px in ${lang}`, async ({ page }) => {
+    await page.setViewportSize({ width: 990, height: 800 });
+    await page.goto('/?lang=' + lang);
+    await page.locator('.app-textarea').fill('א');
+    await page.getByRole('button', { name: lang === 'he' ? 'פירוט' : 'Details', exact: true }).click();
+    const header = page.locator('.app-detail-summary .app-results-header');
+    const exportButton = await header.locator('summary button').boundingBox();
+    const selector = await header.locator('.app-segmented-control').boundingBox();
+    expect(selector.x + selector.width).toBeLessThanOrEqual(exportButton.x - 1);
+    const prime = await page.locator('.filter-prime-mark').evaluate(el => getComputedStyle(el).color);
+    const colors = await page.locator('.app-dr-label').evaluateAll(labels =>
+        Object.fromEntries(labels.map(label => [label.lastElementChild.textContent, getComputedStyle(label).color])));
+    for (const value of [2, 3, 5, 7]) expect(colors[value]).toBe(prime);
 });

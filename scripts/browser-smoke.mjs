@@ -76,7 +76,7 @@ try {
         const flower = page.getByRole('group', { name: 'צבעי הראשוניים', exact: true });
         await expect(flower).toBeVisible();
         const rect = await flower.boundingBox(), anchor = await trigger.boundingBox();
-        expect(Math.abs(rect.x + rect.width / 2 - anchor.x - anchor.width / 2)).toBeLessThanOrEqual(2);
+        expect(rect.x).toBeGreaterThanOrEqual(anchor.x + anchor.width);
         await flower.getByRole('button', { name: 'צבע ורוד', exact: true }).click();
         await expect(page.locator('.app-legend')).toHaveAttribute('data-prime-color', 'pink');
         await expect(trigger).toBeFocused();

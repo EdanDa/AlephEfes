@@ -48,11 +48,23 @@
 .app-shell[data-theme="light"] .tanakh-header { background: var(--paper); border-color: var(--line); }
 .app-shell[data-theme="light"] .tanakh-preview { background: var(--subtle); border-color: var(--line); }
 
-.app-color-picker { position: fixed; z-index: 60; width: 94px; height: 94px; }
+.app-color-picker {
+    position: absolute; left: calc(100% + 4px); top: 50%; transform: translateY(-50%);
+    width: 80px; height: 76px; scroll-margin-block: 5rem;
+}
 .app-color-petals { position: relative; width: 100%; height: 100%; }
-.app-color-petal { width: 25px; height: 25px; }
-.app-color-petal[aria-pressed="true"]::after { content: "✓"; color: #111827; font: bold 14px/1 system-ui; }
-.app-color-petal { position: absolute; border: 0; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px #fff, 0 4px 8px #0002; transition: transform .15s; }
-.app-color-petal:hover { transform: translate(-50%, -50%) scale(1.25); z-index: 1; }
-.app-color-petal:focus-visible { outline: 2px solid #285596; outline-offset: 3px; z-index: 1; }
-.dark .app-color-petal { box-shadow: 0 0 0 2px #1f2937, 0 4px 8px #0002; }
+.app-color-petal {
+    position: absolute; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
+    left: calc(50% + var(--petal-x) * 26px); top: calc(50% + var(--petal-y) * 26px);
+    transform: translate(-50%, -50%); box-shadow: 0 0 0 1px #0003;
+}
+.app-color-petal:focus-visible { outline: 2px solid #285596; outline-offset: 1px; z-index: 1; }
+.dark .app-color-petal:focus-visible { outline-color: #e2e8f0; }
+@media (hover: hover) {
+    .app-color-petal:hover { box-shadow: 0 0 0 2px currentColor; z-index: 1; }
+}
+@media (max-width: 40rem) {
+    .app-color-picker { position: static; transform: none; width: 100%; height: auto; }
+    .app-color-petals { display: flex; flex-wrap: wrap; justify-content: center; }
+    .app-color-petal { position: relative; inset: auto; transform: none; width: 36px; height: 36px; border: 7px solid transparent; background-clip: padding-box !important; box-shadow: none; }
+}

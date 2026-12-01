@@ -89,6 +89,7 @@ test('single-word variants show distinct counts, explanations, and the original 
     const group = region.locator('.tanakh-variants');
     await expect(group.locator('.tanakh-variant-reading')).toContainText('ו + פלגשים');
     await expect(group.locator('mark')).toHaveText(['ופלגשים']);
+    await expect(group).not.toContainText(/OSHB|Open Scriptures|CC BY/);
     await group.locator('.tanakh-search-results button').click();
     const match = page.locator('.tanakh-preview mark');
     await expect(match).toBeFocused();
@@ -97,4 +98,39 @@ test('single-word variants show distinct counts, explanations, and the original 
     await page.getByRole('searchbox').fill('יום אחד ויאמר אלהים');
     await expect(region.locator('.tanakh-variants')).toHaveCount(0);
     await expect(region.locator('.tanakh-search-results mark')).toHaveText(['יום אחד', 'ויאמר אלהים']);
+});
+
+test('one localized credits link opens both local source licenses', async ({ page }) => {
+    await page.goto('/?lang=he');
+    for (const [lang, label] of [['he', 'מקורות ורישיונות'], ['en', 'Sources and licenses']]) {
+        const credits = page.getByRole('contentinfo').getByRole('link', { name: label });
+        const popup = page.waitForEvent('popup');
+        await credits.click();
+        const sources = await popup;
+        await expect(sources.locator('html')).toHaveAttribute('lang', lang);
+        await expect(sources.getByRole('heading', { name: label })).toBeVisible();
+        await expect(sources.getByRole('link', { name: 'CC BY-SA 4.0' })).toBeVisible();
+        await expect(sources.getByRole('link', { name: 'CC BY 4.0' })).toBeVisible();
+        await sources.close();
+        if (lang === 'he') await page.locator('.app-language-switch').click();
+    }
+});
+
+test('the reader highlights dotted ketiv and exports the unpointed analysis with its license', async ({ page }) => {
+    await page.goto('/?lang=en');
+    await page.getByRole('searchbox').fill('וישקהו');
+    await page.locator('.tanakh-search-results button').filter({ hasText: 'Genesis' }).first().click();
+    await expect(page.locator('.tanakh-preview mark')).toHaveText('וׄיׄשׄקׄהׄוׄ');
+    await expect(page.locator('.tanakh-preview')).not.toContainText(/[\u0591-\u05bd]/u);
+    await page.getByRole('button', { name: 'Analyze this section' }).click();
+    await expect(page.locator('.app-textarea')).toHaveValue(/וישקהו/);
+    await page.locator('.app-detail-summary summary button').click();
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export JSON' }).click();
+    const stream = await (await download).createReadStream();
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    const { metadata } = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    expect(metadata.attribution.license).toBe('CC BY-SA 4.0');
+    expect(metadata.attribution.credits).toMatch(/credits\/en\.html$/);
 });
