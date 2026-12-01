@@ -138,6 +138,12 @@ test('touching the existing legend opens the original flower and allows color se
     await flower.getByRole('button', { name: 'צבע ורוד', exact: true }).tap();
     await expect(page.locator('.app-legend')).toHaveAttribute('data-prime-color', 'pink');
     await expect(flower).not.toBeVisible();
+    await page.locator('.app-legend-items > button').first().tap();
+    await expect(flower).toBeVisible();
+    const exportButton = page.locator('.workspace-export-menu summary button').first();
+    await exportButton.tap();
+    await expect(exportButton).toHaveAttribute('aria-expanded', 'true');
+    await expect(flower).not.toBeVisible();
 });
 
 test.describe('desktop hover behavior', () => {

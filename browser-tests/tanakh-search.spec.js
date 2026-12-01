@@ -150,7 +150,7 @@ for (const width of [390, 1280]) {
     });
 }
 
-test('search finds exact spellings and opens the selected pointed occurrence in One Section', async ({ page }) => {
+test('search accepts pointed queries and highlights their written forms in One Section', async ({ page }) => {
     const bookRequests = [];
     page.on('request', request => { if (request.url().includes('/corpus/')) bookRequests.push(request.url()); });
     await page.goto('/?lang=en');
@@ -174,7 +174,7 @@ test('search finds exact spellings and opens the selected pointed occurrence in 
     await expect(page.locator('#tanakh-section')).toHaveValue('148');
     const match = page.locator('.tanakh-preview mark');
     await expect(match).toBeFocused();
-    expect((await match.innerText()).normalize('NFKD').replace(/\p{M}/gu, '')).toBe('בראשית');
+    await expect(match).toHaveText('בראשית');
     await expect(page.locator('.app-textarea')).toHaveValue('אב');
     await page.getByRole('button', { name: 'Close Tanakh', exact: true }).click();
     await expect(page.locator('.app-corpus-panel')).toHaveCount(0);
@@ -190,11 +190,11 @@ test('search finds exact spellings and opens the selected pointed occurrence in 
     await expect(results).toHaveCount(1);
     await results.first().click();
     await expect(page.locator('#tanakh-section')).toHaveValue('1');
-    await expect(match).toHaveText('בְּרֵאשִׁ֖ית בָּרָ֣א');
+    await expect(match).toHaveText('בראשית ברא');
     await search.fill('עַל־פְּנֵ֣י');
     await expect(search).toHaveValue('על פני');
     await results.first().click();
-    await expect(match).toHaveText('עַל־פְּנֵ֣י');
+    await expect(match).toHaveText('על פני');
     await page.getByRole('button', { name: 'Analyze this section', exact: true }).click();
     await expect(page.locator('.app-textarea')).toHaveValue(/^בראשית ברא /);
     expect(bookRequests.some(url => url.endsWith('/aleph-efes-tanakh-corpus.json'))).toBe(false);

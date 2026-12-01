@@ -28,9 +28,10 @@ export default forwardRef(function PrimeColorPicker({ color, onChange, anchor },
         if (!open) return;
         const outside = (event) => { if (!anchor.current?.contains(event.target) && !panel.current?.contains(event.target)) close(); };
         const escape = (event) => { if (event.key === 'Escape') { event.preventDefault(); close(panel.current?.contains(document.activeElement)); } };
-        document.addEventListener('pointerdown', outside);
+        // Dismissing the inline phone palette moves the controls below it. Let their click land first.
+        document.addEventListener('click', outside);
         document.addEventListener('keydown', escape);
-        return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
+        return () => { document.removeEventListener('click', outside); document.removeEventListener('keydown', escape); };
     }, [open]);
     const keyboard = (event) => {
         const buttons = [...panel.current.querySelectorAll('button')], index = buttons.indexOf(document.activeElement);
