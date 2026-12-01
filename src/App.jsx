@@ -1,3 +1,4 @@
+import LetterValues from './components/LetterValues.jsx';
 import PhoneAccess from './components/PhoneAccess.jsx';
 import ResetButton from './components/ResetButton.jsx';
 import { flushSync } from 'react-dom';
@@ -21,10 +22,8 @@ import { corpusAttribution, withCSVMetadata } from './utils/exportMetadata';
 import { shouldUseDitto } from './utils/valueDisplay';
 import { matchesSearchQuery } from './core/searchQuery';
 import {
-    BASE_LETTER_VALUES,
     COLOR_PALETTE,
     DEFAULT_DR_ORDER,
-    HEB_FINALS,
     LAYER_COLORS,
     availableLayers,
     buildLetterTable,
@@ -67,7 +66,6 @@ const ALEPH_ZERO_DR_ORDER = [0, ...DEFAULT_DR_ORDER];
 const LARGE_INPUT_SANITIZE_THRESHOLD = 80_000;
 const MIN_INPUT_ROWS = 4;
 const MAX_INPUT_ROWS = 18;
-const SAFE_BASE_LETTER_VALUES = typeof BASE_LETTER_VALUES !== 'undefined' ? BASE_LETTER_VALUES : {};
 
 const GlobalStyles = () => (
     <style>{`
@@ -221,18 +219,6 @@ const GlobalStyles = () => (
             .app-value-table-title {
                 font-size: 1.35rem;
                 line-height: 1.25;
-            }
-            .app-value-tables {
-                flex-direction: column;
-                gap: 1rem;
-            }
-            .app-value-tables table {
-                max-width: none;
-                font-size: 0.95rem;
-            }
-            .app-value-tables th,
-            .app-value-tables td {
-                padding: 0.45rem;
             }
             .app-distribution-card .app-results-title {
                 font-size: clamp(1.45rem, 6vw, 1.9rem);
@@ -1363,6 +1349,11 @@ const App = () => {
     const linesToggleRef = useRef(null);
     const corpusAnalysisOrigin = useRef(null);
     
+    useLayoutEffect(() => {
+        document.documentElement.style.fontSize = TEXT_SIZES[textSize] * 100 + '%';
+        return () => document.documentElement.style.removeProperty('font-size');
+    }, [textSize]);
+
     const letterTable = useMemo(() => buildLetterTable(mode), [mode]);
 
     useLayoutEffect(() => {
@@ -1376,7 +1367,7 @@ const App = () => {
     useEffect(() => {
         function handleClickOutside(event) {
             if (isValueTableOpen) {
-                if (valueTableButtonRef.current && valueTableButtonRef.current.contains(event.target)) return;
+                if (event.target.closest('.app-top-tools, .app-language-switch')) return;
                 if (valueTableRef.current && !valueTableRef.current.contains(event.target)) {
                     // Explicitly unpin and close
                     dispatch({ type: 'CLOSE_VALUE_TABLE' });
@@ -1830,6 +1821,7 @@ const App = () => {
         trigger.focus({ preventScroll: true });
         trigger.scrollIntoView({ block: 'start', behavior: 'instant' });
     };
+    const scale = TEXT_SIZES[textSize];
     const nextSize = nextTextSize(textSize);
     const handleClearText = useCallback(() => {
         dispatch({ type: 'SET_TEXT', payload: '' });
@@ -1893,7 +1885,7 @@ const App = () => {
     }, [corpusSelection, coreResults, isAnalysisStale]);
 
     return (
-        <div dir={direction} data-theme={isDarkMode ? 'dark' : 'light'} className={`app-shell ${!isValueTableOpen ? 'app-shell-has-nav' : ''} min-h-screen font-sans p-4 sm:p-6 lg:p-8 transition-colors duration-500 ${isDarkMode ? 'bg-gray-900 text-gray-200' : 'bg-gradient-to-br from-slate-100 to-blue-100 text-gray-900'}`}>
+        <div dir={direction} data-large-type={scale >= 1.25 || undefined} data-theme={isDarkMode ? 'dark' : 'light'} className={`app-shell ${!isValueTableOpen ? 'app-shell-has-nav' : ''} min-h-screen font-sans p-4 sm:p-6 lg:p-8 transition-colors duration-500 ${isDarkMode ? 'bg-gray-900 text-gray-200' : 'bg-gradient-to-br from-slate-100 to-blue-100 text-gray-900'}`}>
             <GlobalStyles />
             <div className="max-w-7xl mx-auto">
                 <header className="app-header">
@@ -1907,20 +1899,31 @@ const App = () => {
                         <span aria-hidden="true">🌐</span>
                     </a>
                     <div className="app-utilities">
-                        <a
-                            href="https://github.com/EdanDa/AlephEfes"
-                            target="_blank"
-                            dir="ltr"
-                            rel="noreferrer"
-                            className={`app-repository-link inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm sm:text-base font-semibold transition-colors noselect ${isDarkMode ? 'bg-gray-700 hover:bg-gray-600 text-gray-100' : 'bg-slate-100 hover:bg-slate-300 text-slate-800'}`}
-                            aria-label={t("פתח את Aleph Efes ב-GitHub")}
-                            title="Aleph Efes on GitHub"
-                        >
-                            <Icon name="github" className="w-5 h-5" />
-                            <span dir="ltr">Aleph Efes</span>
-                        </a>
-                        <div className="app-top-tools">
+                        <div className="app-project-tools">
+                            <a
+                                href="https://github.com/EdanDa/AlephEfes"
+                                target="_blank"
+                                dir="ltr"
+                                rel="noreferrer"
+                                className={`app-repository-link inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm sm:text-base font-semibold transition-colors noselect ${isDarkMode ? 'bg-gray-700 hover:bg-gray-600 text-gray-100' : 'bg-slate-100 hover:bg-slate-300 text-slate-800'}`}
+                                aria-label={t("פתח את Aleph Efes ב-GitHub")}
+                                title="Aleph Efes on GitHub"
+                            >
+                                <Icon name="github" className="w-5 h-5" />
+                                <span dir="ltr">Aleph Efes</span>
+                            </a>
                             {window.location.hostname === '127.0.0.1' && <PhoneAccess />}
+                        </div>
+                        <div className="app-top-tools">
+                            <button type="button" className="app-text-size-control" aria-label={t('גודל גופן')} aria-describedby="text-size-state"
+                                title={t('לחצו לשינוי גודל הגופן')}
+                                onClick={() => dispatch({ type: 'SET_TEXT_SIZE', payload: nextSize })}>
+                                <span className="app-size-name"><BilingualLabel message="גודל גופן" /></span>
+                                <span className="app-size-sample" aria-hidden="true">{language === 'he' ? 'א' : 'A'}<small>{language === 'he' ? 'א' : 'a'}</small></span>
+                            </button>
+                            <span id="text-size-state" aria-live="polite" aria-atomic="true">
+                                {t('גודל נוכחי: {0}%. בלחיצה הבאה: {1}%.', Math.round(TEXT_SIZES[textSize] * 100), Math.round(TEXT_SIZES[nextSize] * 100))}
+                            </span>
                             <div className="app-value-table-action relative" onPointerEnter={handleTableIconHover} onPointerLeave={handleTableIconLeave}>
                                 <button aria-expanded={isValueTableOpen} ref={valueTableButtonRef} onClick={handleTableIconClick} className={`p-2 rounded-full text-xl transition-colors noselect ${isDarkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-slate-100 hover:bg-slate-300'}`} aria-label={t("הצג טבלת ערכי אותיות")}>
                                     <Icon name="hash" className="w-5 h-5 text-purple-600"/>
@@ -1935,31 +1938,13 @@ const App = () => {
 
                 {isValueTableOpen && (
                     <div ref={valueTableRef} className={`app-value-table-card p-6 rounded-xl border mb-8 ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)]'}`}>
-                        <h2 className="app-value-table-title text-2xl font-bold mb-4 text-center">{t("טבלת ערכי אותיות (")}<bdo dir="ltr">{mode === 'aleph-zero' ? 'א=0' : 'א=1'}</bdo>)</h2>
-                        <div className="app-value-tables flex justify-center gap-8">
-                            { [0, 11].map(offset => (
-                                <table key={offset} className="text-center w-full max-w-xs"><thead className={isDarkMode ? 'bg-gray-700' : 'bg-gradient-to-l from-slate-100 to-indigo-100'}>
-                                    <tr>{[t('אות'), t('יחידות'), t('עשרות'), t('מאות')].map(header => <th key={header} className="p-2 font-semibold">{header}</th>)}</tr>
-                                </thead><tbody className={`divide-y ${isDarkMode ? 'divide-gray-700' : 'divide-gray-200'}`}>
-                                    {Object.keys(SAFE_BASE_LETTER_VALUES).slice(offset, offset + 11).map(letter => {
-                                        const rec = letterTable.get(letter);
-                                        const finalForm = Object.keys(HEB_FINALS).find(key => HEB_FINALS[key] === letter);
-                                        if (!rec) return null;
-                                        return (
-                                        <tr key={letter} className={isDarkMode ? 'hover:bg-gray-700/50' : 'hover:bg-slate-100'}>
-                                            <td className="p-2 font-bold text-xl flex items-center justify-center gap-2"><span>{letter}</span>{finalForm && <span className="text-gray-500 dark:text-gray-400">{finalForm}</span>}</td>
-                                            <td className="p-2 font-mono">{rec.u}</td><td className="p-2 font-mono">{rec.t}</td><td className="p-2 font-mono">{rec.h}</td>
-                                        </tr>);
-                                    })}
-                                </tbody></table>
-                            ))}
-                        </div>
+                        <LetterValues dark={isDarkMode} scale={TEXT_SIZES[textSize]} />
                     </div>
                 )}
                 
                 {!isValueTableOpen && (
                 <>
-                    <div style={{ '--editor-font-size': `${TEXT_SIZES[textSize]}rem` }} className={`app-card p-6 rounded-xl border mb-8 transition-all ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)] hover:shadow-xl'}`}>
+                    <div className={`app-card p-6 rounded-xl border mb-8 transition-all ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)] hover:shadow-xl'}`}>
                         <div className="app-editor-heading">
                             <TanakhSearch onOpen={openTanakhResult} sourceAction={
                                 <button
@@ -1984,14 +1969,6 @@ const App = () => {
                                 <button aria-pressed={mode === 'aleph-one'} onClick={() => handleModeChange('aleph-one')} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === 'aleph-one' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><bdo dir="ltr">א=1</bdo></button>
                             </div>
                             <ResetButton label={t('אפס טקסט')} onClick={handleClearText} />
-                            <button type="button" className="app-text-size-control" aria-describedby="text-size-state"
-                                title={t('לחצו לשינוי גודל הגופן')}
-                                onClick={() => dispatch({ type: 'SET_TEXT_SIZE', payload: nextSize })}>
-                                <BilingualLabel message="גודל גופן" />
-                            </button>
-                            <span id="text-size-state" aria-live="polite" aria-atomic="true">
-                                {t('גודל נוכחי: {0}%. בלחיצה הבאה: {1}%.', Math.round(TEXT_SIZES[textSize] * 100), Math.round(TEXT_SIZES[nextSize] * 100))}
-                            </span>
                         </div>
                         <MainTextInput
                             text={text}
@@ -2052,7 +2029,7 @@ const App = () => {
                                                 title={hasWords ? t`סינון לפי ש"ד ${dr}` : t`ש"ד ${dr} - ללא מילים`}
                                             >
                                                 <div className="h-8 flex items-center justify-center mb-1">
-                                                    {hasWords ? <div className="rounded-full flex items-center justify-center bg-blue-600 text-xs font-bold text-white shadow-md" style={{ width: `${indicatorSize}px`, height: `${indicatorSize}px` }}>{count}</div> : <span className="app-dr-empty text-gray-400" aria-hidden="true">—</span>}
+                                                    {hasWords ? <div className="rounded-full flex items-center justify-center bg-blue-600 text-xs font-bold text-white shadow-md" style={{ width: `${indicatorSize / 16}rem`, height: `${indicatorSize / 16}rem` }}>{count}</div> : <span className="app-dr-empty text-gray-400" aria-hidden="true">—</span>}
                                                 </div>
                                                 <div className={`app-dr-label font-bold text-lg mt-1 ${isPrimeDR ? `${primeColorClasses.light} ${primeColorClasses.dark}` : 'text-gray-600 dark:text-gray-400'}`}><span className="app-dr-prefix">{t("ש\"ד")}</span>{" "}<span>{dr}</span></div>
                                             </button>
@@ -2254,11 +2231,11 @@ const App = () => {
                                             </div>
                                             <VirtualizedList
                                                 items={sortedHotViewList}
-                                                itemHeight={40}
+                                                itemHeight={40 * scale}
                                                 listHeight={384} 
                                                 getKey={(item) => item.value}
                                                 renderItem={({ value, count }) => (
-                                                    <button type="button" disabled={isAnalysisStale} aria-label={t`הצג מילים עם הערך ${value}`} className="app-frequency-table-row w-full flex items-center text-right hover:bg-gradient-to-l from-slate-100 to-indigo-100 dark:hover:bg-gray-700/50 cursor-pointer border-b border-gray-200 dark:border-gray-700/50 noselect" style={{ height: 40 }} onClick={() => dispatch({ type: 'SET_SELECTED_HOT_VALUE', payload: { value, list: visibleValueToWordsMap.get(value) || [] } })}>
+                                                    <button type="button" disabled={isAnalysisStale} aria-label={t`הצג מילים עם הערך ${value}`} className="app-frequency-table-row w-full flex items-center text-right hover:bg-gradient-to-l from-slate-100 to-indigo-100 dark:hover:bg-gray-700/50 cursor-pointer border-b border-gray-200 dark:border-gray-700/50 noselect" style={{ height: 40 * scale }} onClick={() => dispatch({ type: 'SET_SELECTED_HOT_VALUE', payload: { value, list: visibleValueToWordsMap.get(value) || [] } })}>
                                                         <div className="w-1/4 p-2 font-bold text-lg text-blue-700 dark:text-blue-300">{value}</div>
                                                         <div className="w-1/4 p-2 text-center text-gray-900 dark:text-gray-100">{count}</div>
                                                         <div className="w-1/2 p-2 text-sm text-gray-700 dark:text-gray-300 truncate">{[...new Set((visibleValueToWordsMap.get(value) || []).map(w => w.word))].join(', ')}</div>
@@ -2310,8 +2287,8 @@ const App = () => {
                                         <div className="min-w-0">{t("מילה")}</div>
                                         <button type="button" className="min-w-0 text-center cursor-pointer" aria-label={t("מיין לפי כמות מופעים")} onClick={() => dispatch({ type: 'SET_HOT_SORT', payload: 'count' })}><BilingualLabel message="כמות {0}" values={[hotSort.key === 'count' ? (hotSort.order === 'desc' ? '↓' : '↑') : '']} /></button>
                                     </div>
-                                    <VirtualizedList items={sortedHotViewList} itemHeight={60} listHeight={384} getKey={(item) => item.word} renderItem={({ word, count }) => (
-                                        <div className="app-word-frequency-row items-center text-right hover:bg-gradient-to-l from-slate-100 to-indigo-100 dark:hover:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700/50 noselect" style={{ height: 60 }}>
+                                    <VirtualizedList items={sortedHotViewList} itemHeight={60 * scale} listHeight={384} getKey={(item) => item.word} renderItem={({ word, count }) => (
+                                        <div className="app-word-frequency-row items-center text-right hover:bg-gradient-to-l from-slate-100 to-indigo-100 dark:hover:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700/50 noselect" style={{ height: 60 * scale }}>
                                             <div className="min-w-0 p-2 font-bold text-lg text-blue-700 dark:text-blue-300">{word}</div>
                                             <div className="min-w-0 p-2 text-center font-mono text-gray-900 dark:text-gray-100">{count}</div>
                                             <InspectWord word={word} />
@@ -2335,7 +2312,7 @@ const App = () => {
                 )}
             </div>
             <footer className="app-credits">
-                <a href={import.meta.env.BASE_URL + 'credits/' + language + '.html'} target="_blank" rel="noopener noreferrer">{t('מקורות ורישיונות')}</a>
+                <a href={import.meta.env.BASE_URL + 'credits/' + language + '.html' + (scale === 1 ? '' : '?scale=' + scale)} target="_blank" rel="noopener noreferrer">{t('מקורות ורישיונות')}</a>
             </footer>
             {import.meta.env.MODE !== 'desktop' && window.location.protocol !== 'file:' && !['127.0.0.1', 'localhost'].includes(window.location.hostname) && <Analytics />}
         </div>

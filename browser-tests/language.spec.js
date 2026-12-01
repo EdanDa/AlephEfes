@@ -174,7 +174,7 @@ for (const [width, height] of [[320, 740], [390, 844], [820, 850], [1280, 800]])
         await expect(page.locator('html')).toHaveAttribute('lang', 'en');
         await expect(page.locator('body')).toHaveAttribute('data-same-workspace', 'true');
         await expect(page.getByRole('button', { name: 'One section', exact: true })).toBeVisible();
-        await expect(page.locator('#text-size-state')).toContainText('Current size: 113%');
+        await expect(page.locator('#text-size-state')).toContainText('Current size: 100%');
         await expect(page.getByRole('button', { name: 'Details', exact: true })).toHaveAttribute('aria-pressed', 'true');
         await expect(row).toHaveAttribute('aria-expanded', 'true');
         const after = await geometry();

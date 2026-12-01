@@ -56,9 +56,9 @@ test('the font button cycles five readable sizes and remembers the chosen size',
     const size = page.getByRole('button', { name: 'גודל גופן', exact: true });
     const editor = page.getByRole('textbox', { name: 'טקסט לניתוח', exact: true });
     await expect(editor).toHaveAttribute('placeholder', /גררו.*קובץ טקסט.*מהתנ״ך/);
-    await expect(editor).toHaveCSS('font-size', '18px');
+    await expect(editor).toHaveCSS('font-size', '16px');
     await size.focus();
-    for (const pixels of [20, 24, 28, 16, 18]) {
+    for (const pixels of [18, 20, 24, 28, 16]) {
         await page.keyboard.press('Enter');
         await expect(size).toHaveCSS('font-size', pixels + 'px');
         await expect(editor).toHaveCSS('font-size', pixels + 'px');
@@ -91,19 +91,15 @@ for (const [width, lang, theme] of [[320, 'en', 'light'], [390, 'he', 'dark'], [
         expect(Math.abs(mode.x + mode.width - field.x - field.width)).toBeLessThan(2);
         const reset = editor.getByRole('button', { name: lang === 'he' ? 'אפס טקסט' : 'Reset text', exact: true });
         await expect(reset).toBeHidden();
-        expect(Math.abs((await editor.locator('.app-text-size-control').boundingBox()).x - field.x)).toBeLessThan(2);
+        await expect(page.locator('.app-top-tools .app-text-size-control')).toBeVisible();
         await page.locator('.app-textarea').fill('אור גשג שגג');
         const populatedMode = await editor.locator('.app-mode-toggle').boundingBox();
         expect(populatedMode.width).toBeCloseTo(source.width, 0);
         expect(populatedMode.height).toBeCloseTo(source.height, 0);
         const clearBox = await reset.boundingBox();
-        const font = await editor.locator('.app-text-size-control').boundingBox();
         expect(populatedMode.x - clearBox.x - clearBox.width).toBeGreaterThanOrEqual(0);
         expect(populatedMode.x - clearBox.x - clearBox.width).toBeLessThan(10);
-        expect(Math.abs(font.x - field.x)).toBeLessThan(2);
-        for (const control of [clearBox, font]) {
-            expect(Math.abs(control.y + control.height / 2 - populatedMode.y - populatedMode.height / 2)).toBeLessThan(2);
-        }
+        expect(Math.abs(clearBox.y + clearBox.height / 2 - populatedMode.y - populatedMode.height / 2)).toBeLessThan(2);
         await expect(reset).toBeEnabled();
         expect((await reset.boundingBox()).y).toBeLessThan((await page.locator('.app-textarea').boundingBox()).y);
         await page.screenshot({ path: testInfo.outputPath('editor.png'), scale: 'css' });

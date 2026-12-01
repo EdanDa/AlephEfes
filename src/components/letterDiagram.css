@@ -1,0 +1,29 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; overflow: hidden; }
+:root[data-pointer-reading] { caret-color: transparent; }
+body { font: 1rem/1.5 system-ui, sans-serif; }
+section { --ink: #1e293b; --muted: #475569; --paper: #fff; --rule: #94a3b8; color: var(--ink); background: var(--paper); display: grid; gap: .55rem; padding-block: .3rem; }
+section[data-theme="dark"] { --ink: #f1f5f9; --muted: #cbd5e1; --paper: #1f2937; --rule: #64748b; }
+h3, p { margin: 0; }
+h3 { font-size: 1.1rem; } p { color: var(--muted); font-size: .9375rem; }
+.reading { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; padding: .45rem .65rem; background: color-mix(in srgb, var(--rule) 14%, transparent); border-radius: .5rem; font-variant-numeric: tabular-nums; }
+.reading span { display: inline-flex; align-items: center; gap: .3em; font-size: .9rem; }
+.reading i { width: .8rem; height: .2rem; background: currentColor; border-radius: 1rem; }
+.ink-u { color: var(--u); } .ink-t { color: var(--t); } .ink-h { color: var(--h); }
+.strip { position: relative; margin-block-start: .6rem; }
+.strip svg { display: block; width: 100%; }
+.strip text { fill: var(--ink); font: 13px system-ui, sans-serif; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.strip .boundary-id { fill: var(--muted); font-size: 12px; }
+.strip .track-id { text-anchor: start; font-size: 11px; }
+.strip [data-side] text { font-weight: 700; }
+.track { stroke: currentColor; fill: none; stroke-width: 3; }
+.ruler, .guide { stroke: var(--rule); } .guide { opacity: .4; }
+.vertex { fill: currentColor; }
+.highlight { fill: color-mix(in srgb, var(--u) 13%, transparent); }
+.endpoint { stroke: var(--ink); stroke-width: 1.6; fill: var(--paper); }
+[data-side="closing"] .endpoint { fill: var(--ink); }
+.cells { position: absolute; top: 1.375rem; display: grid; }
+.cells button { min-width: 0; min-height: 2.75rem; border: 0; border-radius: .5rem; background: transparent; color: var(--ink); font: 650 1.125rem/1 system-ui, sans-serif; padding: 0; cursor: pointer; }
+.cells button:hover { background: color-mix(in srgb, var(--u) 15%, transparent); }
+.cells button[aria-pressed="true"] { background: #1d4ed8; color: #fff; }
+.cells button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }

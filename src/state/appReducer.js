@@ -49,7 +49,7 @@ const initialState = {
     isValueTableOpen: false,
     isValueTablePinned: false,
     mode: 'aleph-zero',
-    textSize: 'md',
+    textSize: 'sm',
     wordNumberingStart: 1,
     copiedId: null,
     view: 'clusters',
