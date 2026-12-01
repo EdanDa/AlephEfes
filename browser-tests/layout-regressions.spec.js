@@ -141,13 +141,15 @@ for (const [width, lang, theme] of [[320, 'en', 'light'], [390, 'he', 'dark'], [
 
 test.describe('desktop trackpad scrolling', () => {
     test.use({ isMobile: false, hasTouch: false, viewport: { width: 1280, height: 800 } });
-    test('the document stays on its horizontal axis and still scrolls vertically', async ({ page }) => {
+    // Start each axis in a new page so Chromium does not latch both gestures to the first axis.
+    test.beforeEach(async ({ page }) => {
         await page.goto('/');
         await page.locator('.app-textarea').fill(section.calculationText);
         const card = page.locator('.workspace-word-grid').first();
         await card.scrollIntoViewIfNeeded();
-        const top = await page.evaluate(() => scrollY);
         await page.mouse.move(400, 460);
+    });
+    test('sideways wheel gestures leave the document on its horizontal axis', async ({ page }) => {
         for (const delta of [650, -650]) {
             await page.mouse.wheel(delta, 0);
             await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -155,6 +157,9 @@ test.describe('desktop trackpad scrolling', () => {
         }
         await expect(page.locator('html')).toHaveCSS('overscroll-behavior-x', 'none');
         expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    });
+    test('a vertical wheel gesture scrolls the document', async ({ page }) => {
+        const top = await page.evaluate(() => scrollY);
         await page.mouse.wheel(0, -240);
         await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(top);
     });
