@@ -62,8 +62,8 @@ for (const theme of ['light', 'dark']) for (const size of [{ width: 320, height:
             expect(rect.x).toBeGreaterThanOrEqual(legend.x + legend.width);
             expect(rect.width).toBeLessThanOrEqual(80);
             if (size.width > 960) {
-                const title = await page.locator('.app-results-header:has(.app-legend) .app-results-title').boundingBox();
-                expect(rect.x + rect.width).toBeLessThanOrEqual(title.x + 1);
+                const summary = await page.locator('.app-overview-summary').boundingBox();
+                expect(rect.x + rect.width).toBeLessThanOrEqual(summary.x + 1);
             }
         } else {
             expect(rect.y).toBeGreaterThanOrEqual(anchor.y + anchor.height);
@@ -171,6 +171,7 @@ for (const lang of ['he', 'en']) test(`summary controls have distinct hit target
     const selector = await header.locator('.app-segmented-control').boundingBox();
     expect(selector.x + selector.width).toBeLessThanOrEqual(exportButton.x - 1);
     const prime = await page.locator('.filter-prime-mark').evaluate(el => getComputedStyle(el).color);
+    await page.locator('.app-stats-toggle').click();
     const colors = await page.locator('.app-dr-label').evaluateAll(labels =>
         Object.fromEntries(labels.map(label => [label.lastElementChild.textContent, getComputedStyle(label).color])));
     for (const value of [2, 3, 5, 7]) expect(colors[value]).toBe(prime);

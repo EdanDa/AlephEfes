@@ -44,7 +44,7 @@ test('SET_VIEW clears transient state', () => {
     assert.equal(next.selectedDR, null);
     assert.equal(next.selectedHotValue, null);
     assert.equal(next.copiedId, null);
-    assert.equal(next.isValueTableOpen, false);
+    assert.equal(next.isValueTableOpen, true);
 });
 
 

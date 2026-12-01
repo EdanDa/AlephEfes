@@ -65,8 +65,8 @@ function AppProvider({ children }) {
 
     const isPending = state.isInputDirty || state.text !== deferredText || enginePending;
     const isAnalysisStale = isPending || Boolean(analysisError);
-    const { text, mode, corpusSelection, view, filters, textSize, wordNumberingStart, isValueTablePinned } = state;
-    useEffect(() => saveSession({ text, mode, corpusSelection, view, filters, textSize, wordNumberingStart, isValueTablePinned }), [text, mode, corpusSelection, view, filters, textSize, wordNumberingStart, isValueTablePinned]);
+    const { text, mode, corpusSelection, view, filters, textSize, wordNumberingStart, isValueTableOpen } = state;
+    useEffect(() => saveSession({ text, mode, corpusSelection, view, filters, textSize, wordNumberingStart, isValueTableOpen }), [text, mode, corpusSelection, view, filters, textSize, wordNumberingStart, isValueTableOpen]);
 
     const stats = useMemo(() => {
         if (!state.coreResults) return null;

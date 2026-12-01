@@ -25,6 +25,8 @@ for (const language of ['he', 'en']) {
         for (const width of [375, 320, 390, 430, 844]) {
             await page.setViewportSize({ width, height: width === 844 ? 390 : 780 });
             await expect(page.locator('.app-view-nav')).toHaveCSS('position', 'fixed');
+            // Clearing the textarea at the end of the previous size scrolls the editor into view.
+            await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
             await expect(top).toBeDisabled();
             const box = await dock.boundingBox();
             const viewport = await page.evaluate(() => document.documentElement.clientWidth);
@@ -59,7 +61,8 @@ for (const action of ['tap', 'keyboard']) {
         await editor.fill('בראשית');
         const toggle = page.locator('.app-value-table-action button');
         const activate = () => action === 'tap' ? toggle.tap() : toggle.press('Enter');
-        for (const open of [true, false, true, false]) {
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        for (const open of [false, true, false, true]) {
             await activate();
             await expect(toggle).toHaveAttribute('aria-expanded', String(open));
             await expect(page.locator('.app-value-tables')).toHaveCount(open ? 1 : 0);
@@ -71,47 +74,38 @@ for (const action of ['tap', 'keyboard']) {
 test.describe('values legend with a mouse', () => {
     test.use({ isMobile: false, hasTouch: false, viewport: { width: 1280, height: 900 } });
 
-    test('hover previews, first click pins, and second click dismisses until re-entry', async ({ page }) => {
+    test('the open ruler can be explored and a closed ruler stays closed on hover', async ({ page }) => {
         await page.goto('/?lang=en');
         const toggle = page.locator('.app-value-table-action button');
-        const title = page.locator('.app-title');
-        await toggle.hover();
-        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-        const editor = page.locator('.app-textarea');
-        await expect(editor).toBeVisible();
         const frame = page.frameLocator('.app-letter-diagram');
-        const letter = frame.locator('[data-cell="19"]');
-        await title.hover();
-        await page.waitForTimeout(600);
-        await letter.hover();
-        await expect(letter).toHaveAttribute('aria-pressed','true');
-        await page.waitForTimeout(1550);
+        await frame.locator('[data-cell="19"]').hover();
         await expect(frame.locator('.reading strong')).toHaveText('ר');
-        await title.hover();
-        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-        await toggle.click();
-        await title.hover();
+        await page.locator('.app-title').hover();
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-        await editor.fill('אור');
-        await editor.click();
-        await expect(page.locator('.app-letter-diagram')).toBeVisible();
         await toggle.click();
-        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-        await toggle.hover({ position: { x: 14, y: 22 } });
-        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-        await title.hover();
+        await page.locator('.app-title').hover();
         await toggle.hover();
-        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await toggle.click();
+        await page.locator('.app-value-tables summary').first().press('Escape');
+        await expect(toggle).toBeFocused();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     });
 });
 
-test('the pinned reference survives reloading and shares the workspace navigation without the CDN', async ({ page }) => {
+test('the ruler remembers both choices and shares the workspace navigation without the CDN', async ({ page }) => {
     await page.route('https://cdn.tailwindcss.com**', route => route.abort());
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 375, height: 480 });
     await page.goto('/?lang=en');
-    await page.locator('.app-value-table-action button').press('Enter');
-    await expect(page.locator('.app-value-tables')).toBeVisible();
+    const toggle = page.locator('.app-value-table-action button');
+    await expect(page.locator('.app-value-tables details[open]')).toHaveCount(0);
+    await toggle.press('Enter');
+    await page.reload();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await page.getByRole('button', { name: 'Details', exact: true }).click();
+    await expect(page.locator('#letter-reference')).toHaveCount(0);
+    await toggle.press('Enter');
     await page.reload();
     await expect(page.locator('.app-value-tables')).toBeVisible();
     await expect(page.locator('.app-textarea')).toBeVisible();

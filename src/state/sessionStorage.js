@@ -18,7 +18,7 @@ export function restoreSession(defaults, storage) {
             const record = JSON.parse(saved);
             if ([1, 2].includes(record.version) && typeof record.text === 'string' && ['aleph-zero', 'aleph-one'].includes(record.mode)) {
                 const preferences = restorePreferences(record);
-                return { ...defaults, ...preferences, ...(preferences.isValueTablePinned && { isValueTableOpen: true }),
+                return { ...defaults, ...preferences,
                     text: record.text, mode: record.mode, corpusSelection: validSelection(record.corpusSelection) };
             }
         }
@@ -56,7 +56,7 @@ function restorePreferences(record) {
     if (p.view === 'graph') result.view = 'hot-words';
     if (p.view === 'network') result.view = 'clusters';
     if (Object.hasOwn(TEXT_SIZES, p.textSize)) result.textSize = p.textSize;
-    if (p.isValueTablePinned === true) result.isValueTablePinned = true;
+    if (typeof p.isValueTableOpen === 'boolean') result.isValueTableOpen = p.isValueTableOpen;
     if (p.wordNumberingStart === 0 || p.wordNumberingStart === 1) result.wordNumberingStart = p.wordNumberingStart;
     if (p.filters && ['U', 'T', 'H', 'Prime'].every((key) => typeof p.filters[key] === 'boolean')) result.filters = Object.fromEntries(['U', 'T', 'H', 'Prime'].map((key) => [key, p.filters[key]]));
     return result;

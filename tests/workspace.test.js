@@ -20,6 +20,20 @@ test('version one sessions migrate and workspace preferences are validated witho
     assert.deepEqual(restoreSession(initialState, storage).filters, initialState.filters);
 });
 
+test('the ruler opens for first visits and legacy sessions, and restores either explicit choice', () => {
+    let record;
+    const storage = { getItem: () => record, setItem: (_key, value) => { record = value; } };
+    assert.equal(restoreSession(initialState, storage).isValueTableOpen, true);
+    for (const preferences of [{}, { isValueTablePinned: true }, { isValueTableOpen: 'false' }]) {
+        record = JSON.stringify({ version: 2, text: 'אב', mode: 'aleph-one', preferences });
+        assert.equal(restoreSession(initialState, storage).isValueTableOpen, true);
+    }
+    for (const isValueTableOpen of [false, true]) {
+        saveSession({ ...initialState, text: 'אב', isValueTableOpen }, storage);
+        assert.equal(restoreSession(initialState, storage).isValueTableOpen, isValueTableOpen);
+    }
+});
+
 test('resetting filters restores the full scope and clears obsolete selections', () => {
     const state = appReducer({ ...initialState, searchTerm: 'אב', selectedDR: 3, selectedHotValue: 12, filters: { U: false, T: false, H: false, Prime: true } }, { type: 'RESET_FILTERS' });
     assert.deepEqual(state.filters, initialState.filters);

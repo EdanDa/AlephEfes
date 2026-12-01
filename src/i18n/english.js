@@ -229,6 +229,8 @@ export default {
   "מילה: {0}, שכיחות: {1}": "Word: {0}, count: {1}",
   "פתח את Aleph Efes ב-GitHub": "Open Aleph Efes on GitHub",
   "כלי לניתוח אלפביתי־מספרי ומבני של טקסט עברי": "Analyze the alphabetic values and structure of Hebrew text",
+  "בטל סינון לפי שורש דיגיטלי": "Clear digital root filter",
+  "הסתר טבלת ערכי אותיות": "Hide letter values",
   "הצג טבלת ערכי אותיות": "Show letter values",
   "עבור למצב בהיר": "Use light theme",
   "עבור למצב כהה": "Use dark theme",

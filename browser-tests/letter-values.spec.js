@@ -8,7 +8,9 @@ for (const [width, lang] of [[320, 'he'], [1280, 'en']]) {
         await page.locator('.app-textarea').fill('אור');
         await page.locator('.app-mode-toggle button').nth(1).click();
         const toggle = page.locator('.app-value-table-action button');
-        await toggle.press('Enter');
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(page.locator('.app-value-tables details')).toHaveCount(2);
+        await expect(page.locator('.app-value-tables details[open]')).toHaveCount(0);
         const frame = page.frameLocator('.app-letter-diagram');
         const cells = frame.locator('button[data-cell]');
         await expect(cells).toHaveCount(22);

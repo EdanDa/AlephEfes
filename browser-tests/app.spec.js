@@ -280,6 +280,7 @@ test('keyboard buttons remain readable when the Tailwind CDN is unavailable', as
     await page.addInitScript(() => localStorage.setItem('alephThemeMode', 'dark'));
     await open(page, 'אב גד ברא');
     const frequency = page.getByRole('button', { name: 'שכיחות', exact: true });
+    await page.locator('.app-stats-toggle').click();
     const heading = page.locator('.app-distribution-card .app-dr-heading');
     const tabBox = await frequency.boundingBox();
     const x = tabBox.x + tabBox.width / 2, y = tabBox.y + tabBox.height / 2;

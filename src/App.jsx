@@ -618,7 +618,45 @@ const ExportToolbar = ({ getText, getCSV, getJSON, id, label = t("העתק"), re
     );
 };
 
-const StatsPanel = memo(() => {
+function RootDistribution({ stats, drOrder, primeColor, selectedDR, onSelect, isDarkMode }) {
+    const maxCount = Math.max(...stats.drDistribution);
+    const primeColorClasses = COLOR_PALETTE[primeColor];
+    return (
+        <section className="app-distribution-card">
+            <div className="noselect">
+                <DigitalRootHeading as="h3" message="התפלגות שורשים דיגיטליים · צורות מילים שונות" tooltipId="distribution-dr-definition" />
+            </div>
+            <div className={`app-dr-row flex justify-around items-center rounded-lg ${isDarkMode ? 'bg-gray-700/50' : 'bg-gray-100'}`}>
+                {drOrder.map((dr) => {
+                    const count = stats.drDistribution[dr] || 0;
+                    const hasWords = count > 0;
+                    const isPrimeDR = [2,3,5,7].includes(dr);
+                    const indicatorSize = hasWords ? 22 + 12 * Math.pow(count / maxCount, 0.75) : 0;
+                    return (
+                        <div key={dr} className="app-dr-item flex flex-col items-center w-1/12 h-full justify-center group">
+                            <button
+                                type="button"
+                                disabled={!hasWords}
+                                className={`flex flex-col items-center w-full h-full justify-center group rounded-md p-1 transition-all ${hasWords ? 'cursor-pointer hover:bg-gray-200/80 dark:hover:bg-gray-600/40' : 'cursor-not-allowed'} ${selectedDR === dr ? 'border-2 border-purple-500 dark:border-purple-400' : 'border-2 border-transparent'}`}
+                                onClick={() => onSelect(dr)}
+                                aria-pressed={selectedDR === dr}
+                                aria-label={t`ש"ד ${dr}${hasWords ? '' : t(' (ללא תוצאות)')}`}
+                                title={hasWords ? t`סינון לפי ש"ד ${dr}` : t`ש"ד ${dr} - ללא מילים`}
+                            >
+                                <div className="h-8 flex items-center justify-center mb-1">
+                                    {hasWords ? <div className="rounded-full flex items-center justify-center bg-blue-600 text-xs font-bold text-white shadow-md" style={{ minWidth: `${indicatorSize / 16}rem`, minHeight: `${indicatorSize / 16}rem`, paddingInline: '.2em' }}>{count}</div> : <span className="app-dr-empty text-gray-400" aria-hidden="true">—</span>}
+                                </div>
+                                <div className={`app-dr-label font-bold text-lg mt-1 ${isPrimeDR ? `${primeColorClasses.light} ${primeColorClasses.dark}` : 'text-gray-600 dark:text-gray-400'}`}><span className="app-dr-prefix">{t("ש\"ד")}</span>{" "}<span>{dr}</span></div>
+                            </button>
+                        </div>
+                    );
+                })}
+            </div>
+        </section>
+    );
+}
+
+const StatsPanel = memo(({ showFilters, selectedDR, children }) => {
     useLanguage();
     const { stats, isStatsCollapsed, isDarkMode, connectionValues, corpusSelection } = useAppStats();
     const dispatch = useAppDispatch();
@@ -641,22 +679,35 @@ const StatsPanel = memo(() => {
 
     return (
         <div className={`app-stats-panel rounded-xl border ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)]'}`}>
-            <button aria-expanded={!isStatsCollapsed} onClick={() => dispatch({ type: 'TOGGLE_STATS_COLLAPSED' })} className="app-stats-toggle w-full flex justify-between items-center text-2xl font-bold text-gray-800 dark:text-gray-200 noselect">
-                <div className="flex-1"></div>
-                <span className="text-center flex-grow">{t("נתוני הטקסט")}</span>
-                <div className="flex-1 flex justify-end"><Icon name="chevron-down" className={`w-6 h-6 transition-transform duration-300 ${isStatsCollapsed ? '' : 'rotate-180'}`} /></div>
-            </button>
-            {!isStatsCollapsed && (
-                <div className="app-stats-grid">
-                    {summaryItems.map(item => (
-                        <div key={item.label} title={item.title} className="rounded-lg bg-slate-200 dark:bg-gray-700/50">
-                            <p className="app-stat-label text-sm text-gray-700 dark:text-gray-300 font-semibold"><BilingualLabel message={item.label} /></p>
-                            <p className="app-stat-value font-bold text-slate-900 dark:text-gray-100">{item.value}</p>
-                            {item.secondary && <p className="app-stat-secondary text-xs text-gray-600 dark:text-gray-300">{item.secondary}</p>}
-                        </div>
-                    ))}
+            <div className="app-overview-bar">
+                <div className="app-overview-summary">
+                    <button type="button" aria-expanded={!isStatsCollapsed} aria-controls="analysis-overview-details" aria-label={t("נתוני הטקסט")}
+                        onClick={() => dispatch({ type: 'TOGGLE_STATS_COLLAPSED' })} className="app-stats-toggle">
+                        <Icon name="chevron-down" className={isStatsCollapsed ? '' : 'rotate-180'} />
+                        <BilingualLabel message="נתוני הטקסט" />
+                    </button>
+                    {isStatsCollapsed && <div className="app-overview-counts">
+                        {summaryItems.slice(0, 3).map(item => <span key={item.label}><BilingualLabel message={item.label} /> <bdi>{item.value}</bdi></span>)}
+                    </div>}
+                    {showFilters && isStatsCollapsed && selectedDR !== null && <button type="button" className="app-root-selection" onClick={() => dispatch({ type: 'SET_SELECTED_DR', payload: null })}
+                        aria-label={t("בטל סינון לפי שורש דיגיטלי")}><span>{t('ש"ד')} {selectedDR}</span><span aria-hidden="true">×</span></button>}
                 </div>
-            )}
+                {showFilters && <Legend />}
+            </div>
+            <div id="analysis-overview-details" hidden={isStatsCollapsed}>
+                {!isStatsCollapsed && <>
+                    <div className="app-stats-grid">
+                        {summaryItems.map(item => (
+                            <div key={item.label} title={item.title} className="rounded-lg bg-slate-200 dark:bg-gray-700/50">
+                                <p className="app-stat-label text-sm text-gray-700 dark:text-gray-300 font-semibold"><BilingualLabel message={item.label} /></p>
+                                <p className="app-stat-value font-bold text-slate-900 dark:text-gray-100">{item.value}</p>
+                                {item.secondary && <p className="app-stat-secondary text-xs text-gray-600 dark:text-gray-300">{item.secondary}</p>}
+                            </div>
+                        ))}
+                    </div>
+                    {children}
+                </>}
+            </div>
         </div>
     );
 });
@@ -882,7 +933,6 @@ const ClusterView = memo(({ clusterRefs, unpinOnBackgroundClick, filteredWordsIn
             <div className="app-results-header mb-4">
                 <ExportToolbar getText={copySummaryToClipboard} getCSV={prepareSummaryCSV} getJSON={prepareSummaryJSON} id='summary' />
                 <DigitalRootHeading as="h2" message="קבוצות לפי שורש דיגיטלי" tooltipId="groups-dr-definition" />
-                <Legend />
             </div>
             <div className="mb-4">
                 <input dir="rtl" type="text" aria-description={t("20+11 מחפש את שני הערכים באותה מילה, בשכבות שנבחרו.")} placeholder={t("חפש מילה או ערך, למשל 20+11")} value={searchTerm} onChange={handleSearchChange} className={`workspace-search-field w-full p-2 border rounded-md text-right ${isDarkMode ? 'bg-gray-700 border-gray-600' : 'border-slate-300'}`} />
@@ -1316,7 +1366,7 @@ const App = () => {
     const state = useAppCoreState();
     const dispatch = useAppDispatch();
     const {
-        text, coreResults, selectedDR, isDarkMode, searchTerm, isValueTableOpen, isValueTablePinned,
+        text, coreResults, selectedDR, isDarkMode, searchTerm, isValueTableOpen,
         mode, textSize, copiedId, view, hoveredWord, isPrimesCollapsed, pinnedWord, selectedHotValue,
         hotWordsList, showScrollTop, hotView, detailsView, hotSort,
         expandedRows, primeColor, wordNumberingStart,
@@ -1331,9 +1381,6 @@ const App = () => {
         song.ordinal === corpusSelection.startSectionOrdinal && song.endOrdinal === corpusSelection.endSectionOrdinal);
 
     const clusterRefs = useRef({});
-    const valueTableRef = useRef(null);
-    const tableCloseTimer = useRef(null);
-    const suppressTableHover = useRef(false);
     const titleRef = useRef(null);
     const valueTableButtonRef = useRef(null);
     const viewContentTopRef = useRef(null);
@@ -1353,18 +1400,6 @@ const App = () => {
         if (!el) return;
         requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     }, [selectedDR, view]);
-
-    useEffect(() => {
-        // Collapsing an inline panel can place the trigger back under a stationary mouse.
-        const allowNextHover = event => {
-            if (suppressTableHover.current && !valueTableButtonRef.current?.contains(event.target)) suppressTableHover.current = false;
-        };
-        document.addEventListener('pointermove', allowNextHover, { passive: true });
-        return () => {
-            clearTimeout(tableCloseTimer.current);
-            document.removeEventListener('pointermove', allowNextHover);
-        };
-    }, []);
 
     // ... scroll effect, localstorage effect ...
     useEffect(() => {
@@ -1790,29 +1825,8 @@ const App = () => {
     const prepareFrequenciesJSON = useCallback(() => JSON.stringify({ mode, hotView, rows: sortedHotViewList }, null, 2), [mode, hotView, sortedHotViewList]);
 
     // --- Event Handlers ---
-    const keepTableOpen = () => clearTimeout(tableCloseTimer.current);
-    const handleTableIconHover = (event) => {
-        keepTableOpen();
-        if (!suppressTableHover.current && !isValueTableOpen && event.pointerType === 'mouse' && window.matchMedia('(hover: hover)').matches) {
-            dispatch({ type: 'SET_VALUE_TABLE_OPEN', payload: true });
-        }
-    };
-    const scheduleTableClose = () => {
-        keepTableOpen();
-        if (isValueTablePinned) return;
-        tableCloseTimer.current = setTimeout(() => {
-            if (!valueTableRef.current?.matches(':hover, :focus-within')) dispatch({ type: 'DISMISS_VALUE_TABLE_PREVIEW' });
-        }, 1400);
-    };
-    const handleTableIconClick = () => {
-        keepTableOpen();
-        suppressTableHover.current = isValueTablePinned;
-        dispatch({ type: 'TOGGLE_VALUE_TABLE_PIN' });
-    };
     const closeTableOnEscape = event => {
         if (event.key !== 'Escape' || !isValueTableOpen) return;
-        keepTableOpen();
-        suppressTableHover.current = true;
         dispatch({ type: 'CLOSE_VALUE_TABLE' });
         valueTableButtonRef.current?.focus({ preventScroll: true });
     };
@@ -1933,8 +1947,8 @@ const App = () => {
                             <span id="text-size-state" aria-live="polite" aria-atomic="true">
                                 {t('גודל נוכחי: {0}%. בלחיצה הבאה: {1}%.', Math.round(TEXT_SIZES[textSize] * 100), Math.round(TEXT_SIZES[nextSize] * 100))}
                             </span>
-                            <div className="app-value-table-action relative" onPointerEnter={handleTableIconHover} onPointerLeave={scheduleTableClose} onKeyDown={closeTableOnEscape}>
-                                <button aria-expanded={isValueTableOpen} aria-controls={isValueTableOpen ? 'letter-reference' : undefined} ref={valueTableButtonRef} onClick={handleTableIconClick} className={`p-2 rounded-full text-xl transition-colors noselect ${isDarkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-slate-100 hover:bg-slate-300'}`} aria-label={t("הצג טבלת ערכי אותיות")}>
+                            <div className="app-value-table-action relative" onKeyDown={closeTableOnEscape}>
+                                <button aria-expanded={isValueTableOpen} aria-controls={isValueTableOpen ? 'letter-reference' : undefined} ref={valueTableButtonRef} onClick={() => dispatch({ type: 'TOGGLE_VALUE_TABLE' })} className={`p-2 rounded-full text-xl transition-colors noselect ${isDarkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-slate-100 hover:bg-slate-300'}`} aria-label={isValueTableOpen ? t("הסתר טבלת ערכי אותיות") : t("הצג טבלת ערכי אותיות")}>
                                     <Icon name="hash" className="w-5 h-5 text-purple-600"/>
                                 </button>
                             </div>
@@ -1946,8 +1960,8 @@ const App = () => {
                 </header>
 
                 {isValueTableOpen && (
-                    <section id="letter-reference" ref={valueTableRef} aria-labelledby="letter-reference-title"
-                        onPointerEnter={keepTableOpen} onPointerLeave={scheduleTableClose} onFocus={keepTableOpen} onBlur={scheduleTableClose} onKeyDown={closeTableOnEscape}
+                    <section id="letter-reference" aria-labelledby="letter-reference-title"
+                        onKeyDown={closeTableOnEscape}
                         className={`app-value-table-card p-6 rounded-xl border mb-8 ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)]'}`}>
                         <LetterValues dark={isDarkMode} scale={TEXT_SIZES[textSize]} />
                     </section>
@@ -1995,9 +2009,7 @@ const App = () => {
                             <button type="button" onClick={retryAnalysis} className="mt-2 rounded-lg border px-4 py-2 font-semibold">{t("נסה שוב")}</button>
                         </div>
                     )}
-                    <StatsPanel />
-
-                    <nav aria-label={t("תצוגות ניתוח")} className="app-view-nav flex justify-center my-8">
+                    <nav aria-label={t("תצוגות ניתוח")} className="app-view-nav flex justify-center my-3">
                             <div className={`app-view-tabs flex items-center p-1 rounded-full noselect border backdrop-blur-sm ${isDarkMode ? 'bg-gray-700/95 border-gray-600 shadow-lg shadow-black/30' : 'bg-gray-200/95 border-slate-300 shadow-md shadow-slate-300/70'}`}>
                                 <button aria-label={t("שכיחות")} aria-pressed={view === 'hot-words'} onClick={() => handleViewChange('hot-words')} className={`app-view-tab px-4 py-2 text-sm font-semibold rounded-full transition-colors flex items-center gap-2 ${view === 'hot-words' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><Icon name="bar-chart" className="w-4 h-4" /><span className="app-view-tab-label"><BilingualLabel message="שכיחות" /></span></button>
                                 <button aria-label={t("פירוט")} aria-pressed={view === 'lines'} onClick={() => handleViewChange('lines')} className={`app-view-tab px-4 py-2 text-sm font-semibold rounded-full transition-colors flex items-center gap-2 ${view === 'lines' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><Icon name="grid" className="w-4 h-4" /><span className="app-view-tab-label"><BilingualLabel message="פירוט" /></span></button>
@@ -2010,44 +2022,12 @@ const App = () => {
                     <div ref={viewContentTopRef} />
                     <div className="app-analysis-results" aria-busy={isPending} inert={isAnalysisStale ? '' : undefined} style={isAnalysisStale ? { opacity: 0.6 } : undefined}>
 
-                    {(view === 'research' || researchVisited) && <Suspense fallback={null}><OperatorExplorer open={view === 'research'} state={state} /></Suspense>}
+                    <StatsPanel showFilters={view !== 'research'} selectedDR={selectedDR}>
+                        {view !== 'research' && stats && <RootDistribution stats={stats} drOrder={drOrder} primeColor={primeColor}
+                            selectedDR={selectedDR} onSelect={handleDrillDown} isDarkMode={isDarkMode} />}
+                    </StatsPanel>
 
-                    {view !== 'research' && stats && (
-                        <div className={`app-distribution-card p-6 rounded-xl border mb-8 ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)]'}`}>
-                            <div className="app-results-header mb-4 noselect">
-                                <DigitalRootHeading as="h3" message="התפלגות שורשים דיגיטליים · צורות מילים שונות" tooltipId="distribution-dr-definition" />
-                            </div>
-                            <div className={`app-dr-row flex justify-around items-center p-2 rounded-lg h-28 ${isDarkMode ? 'bg-gray-700/50' : 'bg-gray-100'}`}>
-                                {drOrder.map((dr) => {
-                                    const count = stats.drDistribution[dr] || 0;
-                                    const maxCount = Math.max(...stats.drDistribution.slice(1));
-                                    const hasWords = count > 0;
-                                    const isPrimeDR = [2,3,5,7].includes(dr);
-                                    const primeColorClasses = COLOR_PALETTE[primeColor];
-                                    const indicatorSize = hasWords ? 22 + (12 * (hasWords && maxCount > 0 ? Math.pow(count / maxCount, 0.75) : 0)) : 0;
-                                    
-                                    return (
-                                        <div key={dr} className="app-dr-item flex flex-col items-center w-1/12 h-full justify-center group">
-                                            <button
-                                                type="button"
-                                                disabled={!hasWords}
-                                                className={`flex flex-col items-center w-full h-full justify-center group rounded-md p-1 transition-all ${hasWords ? 'cursor-pointer hover:bg-gray-200/80 dark:hover:bg-gray-600/40' : 'cursor-not-allowed'} ${selectedDR === dr ? 'border-2 border-purple-500 dark:border-purple-400' : 'border-2 border-transparent'}`}
-                                                onClick={() => handleDrillDown(dr)}
-                                                aria-pressed={selectedDR === dr}
-                                                aria-label={t`ש"ד ${dr}${hasWords ? '' : t(' (ללא תוצאות)')}`}
-                                                title={hasWords ? t`סינון לפי ש"ד ${dr}` : t`ש"ד ${dr} - ללא מילים`}
-                                            >
-                                                <div className="h-8 flex items-center justify-center mb-1">
-                                                    {hasWords ? <div className="rounded-full flex items-center justify-center bg-blue-600 text-xs font-bold text-white shadow-md" style={{ minWidth: `${indicatorSize / 16}rem`, minHeight: `${indicatorSize / 16}rem`, paddingInline: '.2em' }}>{count}</div> : <span className="app-dr-empty text-gray-400" aria-hidden="true">—</span>}
-                                                </div>
-                                                <div className={`app-dr-label font-bold text-lg mt-1 ${isPrimeDR ? `${primeColorClasses.light} ${primeColorClasses.dark}` : 'text-gray-600 dark:text-gray-400'}`}><span className="app-dr-prefix">{t("ש\"ד")}</span>{" "}<span>{dr}</span></div>
-                                            </button>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    )}
+                    {(view === 'research' || researchVisited) && <Suspense fallback={null}><OperatorExplorer open={view === 'research'} state={state} /></Suspense>}
 
                     {view === 'lines' && coreResults && (
                         <>
@@ -2058,7 +2038,6 @@ const App = () => {
                                             <div className="app-results-header mb-4">
                                                 <ExportToolbar getText={prepareAllDetailsText} getCSV={prepareAllDetailsCSV} getJSON={prepareAllDetailsJSON} id='all-details' />
                                                 <h2 className="app-results-title text-center font-bold noselect">{t("סיכום כללי")}</h2>
-                                                <Legend />
                                                 <div className={`app-segmented-control items-center p-1 rounded-full noselect ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
                                                     <button ref={linesToggleRef} aria-pressed={detailsView === 'lines'} onClick={() => dispatch({ type: 'SET_DETAILS_VIEW', payload: 'lines' })} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors ${detailsView === 'lines' ? 'bg-white dark:bg-blue-500 text-blue-600 dark:text-white shadow' : ''}`}>{t("שורות")}</button>
                                                     <button aria-pressed={detailsView === 'words'} onClick={() => dispatch({ type: 'SET_DETAILS_VIEW', payload: 'words' })} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors ${detailsView === 'words' ? 'bg-white dark:bg-blue-500 text-blue-600 dark:text-white shadow' : ''}`}>{t("מילים")}</button>
@@ -2187,7 +2166,6 @@ const App = () => {
                                     <div className="app-results-header mb-4">
                                         <ExportToolbar getText={prepareAllDetailsText} getCSV={prepareAllDetailsCSV} getJSON={prepareAllDetailsJSON} id='all-details' />
                                         <h2 className="app-results-title text-center font-bold noselect"><BilingualLabel message="סיכום מילים ייחודיות ({0} מילים)" values={[coreResults.allWords.length]} /></h2>
-                                        <Legend />
                                         <div className={`app-segmented-control items-center p-1 rounded-full noselect ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
                                             <button aria-pressed={detailsView === 'lines'} onClick={() => dispatch({ type: 'SET_DETAILS_VIEW', payload: 'lines' })} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors ${detailsView === 'lines' ? 'bg-white dark:bg-blue-500 text-blue-600 dark:text-white shadow' : ''}`}>{t("שורות")}</button>
                                             <button aria-pressed={detailsView === 'words'} onClick={() => dispatch({ type: 'SET_DETAILS_VIEW', payload: 'words' })} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors ${detailsView === 'words' ? 'bg-white dark:bg-blue-500 text-blue-600 dark:text-white shadow' : ''}`}>{t("מילים")}</button>
@@ -2223,7 +2201,6 @@ const App = () => {
                             <div className="app-results-header mb-4">
                                 <ExportToolbar getText={selectedHotValue !== null ? prepareHotWordsText : prepareFrequenciesText} getCSV={selectedHotValue !== null ? prepareHotWordsCSV : prepareFrequenciesCSV} getJSON={selectedHotValue !== null ? prepareHotWordsJSON : prepareFrequenciesJSON} id='hot-words' researchSelection={selectedHotValue === null ? undefined : { value: selectedHotValue }} />
                                 <h2 className="app-results-title text-center font-bold noselect"><BilingualLabel message="ניתוח שכיחויות" /></h2>
-                                <Legend />
                                 <div className={`app-segmented-control items-center p-1 rounded-full noselect ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
                                     <button aria-pressed={hotView === 'values'} onClick={() => dispatch({ type: 'SET_HOT_VIEW', payload: 'values' })} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors ${hotView === 'values' ? 'bg-white dark:bg-blue-500 text-blue-600 dark:text-white shadow' : ''}`}>{t("ערכים")}</button>
                                     <button aria-pressed={hotView === 'words'} onClick={() => dispatch({ type: 'SET_HOT_VIEW', payload: 'words' })} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors ${hotView === 'words' ? 'bg-white dark:bg-blue-500 text-blue-600 dark:text-white shadow' : ''}`}>{t("מילים")}</button>

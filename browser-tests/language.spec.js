@@ -70,6 +70,7 @@ test('the digital-root explanation clears the sticky navigation', async ({ page 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/?lang=he');
     await page.locator('.app-textarea').fill(babel.calculationText);
+    await page.locator('.app-stats-toggle').click();
     const heading = page.locator('.app-distribution-card .app-dr-heading');
     await heading.evaluate(node => window.scrollTo({ top: scrollY + node.getBoundingClientRect().top - 90, behavior: 'instant' }));
     await heading.getByRole('button').focus();

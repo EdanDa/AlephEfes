@@ -179,6 +179,7 @@ for (const mode of ['aleph-zero', 'aleph-one']) test(`line word numbering preser
     await page.getByRole('button', { name: 'פתח הכל', exact: true }).click();
     await expect(numbers(lines.nth(0))).toHaveText(['0', '1', '2', '3', '4']);
 
+    await page.locator('.app-stats-toggle').click();
     const dr = computeCoreResults(text, mode).wordDataMap.get('ה').dr;
     await page.getByRole('button', { name: `ש"ד ${dr}`, exact: true }).click();
     await expect(numbers(lines.first())).toHaveText(['1']);

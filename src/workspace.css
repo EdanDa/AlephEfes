@@ -115,11 +115,11 @@ button:focus-visible, summary:focus-visible { outline: 3px solid #6366f1; outlin
   .app-legend-items, .app-view-tabs, .app-results-header, .app-segmented-control, .research-detail-controls,
   .research-numbering-control, .research-numbering-options, .app-word-frequency-row, .app-drilldown-header, .app-drilldown-actions, .app-dr-row, .app-frequency-table-header, .app-frequency-table-row,
   .tanakh-header-row, .tanakh-meta-actions, .tanakh-meta-actions > div, .tanakh-actions, .tanakh-controls dl > div, .tanakh-division-tabs, .tanakh-workspace, .tanakh-scope-tabs, .tanakh-range-fields, .tanakh-books,
-  .app-stats-grid, .app-stats-toggle, .app-cluster-grid, .workspace-word-grid, .app-detail-summary .grid, .app-prime-summary .grid,
+  .app-stats-grid, .app-stats-toggle, .app-overview-bar, .app-overview-summary, .app-cluster-grid, .workspace-word-grid, .app-detail-summary .grid, .app-prime-summary .grid,
   .research-detail-word, .app-value-tables, .app-value-tables table) { direction: rtl; }
 .app-shell :where(.tanakh-actions > button, .tanakh-meta-actions > span, .tanakh-meta-actions a, .tanakh-controls dt, .tanakh-controls dd, .app-drilldown-header h3, .app-drilldown-actions > *, .app-top-tools > button, .app-header-copy, .app-source-controls > *, .app-view-tab-label, .app-dr-label,
   .app-legend-items button > span, .app-results-title, .app-results-heading, .app-segmented-control > button, .research-numbering-control > span, .research-numbering-control small, .research-numbering-options button,
-  .app-stats-grid > *, .app-detail-summary .grid > *, .app-prime-summary .grid > *, .tanakh-header-row > :first-child, .tanakh-section-navigation > button,
+  .app-overview-counts > span, .app-stats-grid > *, .app-detail-summary .grid > *, .app-prime-summary .grid > *, .tanakh-header-row > :first-child, .tanakh-section-navigation > button,
   .tanakh-workspace > *, .tanakh-books > button, .tanakh-scope-tabs > button, .tanakh-division-tabs > button) { direction: var(--ui-direction); }
 /* Keep the page scrollbar on one edge when translating a long document. */
 html { direction: ltr; }
@@ -278,22 +278,6 @@ html[dir="rtl"] body { direction: rtl; }
 .app-dr-tooltip { position: fixed; z-index: 35; pointer-events: none; width: min(19rem, calc(100vw - 3rem)); padding: .6rem .8rem; border-radius: .5rem; background: #1f2937; color: white; box-shadow: 0 3px 12px #0004; font-size: calc(.875 * var(--reading-font)); font-weight: 400; line-height: 1.5; }
 .app-distribution-card .app-results-title { grid-column: 1 / -1; }
 .app-results-header > .app-segmented-control { grid-area: 1 / 3; justify-self: end; }
-.app-results-header:has(> .app-display-filters) { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 2fr) minmax(0, 2fr); column-gap: 0; }
-@media (min-width: 60.01rem) {
-  .app-results-header:has(> .app-display-filters) > .workspace-export-menu { width: min(9.5rem, calc(100% - .4rem)); }
-  .app-results-header:has(> .app-display-filters) .workspace-export-menu summary button { width: 100%; min-width: 0; padding-inline: .25rem; }
-}
-.app-results-header:has(> .app-display-filters) > .app-results-title { grid-area: 1 / 3; margin-inline: var(--prime-palette-room); }
-.app-results-header { --prime-palette-room: 84px; }
-.app-results-header:has(> .app-display-filters) > .app-segmented-control { grid-area: 1 / 2; width: min(100%, 10.5rem); }
-.app-results-header > .app-display-filters { grid-area: 1 / 4; justify-self: end; }
-@media (max-width: 60rem) {
-  .app-results-header:has(> .app-display-filters) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-  .app-results-header:has(> .app-display-filters) > .app-results-title { grid-area: 1 / 1 / 2 / -1; margin-inline: 0; }
-  .app-results-header > .app-display-filters { grid-area: 2 / 1 / 3 / -1; justify-self: center; }
-  .app-results-header:has(> .app-display-filters) > .workspace-export-menu { grid-area: 3 / 1; }
-  .app-results-header:has(> .app-display-filters) > .app-segmented-control { grid-area: 3 / 2; }
-}
 .app-segmented-control { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 10.5rem; }
 .app-segmented-control button { padding-inline: .4rem; text-align: center; }
 .dark .workspace-export-menu summary button { background: #374151; }
@@ -486,7 +470,32 @@ html[dir="rtl"] body { direction: rtl; }
 .tanakh-actions > button { min-inline-size: min(100%, 13rem); }
 .tanakh-meta-actions > span { min-width: 7rem; text-align: center; }
 .app-shell .app-stats-panel { padding: .5rem .8rem; margin-bottom: 1rem; }
-.app-stats-panel .app-stats-toggle { min-height: 44px; font-size: 1.125rem; }
+.app-overview-bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem 5.5rem; }
+.app-overview-summary, .app-overview-counts, .app-overview-counts > span { display: flex; align-items: center; flex-wrap: wrap; }
+.app-overview-summary { column-gap: .9rem; }
+.app-overview-counts { gap: .25rem .8rem; font-size: calc(.875 * var(--reading-font)); }
+.app-overview-counts > span { gap: .25em; }
+.app-overview-counts bdi { font-weight: 650; font-variant-numeric: tabular-nums; }
+.app-stats-toggle, .app-root-selection { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; }
+.app-stats-toggle { font-size: 1rem; font-weight: 700; }
+.app-stats-toggle svg { width: 1rem; height: 1rem; }
+.app-stats-toggle:hover, .app-root-selection:hover { text-decoration: underline; }
+.app-root-selection { padding-inline: .4rem; font-size: .875rem; }
+.app-overview-bar .app-display-filters { flex-shrink: 0; width: min(100%, 20rem); }
+.app-overview-bar .app-section-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.app-stats-panel .app-distribution-card { padding: .5rem 0 0; margin: .6rem 0 0; border-top: 1px solid #94a3b84d; background: transparent; box-shadow: none; }
+.app-stats-panel .app-dr-heading { font-size: var(--reading-font); line-height: 1.4; margin-block-end: .35rem; }
+.app-stats-panel .app-dr-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 2px; padding: .2rem; height: auto; }
+.app-stats-panel .app-dr-item { width: auto; height: auto; min-width: 0; }
+.app-stats-panel .app-dr-item button { min-height: 44px; }
+@media (max-width: 48rem) {
+  .app-overview-bar { flex-wrap: wrap; gap: .2rem; }
+  .app-overview-bar .app-display-filters { width: 100%; }
+  .app-stats-panel .app-dr-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (min-width: 40.01rem) and (max-width: 48rem) {
+  .app-overview-bar .app-display-filters { width: min(20rem, calc(100% - 84px)); margin-right: auto; }
+}
 .app-stats-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .35rem; margin-block: .25rem .2rem; }
 .app-stats-grid > div { min-width: 0; padding: .45rem .35rem; text-align: center; overflow-wrap: anywhere; }
 .app-stat-label { line-height: 1.25; }

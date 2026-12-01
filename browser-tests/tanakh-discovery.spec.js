@@ -109,6 +109,10 @@ test('one localized credits link opens both local source licenses', async ({ pag
         const sources = await popup;
         await expect(sources.locator('html')).toHaveAttribute('lang', lang);
         await expect(sources.getByRole('heading', { name: label })).toBeVisible();
+        await expect(sources.locator('main')).toContainText(lang === 'he' ? 'עידן-דוד עיון' : 'Edan-David Eyon');
+        for (const name of ['Seth (Avi) Kadish', 'Erel Segal-Halevi', 'Benjamin Denckla']) {
+            await expect(sources.locator('main')).toContainText(name);
+        }
         await expect(sources.getByRole('link', { name: 'CC BY-SA 4.0' })).toBeVisible();
         await expect(sources.getByRole('link', { name: 'CC BY 4.0' })).toBeVisible();
         await sources.close();

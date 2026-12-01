@@ -46,8 +46,7 @@ const initialState = {
     isInputDirty: false,
     corpusSelection: null,
     searchTerm: '',
-    isValueTableOpen: false,
-    isValueTablePinned: false,
+    isValueTableOpen: true,
     mode: 'aleph-zero',
     textSize: 'sm',
     wordNumberingStart: 1,
@@ -107,7 +106,6 @@ function appReducer(state, action) {
             return {
                 ...state,
                 view: action.payload,
-                isValueTableOpen: state.isValueTablePinned,
                 pinnedWord: null,
                 hoveredWord: null,
                 searchTerm: '',
@@ -144,14 +142,8 @@ function appReducer(state, action) {
             return { ...state, copiedId: action.payload };
         case 'TOGGLE_VALUE_TABLE':
             return { ...state, isValueTableOpen: !state.isValueTableOpen };
-        case 'TOGGLE_VALUE_TABLE_PIN':
-            return { ...state, isValueTablePinned: !state.isValueTablePinned, isValueTableOpen: !state.isValueTablePinned };
-        case 'SET_VALUE_TABLE_OPEN':
-            return { ...state, isValueTableOpen: action.payload };
-        case 'DISMISS_VALUE_TABLE_PREVIEW':
-            return state.isValueTablePinned ? state : { ...state, isValueTableOpen: false };
         case 'CLOSE_VALUE_TABLE':
-            return { ...state, isValueTableOpen: false, isValueTablePinned: false };
+            return { ...state, isValueTableOpen: false };
         case 'TOGGLE_PRIMES_COLLAPSED':
             return { ...state, isPrimesCollapsed: !state.isPrimesCollapsed };
         case 'TOGGLE_STATS_COLLAPSED':

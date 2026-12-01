@@ -3,7 +3,7 @@ import fs from 'node:fs';
 const genesis = JSON.parse(fs.readFileSync('public/corpus/books/genesis.json', 'utf8'));
 const section = genesis.sections[74];
 
-test('display filters follow the active analysis panel and keep the selected layers', async ({ page }) => {
+test('one foldable text overview shares display filters across analysis views', async ({ page }) => {
     await page.goto('/?lang=en');
     const filters = page.getByRole('group', { name: 'Display filters' });
     await expect(filters).toHaveCount(0);
@@ -12,9 +12,21 @@ test('display filters follow the active analysis panel and keep the selected lay
     await tens.click();
     for (const view of ['Frequency', 'Details', 'Groups']) {
         await page.getByRole('button', { name: view, exact: true }).click();
-        await expect(page.locator('.app-analysis-results .app-results-header .app-display-filters')).toHaveCount(1);
+        await expect(page.locator('.app-overview-bar .app-display-filters')).toHaveCount(1);
         await expect(tens).toHaveAttribute('aria-pressed', 'false');
     }
+    const disclosure = page.locator('.app-stats-toggle');
+    await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.app-overview-counts bdi')).toHaveText(['1', '2', '7']);
+    await disclosure.click();
+    await expect(page.locator('.app-stat-value')).toHaveCount(7);
+    const root = page.locator('.app-dr-item button:enabled').first();
+    await root.click();
+    await disclosure.click();
+    await expect(page.locator('.app-distribution-card')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Clear digital root filter' }).click();
+    await disclosure.click();
+    await expect(root).toHaveAttribute('aria-pressed', 'false');
     await page.getByRole('button', { name: 'Research', exact: true }).click();
     await expect(filters).toHaveCount(0);
 });
@@ -105,12 +117,12 @@ for (const [width, lang, theme] of [[320, 'en', 'light'], [390, 'he', 'dark'], [
         await page.screenshot({ path: testInfo.outputPath('editor.png'), scale: 'css' });
         const legend = page.locator('.app-display-filters');
         expect(await editor.locator('.app-display-filters').count()).toBe(0);
-        const header = page.locator('.app-results-card .app-results-header');
-        await expect(header.locator('.app-display-filters')).toHaveCount(1);
-        const title = await header.getByRole('heading').boundingBox();
+        const overview = page.locator('.app-stats-panel');
+        await expect(overview.locator('.app-display-filters')).toHaveCount(1);
+        const toolbar = await overview.boundingBox();
         const filterBox = await legend.boundingBox();
-        if (width < 960) expect(filterBox.y).toBeGreaterThanOrEqual(title.y + title.height);
-        else expect(filterBox.x + filterBox.width).toBeLessThanOrEqual(title.x + 1);
+        expect(filterBox.x).toBeGreaterThanOrEqual(toolbar.x);
+        expect(filterBox.x + filterBox.width).toBeLessThanOrEqual(toolbar.x + toolbar.width + 1);
         const word = page.locator('.app-word-card').filter({ has: page.getByText('אור', { exact: true }) });
         const shared = word.locator('.word-value-group').filter({ has: page.getByText('105', { exact: true }) });
         await expect(shared.locator('.layer-mark')).toHaveCount(2);
