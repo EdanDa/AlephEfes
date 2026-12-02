@@ -1,3 +1,4 @@
+import TanakhNavigator from './components/TanakhNavigator.jsx';
 import LetterValues from './components/LetterValues.jsx';
 import PhoneAccess from './components/PhoneAccess.jsx';
 import ResetButton from './components/ResetButton.jsx';
@@ -5,7 +6,7 @@ import { flushSync } from 'react-dom';
 import { TEXT_SIZES, nextTextSize } from './state/textSizes.js';
 import { direction, switchLanguage, switchLanguageUrl, t, translateLabel } from './i18n/locale.js';
 import useLanguage, { BilingualLabel, LanguageProvider } from './i18n/LanguageContext.jsx';
-import React, { Suspense, lazy, useState, useMemo, useEffect, useRef, useCallback, useDeferredValue, useTransition, useLayoutEffect, memo } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback, useDeferredValue, useTransition, useLayoutEffect, memo } from 'react';
 import { Analytics } from '@vercel/analytics/react';
 import VirtualizedList from './components/VirtualizedList';
 import VirtualizedGroups from './components/VirtualizedGroups';
@@ -47,7 +48,7 @@ import { useHebrewInputSanitizer } from './hooks/useHebrewInputSanitizer';
 import { useAnchoredPopup } from './hooks/useAnchoredPopup.js';
 import { buildWordConnectionIndex as buildVisibleWordConnectionIndex, getConnectionValues, getPinnedClusters } from './core/wordConnections';
 
-const TanakhNavigator = lazy(() => import('./components/TanakhNavigator.jsx'));
+
 import OperatorExplorer from './components/OperatorExplorer.jsx';
 
 // -----------------------------------------------------------------------------
@@ -1980,9 +1981,7 @@ const App = () => {
                             } sourceBadge={corpusSelection && <SourceBadge selection={corpusSelection} song={selectedSong} isDarkMode={isDarkMode} />} />
                         </div>
                         {isTanakhOpen && (
-                            <Suspense fallback={<div className={`rounded-xl border p-8 mb-8 text-center ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-slate-300'}`}>{t("טוען תנ״ך…")}</div>}>
-                                <TanakhNavigator key={tanakhPanel.key} initialHit={tanakhPanel.hit} currentSelection={corpusSelection} isDarkMode={isDarkMode} onSelect={handleCorpusSelection} onOpen={openTanakhResult} />
-                            </Suspense>
+                            <TanakhNavigator key={tanakhPanel.key} initialHit={tanakhPanel.hit} currentSelection={corpusSelection} isDarkMode={isDarkMode} onSelect={handleCorpusSelection} onOpen={openTanakhResult} />
                         )}
                         <div className="app-input-toolbar">
                             <div className={`app-mode-toggle flex items-center p-1 rounded-full justify-self-start w-fit ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>

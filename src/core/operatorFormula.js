@@ -31,7 +31,7 @@ export function compileFormula(source, domain = 'word') {
     const tokens = [];
     const fields = new Set();
     const aggregates = [];
-    let insideCount = false;
+    let aggregateFields = null;
     const paired = domain === 'adjacent' || domain === 'repeat' || domain === 'mirror';
     let index = 0;
     const invalid = (at) => new Error(t`בדקו את הנוסחה בתו ${at + 1}.`);
@@ -47,14 +47,15 @@ export function compileFormula(source, domain = 'word') {
         if (!token) throw invalid(source.length);
         const key = token.text;
         if (key === 'count' || key === 'countForms') {
-            if (domain !== 'unit' || insideCount || tokens[index++]?.text !== '(') throw invalid(token.at);
-            insideCount = true;
+            if (domain !== 'unit' || aggregateFields || tokens[index++]?.text !== '(') throw invalid(token.at);
+            aggregateFields = new Set();
             const predicate = expression(1);
-            insideCount = false;
+            const predicateFields = [...aggregateFields];
+            aggregateFields = null;
             const end = tokens[index++];
             if (predicate.type !== 'boolean' || end?.text !== ')') throw invalid(end?.at ?? source.length);
             const slot = aggregates.length;
-            aggregates.push({ distinct: key === 'countForms', label: source.slice(token.at, end.at + 1), matches: predicate.read });
+            aggregates.push({ distinct: key === 'countForms', label: source.slice(token.at, end.at + 1), fields: predicateFields, matches: predicate.read });
             return { type: 'number', read: ctx => ctx.counts[slot] };
         }
         if (key === '(') {
@@ -77,8 +78,9 @@ export function compileFormula(source, domain = 'word') {
             return { type: 'number', read: ctx => ctx.b.pos - ctx.a.pos };
         }
         if ((!perUnit && !Object.hasOwn(wordMeasures, name)) || (second && (!paired || perUnit)) ||
-            (domain === 'unit' && !perUnit && !insideCount)) throw invalid(token.at);
+            (domain === 'unit' && !perUnit && !aggregateFields)) throw invalid(token.at);
         fields.add(key);
+        aggregateFields?.add(key);
         const part = perUnit ? 'unit' : second ? 'b' : 'a';
         return { type: name === 'form' || name === 'lemma' ? 'text' : 'number', read: ctx => ctx[part][name] };
     }
@@ -157,18 +159,23 @@ export function evaluateFormula(unit, query, compiled, { limit = Infinity, compa
             let total = 0;
             const forms = aggregate.distinct ? new Set() : null;
             const witnesses = [];
+            const readings = [];
+            const sample = [];
             for (const word of words) {
                 if (aggregate.matches({ a: word, unit: measures })) {
                     total++;
+                    if (limit !== Infinity && sample.length < 3 && !forms?.has(word.form)) sample.push(word.form);
                     forms?.add(word.form);
                     if (limit === Infinity) {
                         positions.add(word.pos);
-                        if (compiled.usesLemma) witnesses.push(word.pos);
+                        witnesses.push(word.pos);
+                        readings.push(aggregate.fields.map(field => [field, word[field] ?? measures[field]]));
                     }
                 }
             }
-            if (compiled.usesLemma && limit === Infinity) evidence.push({ label: aggregate.label, positions: witnesses });
-            return forms ? forms.size : total;
+            const count = forms ? forms.size : total;
+            evidence.push({ label: aggregate.label, distinct: aggregate.distinct, positions: witnesses, readings, count, sample });
+            return count;
         });
         const matched = compiled.matches({ unit: measures, counts });
         const values = compiled.fields.filter(key => Object.hasOwn(measures, key)).map(key => [key, measures[key]]);

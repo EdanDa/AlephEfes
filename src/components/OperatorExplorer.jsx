@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadCorpusManifest } from '../core/corpusData.js';
 import { searchOperators } from '../core/operatorSearch.js';
-import { candidateCount, hitParts, presetFor, groupCount, queryDescription, resultCounts, shuffleSummary } from '../core/researchOperators.js';
+import { candidateCount, countedMatches, conditionTitle, ruleName, wordAnnotations, hitParts, presetFor, groupCount, queryDescription, resultCounts, shuffleSummary } from '../core/researchOperators.js';
 import { locatorText, researchUnitLabel } from '../core/researchModel.js';
 import { normalizeTanakhSearchInput, normalizeTypedTanakhSearchInput } from '../core/searchInput.js';
 import { t } from '../i18n/locale.js';
@@ -13,8 +13,14 @@ import { UnitPassage } from './WordInspector';
 const pageSize = 15;
 
 function HitDescription({ hit, query }) {
-    return <span className="operator-hit">{hitParts(hit, query).map((part, index) =>
+    return <span className={hit.domain === 'unit' ? 'operator-hit operator-unit-hit' : 'operator-hit'}>{hitParts(hit, query).map((part, index) =>
         <bdi key={index}>{part}</bdi>)}</span>;
+}
+
+function QueryHeading({ query }) {
+    return <p className="research-query-heading"><strong>{ruleName(query)}</strong>
+        <span>{queryDescription(query)} · <bdo dir="ltr">{query.mode === 'aleph-zero' ? 'א=0' : 'א=1'}</bdo></span>
+    </p>;
 }
 
 function ResultUnit({ group, result, onBack, initialIndex }) {
@@ -24,6 +30,7 @@ function ResultUnit({ group, result, onBack, initialIndex }) {
     const hit = hits[index];
     const rule = presetFor(result.query);
     const fields = new Map(hit.values);
+    const notes = wordAnnotations(hit, result.query, unit);
     let positions = hit.positions;
     let range;
     if (rule?.id === 'repeatLattice') positions = [hit.position - fields.get('prevGap'), hit.position, hit.position + fields.get('nextGap')];
@@ -31,27 +38,32 @@ function ResultUnit({ group, result, onBack, initialIndex }) {
     if (rule?.id === 'prefixMeasuresWords') range = [1, hit.position];
     if (rule?.id === 'suffixMeasuresWords') range = [hit.position, unit.wordCount];
     return <>
-        <button type="button" onClick={onBack}>{t('חזרה לתוצאות')}</button>
-        <h3>{researchUnitLabel(unit)}</h3>
+        <header className="research-match-header">
+            <h3>{researchUnitLabel(unit)}</h3>
+            <button className="research-back" type="button" onClick={onBack}>{t('חזרה לתוצאות')}</button>
+        </header>
         {unit.source && <p>{locatorText(unit.source.locators.start)} – {locatorText(unit.source.locators.end)}</p>}
-        <p>{rule && <strong>{t(rule.label)} · </strong>}{queryDescription(result.query)}</p>
+        <QueryHeading query={result.query} />
         {hit.evidence?.length ? <>
             {unit.previousSection && fields.has('prevW') && <details>
                 <summary>{t('פרשיה {0} בספר · {1} מילים', unit.previousSection.ordinal, unit.previousWordCount)}</summary>
                 <p dir="rtl" lang="he">{unit.previousSection.calculationText}</p>
             </details>}
-            {!rule?.witnessLabels && <p><HitDescription hit={hit} query={result.query} /></p>}
-            <ul className="lemma-witnesses">{hit.evidence.map(({ label, positions }, i) => <li key={i}>
-                <strong>{rule?.witnessLabels ? t(rule.witnessLabels[i], unit.previousWordCount) : label}</strong>
-                {' · '}{positions.length ? positions.map(pos => <bdi key={pos}>{unit.tokens[pos - 1].word} ({pos}) </bdi>) : '—'}
-            </li>)}</ul>
+            <details className="research-evidence-details"><summary>{t('מופעים לפי תנאי')}</summary>
+                <ul className="research-evidence">{hit.evidence.map(({ label, distinct, positions, count }, i) => <li key={i}>
+                    <strong>{conditionTitle(rule, i, unit.previousWordCount)}</strong>
+                    <span className="research-condition-count">{countedMatches(count, distinct)}</span>
+                    {!rule && <code dir="ltr">{label}</code>}
+                    <div>{positions.length ? positions.map(pos => <bdi key={pos}>{unit.tokens[pos - 1].word} ({pos}) </bdi>) : '—'}</div>
+                </li>)}</ul>
+            </details>
         </> : <p><HitDescription hit={hit} query={result.query} /></p>}
         {hits.length > 1 && <div className="research-actions">
             <button disabled={!index} onClick={() => setIndex(index - 1)}>{t('הקודם')}</button>
             <span>{index + 1} / {hits.length}</span>
             <button disabled={index + 1 === hits.length} onClick={() => setIndex(index + 1)}>{t('הבא')}</button>
         </div>}
-        <UnitPassage unit={unit} position={hit.position} endPosition={hit.endPosition} positions={positions} range={range} showWords scrollOnOpen />
+        <UnitPassage unit={unit} position={hit.position} endPosition={hit.endPosition} positions={positions} range={range} annotations={notes} showWords scrollOnOpen />
     </>;
 }
 
@@ -81,7 +93,7 @@ export default function OperatorExplorer({ open, state }) {
 
     function update(changes) {
         running.current?.abort();
-        setQuery((current) => ({ ...current, ...changes }));
+        setQuery((current) => ({ ...current, ...(changes.formula !== undefined || changes.domain !== undefined ? { savedName: '' } : {}), ...changes }));
         setBusy(false); setResult(null); setComparisons(null); setError(''); setGroup(null); setPage(0);
     }
     function validate(checkSource = false) {
@@ -116,7 +128,7 @@ export default function OperatorExplorer({ open, state }) {
         }
     }
     if (!open) return null;
-    const chosenRule = result && presetFor(result.query);
+
     return <section className="research-panel app-results-card" aria-label={t('מחקר')}>
             <div className="research-screen-selector" role="group" aria-label={t('מחקר')}>
                 <button type="button" aria-pressed={screen === 'rules'} onClick={() => setScreen('rules')}>{t('כללי בדיקה')}</button>
@@ -154,10 +166,12 @@ export default function OperatorExplorer({ open, state }) {
                             <bdo dir="ltr">{item.query.mode === 'aleph-zero' ? 'א=0' : 'א=1'}</bdo> · {t('{0} התאמות', item.cases)}
                         </button>)}
                     </div>}
-                    <p>{chosenRule && <strong>{t(chosenRule.label)} · </strong>}{queryDescription(result.query)}</p>
+                    <QueryHeading query={result.query} />
                     <p role="status">{resultCounts(result)}</p>
-                    <p>{candidateCount(result)}</p>
-                    {result.expected !== null && <p>{shuffleSummary(result.expected)}</p>}
+                    <details className="research-count-details"><summary>{t('פרטי הספירה')}</summary>
+                        <p>{candidateCount(result)}</p>
+                        {result.expected !== null && <p>{shuffleSummary(result.expected)}</p>}
+                    </details>
                     <ul className="operator-results">{result.groups.slice(page * pageSize, (page + 1) * pageSize).map((row) =>
                         <li key={row.id}>
                             <header><strong>{researchUnitLabel(row)}</strong>

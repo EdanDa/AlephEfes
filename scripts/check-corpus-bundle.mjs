@@ -23,13 +23,13 @@ const entryMatches = [...indexHtml.matchAll(/<script[^>]+type="module"[^>]+src="
 assert(entryMatches.length === 1, `Expected one entry script, found ${entryMatches.length}`);
 const entryPath = path.join(DIST_PATH, entryMatches[0][1].replace(/^\//u, ''));
 const entrySource = fs.readFileSync(entryPath, 'utf8');
-assert(!entrySource.includes('sourceText'), 'Initial JavaScript bundle contains corpus records');
+const firstSection = JSON.parse(fs.readFileSync(path.join(CORPUS_PATH, 'books/genesis.json'), 'utf8')).sections[0];
+assert(![firstSection.sourceText, firstSection.calculationText].some(text => entrySource.includes(text)), 'Initial JavaScript bundle contains corpus records');
 assert(!entrySource.includes('mam-parsed-plus-ketiv-sections'), 'Initial JavaScript bundle contains corpus provenance payload');
 
 const assetsPath = path.join(DIST_PATH, 'assets');
 const navigatorChunks = fs.readdirSync(assetsPath).filter((name) => /^TanakhNavigator-.*\.js$/u.test(name));
-assert(navigatorChunks.length === 1, `Expected one lazy TanakhNavigator chunk, found ${navigatorChunks.length}`);
-assert(!indexHtml.includes(navigatorChunks[0]), 'Tanakh navigator was preloaded in initial HTML');
+assert(navigatorChunks.length === 0, 'Opening the reader must not require a deferred UI chunk');
 
 const bookFiles = fs.readdirSync(path.join(CORPUS_PATH, 'books')).filter((name) => name.endsWith('.json'));
 assert(bookFiles.length === 24, `Expected 24 external book files, found ${bookFiles.length}`);
@@ -54,4 +54,4 @@ for (const key of ['wordOccurrencesJson', 'tokenLocationsJson']) {
     assert(index.contentHash === fullCorpus.contentHash && index.sharedAnalysisHash === fullCorpus.sharedAnalysisHash, `Corpus index ${key} does not match the corpus`);
 }
 
-process.stdout.write(`Verified external corpus: 24 book files, one full-corpus download, and one lazy navigator chunk are outside the initial bundle.\n`);
+process.stdout.write(`Verified external corpus: 24 book files and the full-corpus download are outside the application bundle.\n`);

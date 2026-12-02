@@ -148,3 +148,15 @@ test('collections offer the reading catalog independently of research examples',
     await expect(options.getByRole('option', { name: 'Song of the Sea', exact: true })).toBeVisible();
     await expect(options.getByRole('option', { name: /Creation week|naming of Eve/i })).toHaveCount(0);
 });
+
+test('an open tab can open the reader after a deployment without reloading', async ({ page }) => {
+    await page.goto('/?lang=en');
+    await page.locator('.app-textarea').fill('אור');
+    await page.evaluate(() => { window.readerDocumentMarker = 'original'; });
+    // An older tab can lose access to its hashed UI assets after a new deployment.
+    await page.route('**/assets/*.js', route => route.abort());
+    await page.getByRole('button', { name: 'Open Tanakh', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'One section', exact: true })).toBeVisible({ timeout: 6000 });
+    await expect(page.locator('.app-textarea')).toHaveValue('אור');
+    expect(await page.evaluate(() => window.readerDocumentMarker)).toBe('original');
+});

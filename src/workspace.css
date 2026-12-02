@@ -367,8 +367,12 @@ html[dir="rtl"] body { direction: rtl; }
 [dir="rtl"] .catalog-menu small[dir="ltr"] { text-align: right; }
 .catalog-menu p { padding: .65rem; color: var(--menu-muted); }
 .tanakh-song-unit { white-space: pre-line; }
-.research-panel { direction: var(--ui-direction); color: inherit; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: .8rem; padding: clamp(1rem, 3vw, 2rem); }
-.dark .research-panel { background: #1f2937; border-color: #475569; }
+.research-panel {
+  --research-line: #cbd5e1; --research-surface: #f1f5f9; --research-muted: #475569;
+  direction: var(--ui-direction); color: inherit; background: white; border: 1px solid var(--research-line);
+  border-radius: .8rem; padding: clamp(.85rem, 2vw, 1.5rem); min-inline-size: 0;
+}
+.dark .research-panel { --research-line: #435063; --research-surface: #2b3646; --research-muted: #c2ccdb; background: #1f2937; }
 .research-panel h2 { font-size: calc(1.4 * var(--reading-font)); font-weight: 700; margin-bottom: 1rem; }
 .research-panel h3 { font-size: calc(1.15 * var(--reading-font)); font-weight: 700; }
 .research-panel > p { margin-block: .5rem; }
@@ -387,13 +391,31 @@ html[dir="rtl"] body { direction: rtl; }
 .operator-form select, .operator-form input { width: 100%; min-width: 0; font-weight: normal; }
 .operator-form input { min-height: 44px; padding: .45rem .75rem; border: 1px solid #94a3b8; border-radius: 8px; background: transparent; color: inherit; }
 .operator-form button[type="submit"] { background: #1d4ed8; border-color: #1d4ed8; color: white; font-weight: 600; }
-.operator-results { padding: 0; list-style: none; }
-.operator-results li + li { border-block-start: 1px solid #94a3b866; }
-.operator-results li { padding-block: .55rem; }
-.operator-results header { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem 1rem; }
-.operator-results header span { font-size: .9em; }
-.operator-results li button { display: block; text-align: start; max-width: 100%; padding: .4rem .6rem; border: 0; overflow-wrap: anywhere; }
-.operator-results li button:hover { background: #94a3b822; }
+.research-query-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .8rem; }
+.research-query-heading span, .research-count-details { color: var(--research-muted); font-size: .9em; }
+.research-count-details { margin-block: .25rem .85rem; }
+.research-evidence-details summary, .research-count-details summary, .formula-example summary { cursor: pointer; width: fit-content; }
+.formula-example p { margin-block: .4rem; }
+.operator-results { padding: 0; list-style: none; display: grid; gap: .55rem; }
+.operator-results li { border: 1px solid var(--research-line); border-radius: .7rem; padding: .5rem .75rem; min-width: 0; }
+.operator-results header { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem .75rem; padding-block: .2rem .35rem; }
+.operator-results header span { color: var(--research-muted); font-size: .85em; }
+.operator-results .operator-section-source { margin-inline-start: auto; }
+.operator-results li button { display: block; width: 100%; text-align: start; padding: .45rem .6rem; border: 0; border-radius: .45rem; background: var(--research-surface); overflow-wrap: anywhere; }
+.operator-results li button + button { margin-block-start: .2rem; }
+.operator-results li button:hover { box-shadow: inset 0 0 0 1px var(--research-line); }
+.research-panel button:focus-visible, .research-panel summary:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+.research-panel .research-back, .formula-example button { border-radius: 999px; padding-inline: 1rem; }
+.research-evidence { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .5rem; margin-block: .75rem; }
+.research-evidence li { background: var(--research-surface); border-radius: .55rem; padding: .55rem .75rem; overflow-wrap: anywhere; }
+.research-match-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-block: .5rem; }
+.research-evidence-details { margin-block: .65rem; }
+.research-evidence code { display: inline-block; max-inline-size: 100%; font-size: .85em; overflow-wrap: anywhere; }
+.research-evidence bdi { display: inline-block; margin-inline-end: .4rem; }
+.research-condition-count { font-variant-numeric: tabular-nums; font-size: .8em; color: var(--research-muted); margin-inline: .4rem; }
+.research-word-note { display: block; font-size: calc(.75 * var(--reading-font)); line-height: 1.35; max-inline-size: 24ch; color: var(--research-muted); overflow-wrap: anywhere; }
+.research-word-note > span { display: block; }
+.research-panel .research-token.research-current { line-height: 1.6; padding: .2rem .4rem; margin-inline: .12rem; outline-width: 2px; background: var(--research-surface); scroll-margin-block: 5rem; }
 @media (max-width: 540px) {
   .operator-form { grid-template-columns: minmax(0, 1fr); }
   .operator-form select { text-overflow: ellipsis; }
@@ -642,8 +664,10 @@ input:not([readonly]):not(:disabled), textarea:not([readonly]):not(:disabled),
   font-variant-numeric: tabular-nums; line-height: 1.4; direction: ltr;
 }
 .app-detail-summary .summary-prime-mark { font-size: .7em; vertical-align: middle; }
-.research-screen-selector { display: flex; flex-wrap: wrap; gap: .25rem; margin-block: .5rem 1rem; }
-.research-screen-selector button { border-radius: 999px; min-height: 44px; padding-inline: .85rem; }
+.operator-hit.operator-unit-hit { display: grid; gap: .15rem; }
+.operator-unit-hit bdi:first-child { font-weight: inherit; }
+.research-screen-selector { display: flex; inline-size: fit-content; max-width: 100%; gap: .15rem; padding: .2rem; background: var(--research-surface); border-radius: 999px; margin-block: .25rem 1rem; }
+.research-screen-selector button { border: 0; border-radius: 999px; line-height: 1.2; min-height: 44px; padding-inline: .85rem; }
 .research-screen-selector button[aria-pressed="true"] { background: #2563eb; color: white; }
 .mapping-comparison { max-width: 48rem; margin: auto; }
 .mapping-comparison table { width: 100%; table-layout: fixed; margin-block: .7rem; }

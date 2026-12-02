@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { domains, pairMeasures, unitMeasures, wordMeasures } from '../core/operatorFormula.js';
-import { operatorCatalog } from '../core/operatorCatalog.js';
+import { eveNamingExample, operatorCatalog } from '../core/operatorCatalog.js';
 import CatalogPicker from './CatalogPicker.jsx';
 import { t } from '../i18n/locale.js';
 
@@ -38,7 +38,7 @@ export default function FormulaEditor({ query, update, validate }) {
             if (items.some(item => item.name === label)) { setMessage(t('שם זה כבר שמור. בחרו שם אחר.')); return; }
             const next = [...items, { name: label, formula: query.formula, domain: query.domain }];
             localStorage.setItem(libraryKey, JSON.stringify(next));
-            setLibrary(next); setMessage(t('האופרטור נשמר בדפדפן זה.'));
+            setLibrary(next); update({ savedName: label }); setMessage(t('האופרטור נשמר בדפדפן זה.'));
         } catch { setMessage(t('השמירה בדפדפן נכשלה.')); }
     }
     const options = (list, prefix = '') => Object.entries(list).map(([key, label]) =>
@@ -47,13 +47,19 @@ export default function FormulaEditor({ query, update, validate }) {
         <CatalogPicker label={t('בחירת כלל')} placeholder={t('הגדרה חופשית')} value={currentRule?.id || ''}
             options={[{ id: '', label: t('הגדרה חופשית') }, ...Object.keys(domains).flatMap(domain =>
                 operatorCatalog.filter(rule => rule.domain === domain).map(rule => ({
-                    id: rule.id, label: t(rule.label), detail: rule.formula, detailDir: 'ltr', group: t(domains[domain]),
+                    id: rule.id, label: t(rule.shortName), detail: t(rule.label), keywords: rule.formula, group: t(domains[domain]),
                 })))]} onChoose={id => {
             const rule = operatorCatalog.find(item => item.id === id);
             update({ domain: rule?.domain || 'word', formula: rule?.formula || '', ...(rule?.scope ? { scope: rule.scope } : {}) });
             setName(''); setMessage('');
         }} />
-        {currentRule?.description && <p>{t(currentRule.description)}</p>}
+        <details className="formula-example">
+            <summary>{t('דוגמה מהמקרא')}</summary>
+            <p>{t(eveNamingExample.description)}</p>
+            <button type="button" aria-pressed={query.formula === eveNamingExample.formula && query.domain === eveNamingExample.domain} onClick={() => update({ domain: eveNamingExample.domain, formula: eveNamingExample.formula, scope: eveNamingExample.scope, word: '' })}>
+                {t(eveNamingExample.label)}
+            </button>
+        </details>
         <label>{t('מה בודקים')}<select value={query.domain} onChange={e => update({ domain: e.target.value })}>
             {Object.entries(domains).map(([id, label]) => <option key={id} value={id}>{t(label)}</option>)}
         </select></label>
@@ -75,7 +81,7 @@ export default function FormulaEditor({ query, update, validate }) {
         <details className="formula-library"><summary>{t('האופרטורים שלי')}</summary>
             {library.length > 0 && <label>{t('טעינת הגדרה שמורה')}<select value="" onChange={e => {
                 const item = library.find(row => row.name === e.target.value);
-                if (item) { update({ formula: item.formula, domain: item.domain }); setName(''); setMessage(''); }
+                if (item) { update({ formula: item.formula, domain: item.domain, savedName: item.name }); setName(''); setMessage(''); }
             }}><option value="">{t('בחרו הגדרה')}</option>{library.map(row => <option key={row.name}>{row.name}</option>)}</select></label>}
             <label>{t('שם לשמירה')}<input value={name} maxLength={80} onChange={e => { setName(e.target.value); setMessage(''); }} /></label>
             <button type="button" disabled={!name.trim() || !query.formula.trim()} onClick={save}>{t('שמור הגדרה')}</button>

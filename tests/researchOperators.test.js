@@ -3,9 +3,9 @@ import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { compileFormula, evaluateFormula } from '../src/core/operatorFormula.js';
-import { operatorCatalog } from '../src/core/operatorCatalog.js';
+import { eveNamingExample, operatorCatalog } from '../src/core/operatorCatalog.js';
 import { makeResearchUnit } from '../src/core/researchModel.js';
-import { hitParts } from '../src/core/researchOperators.js';
+import { hitParts, wordAnnotations } from '../src/core/researchOperators.js';
 import census from '../src/core/researchOperatorCensus.json' with { type: 'json' };
 
 const corpus = file => JSON.parse(readFileSync(`public/corpus/${file}`, 'utf8'));
@@ -89,8 +89,9 @@ test('every catalog formula reproduces the independent census in both alphabets'
     const manifest = corpus('manifest.json');
     assert.equal(census.corpusHash, manifest.contentHash);
     for (const mode of Object.keys(census.modes)) {
-        assert.deepEqual(operatorCatalog.map(rule => rule.id).sort(), Object.keys(census.modes[mode]).sort());
-        const plans = operatorCatalog.map(({id, domain, formula}) => ({ id, domain, compiled: compileFormula(formula, domain), cases: 0, units: 0, positions: createHash('sha256') }));
+        const definitions = [...operatorCatalog, eveNamingExample];
+        assert.deepEqual(definitions.map(rule => rule.id).sort(), Object.keys(census.modes[mode]).sort());
+        const plans = definitions.map(({id, domain, formula}) => ({ id, domain, compiled: compileFormula(formula, domain), cases: 0, units: 0, positions: createHash('sha256') }));
         let units = 0, words = 0;
         for (const { file, slug } of manifest.divisions.flatMap(d => d.books)) {
             const lemmas = corpus("lemmas/" + slug + ".json").sections;
@@ -143,7 +144,7 @@ test('Genesis 3:16 supplies the preceding-unit target for the naming passage', (
 test('the Eve rule follows inflected אשה occurrences from the start of Genesis', () => {
     const { sections } = corpus('books/genesis.json');
     const annotations = corpus('lemmas/genesis.json').sections;
-    const named = operatorCatalog.find(rule => rule.id === 'eveNaming');
+    const named = eveNamingExample;
     const previousWordCount = sections[8].wordCount;
     assert.equal(previousWordCount, 16);
     assert.deepEqual(annotations[8][1], ['802', 14]);
@@ -167,4 +168,18 @@ test('distinct spelling counts and missing annotations do not create extra witne
     assert.equal(run(unit, 'lemma != "802"').cases, 1);
     const first = makeResearchUnit('חוה חי', 'aleph-zero', { lemmas: [['2332', 1], ['2416 a', 1]] });
     assert.equal(run(first, rule.formula, rule.domain).cases, 0);
+});
+
+test('unit results name the two counts and attach each to its own matching word and layers', () => {
+    const unit = makeResearchUnit('ב אב', 'aleph-one');
+    const rule = operatorCatalog.find(item => item.id === 'bothDimensions');
+    const [preview] = run(unit, rule.formula, rule.domain, '', { limit: 5 }).hits;
+    assert.deepEqual(hitParts(preview, rule), ['מספר המילים = 2 · מופע אחד · ב', 'מספר האותיות = 3 · מופע אחד · אב']);
+    const hit = run(unit, rule.formula, rule.domain).hits[0];
+    const notes = wordAnnotations(hit, rule, unit);
+    assert.match(notes.get(1)[0], /מספר המילים.*יחידות.*2/);
+    assert.match(notes.get(2)[0], /מספר האותיות.*יחידות.*3/);
+    const shared = makeResearchUnit('ב ב', 'aleph-one');
+    const both = run(shared, rule.formula, rule.domain).hits[0];
+    assert.equal(wordAnnotations(both, rule, shared).get(1).length, 2);
 });

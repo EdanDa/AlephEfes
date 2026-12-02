@@ -6,7 +6,7 @@ import { findCorpusOccurrences, loadPassageUnits, loadResearchBook, sectionResea
 
 const centerLabel = (positions) => positions.length === 2 ? t`בין ${positions[0]} ל־${positions[1]}` : positions[0] || t('אין');
 
-export function UnitPassage({ unit, position, endPosition, positions, range, word, showWords, showLetters, showCenters, scrollOnOpen = false }) {
+export function UnitPassage({ unit, position, endPosition, positions, range, annotations, word, showWords, showLetters, showCenters, scrollOnOpen = false }) {
     const selected = useRef(null);
     const highlighted = useMemo(() => new Set(positions), [positions]);
     const previous = useRef(null);
@@ -19,6 +19,9 @@ export function UnitPassage({ unit, position, endPosition, positions, range, wor
                     const number = token.letterStart + index;
                     return <React.Fragment key={number}><span data-letter-position={number} className={`research-letter ${showCenters && unit.letterCenter.includes(number) ? 'research-center' : ''}`}>{showLetters && <small dir="ltr">{number}</small>}{letter}</span>{showCenters && unit.letterCenter.length === 2 && number === unit.letterCenter[0] && <span className="research-center-divider" aria-label={t("מרכז בין אותיות")}>│</span>}</React.Fragment>;
                 })}</span> : token.word}
+                {annotations?.get(token.position)?.map(note => <small key={note} dir="auto" className="research-word-note">
+                    {note.split(' · ').map((part, i) => <span key={i}>{part}</span>)}
+                </small>)}
             </span>{showCenters && unit.wordCenter.length === 2 && token.position === unit.wordCenter[0] && <span className="research-center-divider" aria-label={t("מרכז בין מילים")}>│</span>}{' '}
         </React.Fragment>)}
     </div>;
