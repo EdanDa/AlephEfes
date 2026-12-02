@@ -332,7 +332,7 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
                                     <div className="tanakh-song-unit" key={section.id}>{ketivReadingText(section, true)}</div>
                                 ) : readingText)}
                             </div>
-                            <div className="tanakh-actions mt-4 flex justify-end">
+                            <div className="tanakh-actions mt-4">
                                 {containingSong && !fullSong && <button type="button" onClick={() => onOpen(containingSong)}>
                                     <SongLabel song={containingSong} openAction />
                                 </button>}
