@@ -229,17 +229,17 @@ for (const scope of ['section', 'range']) {
     test(`source ${scope} and mode survive navigator reopening and page reload`, async ({ page }) => {
         await open(page, '');
         await page.getByRole('button', { name: 'פתח תנ״ך', exact: true }).click();
-        await expect(page.locator('.tanakh-actions button')).toBeVisible();
+        await expect(page.locator('.tanakh-actions').getByRole('button', { name: /^נתח/ })).toBeVisible();
         const scopeLabel = scope === 'section' ? 'פרשיה אחת' : 'טווח פרשיות';
         await page.getByRole('button', { name: scopeLabel, exact: true }).click();
         await page.locator(scope === 'section' ? '#tanakh-section' : '#tanakh-range-start').selectOption('3');
         if (scope === 'range') await page.locator('#tanakh-range-end').selectOption('5');
-        await page.locator('.tanakh-actions button').click();
+        await page.locator('.tanakh-actions').getByRole('button', { name: /^נתח/ }).click();
         await ready(page);
         const inputText = await page.locator('textarea').inputValue();
         await page.getByRole('button', { name: 'סגור תנ״ך', exact: true }).click();
         await page.getByRole('button', { name: 'פתח תנ״ך', exact: true }).click();
-        await expect(page.locator('.tanakh-actions button')).toBeVisible();
+        await expect(page.locator('.tanakh-actions').getByRole('button', { name: /^נתח/ })).toBeVisible();
         await expect(page.getByRole('button', { name: scopeLabel, exact: true })).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator(scope === 'section' ? '#tanakh-section' : '#tanakh-range-start')).toHaveValue('3');
         await page.getByRole('button', { name: 'א=1', exact: true }).click();

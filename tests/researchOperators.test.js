@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { compileFormula, evaluateFormula } from '../src/core/operatorFormula.js';
@@ -89,13 +90,18 @@ test('every catalog formula reproduces the independent census in both alphabets'
     assert.equal(census.corpusHash, manifest.contentHash);
     for (const mode of Object.keys(census.modes)) {
         assert.deepEqual(operatorCatalog.map(rule => rule.id).sort(), Object.keys(census.modes[mode]).sort());
-        const plans = operatorCatalog.map(({id, domain, formula}) => ({ id, domain, compiled: compileFormula(formula, domain), cases: 0, units: 0 }));
+        const plans = operatorCatalog.map(({id, domain, formula}) => ({ id, domain, compiled: compileFormula(formula, domain), cases: 0, units: 0, positions: createHash('sha256') }));
         let units = 0, words = 0;
         for (const { file } of manifest.divisions.flatMap(d => d.books)) {
-            for (const source of corpus(file).sections) {
-                const unit = makeResearchUnit(source.calculationText, mode, { source }); units++; words += unit.wordCount;
+            const sections = corpus(file).sections;
+            for (const [i, source] of sections.entries()) {
+                const unit = makeResearchUnit(source.calculationText, mode, { source, previousWordCount: sections[i - 1]?.wordCount, nextWordCount: sections[i + 1]?.wordCount }); units++; words += unit.wordCount;
                 for (const plan of plans) {
-                    const row = evaluateFormula(unit, plan, plan.compiled, { limit: 0 });
+                    const row = evaluateFormula(unit, plan, plan.compiled);
+                    const witnesses = row.hits.map(hit => hit.domain === 'unit' ? hit.positions.slice().sort((a, b) => a - b)
+                        : [hit.position, hit.endPosition].filter(value => value !== undefined));
+                    witnesses.sort((a, b) => a[0] - b[0] || (a[1] ?? 0) - (b[1] ?? 0));
+                    plan.positions.update(witnesses.map(positions => positions.join(',')).join(';') + '\n');
                     plan.cases += row.cases;
                     if (row.cases) plan.units++;
                 }
@@ -104,7 +110,31 @@ test('every catalog formula reproduces the independent census in both alphabets'
         assert.deepEqual([units, words], [census.units, census.words]);
         for (const plan of plans) {
             const reference = census.modes[mode][plan.id];
+            assert.equal(plan.positions.digest('hex'), reference.witnessPositionsHash, mode + ' ' + plan.id);
             assert.deepEqual([plan.cases, plan.units], [reference.cases, reference.units], plan.id);
         }
+    }
+});
+
+test('pos0 and pos - 1 agree for both words and for the shuffled expectation', () => {
+    const unit = makeResearchUnit('ב א א אב', 'aleph-zero');
+    const result = formula => run(unit, formula, 'word', '', { compareOrder: true });
+    const direct = result('U = pos0'), offset = result('U = pos - 1');
+    assert.deepEqual(direct.hits.map(h => h.position), offset.hits.map(h => h.position));
+    assert.equal(direct.expected, offset.expected);
+    assert.equal(run(unit, 'b.pos0 = pos', 'adjacent').cases, 3);
+    assert.equal(run(unit, 'pos0 = 0').hits[0].position, 1);
+});
+
+test('Genesis 3:16 supplies the preceding-unit target for the naming passage', () => {
+    const sections = corpus('books/genesis.json').sections;
+    const formula = operatorCatalog.find(rule => rule.id === 'previousWordCount').formula;
+    const preceding = sections[8].calculationText.split(' ').length;
+    assert.equal(preceding, 16);
+    for (const [mode, expected] of [['aleph-zero', [53, 59]], ['aleph-one', []]]) {
+        const unit = makeResearchUnit(sections[9].calculationText, mode, { previousWordCount: preceding });
+        const relevant = run(unit, formula).hits.filter(hit => ['חוה', 'חי'].includes(hit.word));
+        assert.deepEqual(relevant.map(hit => hit.position), expected);
+        assert.equal(unit.tokens[51].word, 'אשתו');
     }
 });

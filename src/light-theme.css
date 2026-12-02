@@ -63,7 +63,6 @@
     .app-color-petal:hover { box-shadow: 0 0 0 2px currentColor; z-index: 1; }
 }
 @media (max-width: 40rem) {
-    .app-color-picker { position: static; transform: none; width: 100%; height: auto; }
-    .app-color-petals { display: flex; flex-wrap: wrap; justify-content: center; }
-    .app-color-petal { position: relative; inset: auto; transform: none; width: 36px; height: 36px; border: 7px solid transparent; background-clip: padding-box !important; box-shadow: none; }
+    .app-color-picker { position: relative; left: auto; top: auto; transform: none; margin: .3rem auto; width: 106px; height: 106px; }
+    .app-color-petal { width: 32px; height: 32px; left: calc(50% + var(--petal-x) * 35px); top: calc(50% + var(--petal-y) * 35px); }
 }

@@ -11,7 +11,8 @@ export async function loadResearchBook(slug) {
 export function sectionResearchUnit(loaded, ordinal, mode) {
     const section = loaded.data.sections[ordinal - 1];
     if (!section || section.ordinal !== ordinal) throw new Error(t('פרשיה לא מוכרת'));
-    return makeResearchUnit(section.calculationText, mode, { id: section.id, label: t`${t(loaded.book.name)} · פרשיה ${ordinal}`,
+    return makeResearchUnit(section.calculationText, mode, { id: section.id, previousWordCount: loaded.data.sections[ordinal - 2]?.wordCount,
+        nextWordCount: loaded.data.sections[ordinal]?.wordCount, label: t`${t(loaded.book.name)} · פרשיה ${ordinal}`,
         source: { ...section, sourceFile: loaded.data.sourceFile, bookSlug: loaded.book.slug, bookName: loaded.book.name, boundaryBefore: loaded.data.sections[ordinal - 2]?.boundaryAfter || null, corpus: loaded.corpus } });
 }
 export async function loadPassageUnits(text, mode, selection) {

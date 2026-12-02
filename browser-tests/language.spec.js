@@ -203,7 +203,7 @@ for (const [width, height] of [[320, 740], [390, 844], [820, 850], [1280, 800]])
     });
 }
 
-test('the centered globe and the Hebrew reading order survive an English interface', async ({ page }) => {
+test('the grouped language switch and the Hebrew reading order survive an English interface', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('alephEfes:session', JSON.stringify({
         version: 2, text: 'בראשית ברא אלהים את השמים', mode: 'aleph-zero',
         corpusSelection: null, preferences: {},
@@ -213,11 +213,11 @@ test('the centered globe and the Hebrew reading order survive an English interfa
     await expect(globe).toHaveText('🌐');
     for (const width of [390, 1100]) {
         await page.setViewportSize({ width, height: 800 });
-        const centerOffset = await globe.evaluate((node) => {
-            const rect = node.getBoundingClientRect();
-            return Math.abs(rect.left + rect.width / 2 - document.documentElement.clientWidth / 2);
-        });
-        expect(centerOffset).toBeLessThanOrEqual(2);
+        const tools = page.locator('.app-top-tools');
+        await expect(tools.getByRole('link', { name: 'עברית' })).toBeVisible();
+        const title = await page.locator('.app-title').boundingBox();
+        const bar = await tools.boundingBox();
+        expect(title.y + title.height).toBeLessThan(bar.y);
     }
     await expect(page.getByRole('heading', { name: 'א=0', exact: true })).toBeVisible();
     await page.getByPlaceholder('Search for a word or value, e.g. 20+11', { exact: true }).fill('בראשית');

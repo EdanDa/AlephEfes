@@ -116,7 +116,7 @@ test('the ruler remembers both choices and shares the workspace navigation witho
     await expect(page.locator('.app-title')).toBeFocused();
     expect(await page.evaluate(() => scrollY)).toBe(0);
     await page.keyboard.press('Tab');
-    await expect(page.locator('.app-language-switch')).toBeFocused();
+    await expect(page.locator('.app-repository-link')).toBeFocused();
 });
 
 const desktopCases = ['light', 'dark'].flatMap(theme => [1280, 1440, 1920].map(width => ({ theme, width })));

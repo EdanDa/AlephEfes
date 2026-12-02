@@ -5,9 +5,11 @@ const letterCount = valueEquals('L');
 
 export const operatorCatalog = [
     { id: 'wordCount', label: 'ערך המילה שווה למספר המילים ביחידה', domain: 'word', formula: wordCount },
+    { id: 'previousWordCount', label: 'ערך המילה שווה למספר המילים ביחידה הקודמת', domain: 'word', formula: valueEquals('prevW') },
+    { id: 'nextWordCount', label: 'ערך המילה שווה למספר המילים ביחידה הבאה', domain: 'word', formula: valueEquals('nextW') },
     { id: 'letterCount', label: 'ערך המילה שווה למספר האותיות ביחידה', domain: 'word', formula: letterCount },
     { id: 'wordPosition', label: 'ערך המילה שווה למיקומה (מ־1)', domain: 'word', formula: valueEquals('pos') },
-    { id: 'zeroAddress', label: 'ערך המילה שווה לכתובתה (מ־0)', domain: 'word', formula: valueEquals('pos - 1') },
+    { id: 'zeroAddress', label: 'ערך המילה שווה לכתובתה (מ־0)', domain: 'word', formula: valueEquals('pos0') },
     { id: 'sectionOrdinal', label: 'ערך המילה שווה למספר הפרשיה בספר', domain: 'word', formula: valueEquals('section') },
     { id: 'letterStart', label: 'ערך המילה שווה למיקום האות הראשונה שלה', domain: 'word', formula: valueEquals('start') },
     { id: 'letterEnd', label: 'ערך המילה שווה למיקום האות האחרונה שלה', domain: 'word', formula: valueEquals('end') },

@@ -104,7 +104,7 @@ test('catalog rules can be edited and whole-unit results count the unit once', a
     const rules = panel.getByRole('combobox', { name: 'Choose a rule' });
     await rules.click();
     const choices = panel.getByRole('listbox', { name: 'Choose a rule' });
-    await expect(choices.getByRole('option')).toHaveCount(23);
+    await expect(choices.getByRole('option')).toHaveCount(25);
     await rules.fill('distance between');
     await rules.press('Enter');
     await expect(panel.getByLabel('Evaluate for')).toHaveValue('repeat');
@@ -162,4 +162,41 @@ test('a longer section opens the first remaining occurrence after the preview', 
     await expect(region.locator('.operator-hit')).toContainText('Word 6');
     await region.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(region.locator('.operator-hit')).toContainText('Word 7');
+});
+
+test('comparison keeps the editor mapping and distinguishes Eve from living under א=1', async ({ page }) => {
+    await open(page, { text: 'חוה חי', url: '/?lang=en' });
+    await page.getByRole('button', { name: 'Research', exact: true }).click();
+    const view = page.getByRole('region', { name: 'Research' });
+    await view.getByRole('button', { name: 'Compare mappings' }).click();
+    const table = view.getByRole('table', { name: 'Compare mappings' });
+    for (const [label, values] of [['Text totals', [32, 37]], ['חוה', [16, 19]], ['חי', [16, 18]]]) {
+        const group = table.locator('tbody').filter({ has: page.getByText(label, { exact: true }) });
+        const readings = group.getByRole('row');
+        for (let i = 0; i < 2; i++) await expect(readings.nth(i + 1).getByRole('cell').first()).toHaveText(String(values[i]));
+    }
+    await view.getByLabel('Filter by spelling').fill('חי');
+    await expect(table.locator('tbody')).toHaveCount(2);
+    await view.getByRole('button', { name: 'Research rules' }).click();
+    await view.getByLabel('Operator formula').fill('U = 16');
+    await view.getByLabel('Search scope').selectOption('passage');
+    await view.getByLabel('Calculation mode').selectOption('both');
+    await view.getByRole('button', { name: 'Find matches' }).click();
+    const modes = view.getByRole('group', { name: 'Compare mappings' });
+    await expect(modes.getByRole('button').first()).toContainText('Matches: 2');
+    await modes.getByRole('button').last().click();
+    await expect(view.getByRole('status')).toContainText('Matches: 0.');
+    await expect(page.locator('.app-mode-toggle button').first()).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('an equally spaced repeat highlights all three witnesses in the passage', async ({ page }) => {
+    await open(page, { text: 'א ב א ג א', url: '/?lang=en' });
+    await page.getByRole('button', { name: 'Research', exact: true }).click();
+    const view = page.getByRole('region', { name: 'Research' });
+    await view.getByLabel('Operator formula').fill('prevGap = nextGap');
+    await view.getByLabel('Search scope').selectOption('passage');
+    await view.getByRole('button', { name: 'Find matches' }).click();
+    await view.locator('.operator-results button').click();
+    await expect(view.locator('.research-current')).toHaveCount(3);
+    expect(await view.locator('.research-current').evaluateAll(tokens => tokens.map(token => token.dataset.wordPosition))).toEqual(['1', '3', '5']);
 });

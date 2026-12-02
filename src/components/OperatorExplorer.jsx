@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadCorpusManifest } from '../core/corpusData.js';
 import { searchOperators } from '../core/operatorSearch.js';
-import { candidateCount, hitParts, groupCount, queryDescription, resultCounts, shuffleSummary } from '../core/researchOperators.js';
+import { candidateCount, hitParts, presetFor, groupCount, queryDescription, resultCounts, shuffleSummary } from '../core/researchOperators.js';
 import { locatorText, researchUnitLabel } from '../core/researchModel.js';
 import { normalizeTanakhSearchInput, normalizeTypedTanakhSearchInput } from '../core/searchInput.js';
 import { t } from '../i18n/locale.js';
 import { compileFormula, evaluateFormula } from '../core/operatorFormula.js';
 import FormulaEditor from './FormulaEditor';
+import MappingComparison from './MappingComparison';
 import { UnitPassage } from './WordInspector';
 
 const pageSize = 15;
@@ -21,18 +22,26 @@ function ResultUnit({ group, result, onBack, initialIndex }) {
     const [index, setIndex] = useState(initialIndex);
     const hits = useMemo(() => evaluateFormula(unit, result.query, compileFormula(result.query.formula, result.query.domain)).hits, [unit, result.query]);
     const hit = hits[index];
+    const rule = presetFor(result.query);
+    const fields = new Map(hit.values);
+    let positions = hit.positions;
+    let range;
+    if (rule?.id === 'repeatLattice') positions = [hit.position - fields.get('prevGap'), hit.position, hit.position + fields.get('nextGap')];
+    if (rule?.id === 'centerSeam') positions = [hit.position, hit.position + 1];
+    if (rule?.id === 'prefixMeasuresWords') range = [1, hit.position];
+    if (rule?.id === 'suffixMeasuresWords') range = [hit.position, unit.wordCount];
     return <>
         <button type="button" onClick={onBack}>{t('חזרה לתוצאות')}</button>
         <h3>{researchUnitLabel(unit)}</h3>
         {unit.source && <p>{locatorText(unit.source.locators.start)} – {locatorText(unit.source.locators.end)}</p>}
-        <p>{queryDescription(result.query)}</p>
+        <p>{chosenRule && <strong>{t(chosenRule.label)} · </strong>}{queryDescription(result.query)}</p>
         <p><HitDescription hit={hit} query={result.query} /></p>
         {hits.length > 1 && <div className="research-actions">
             <button disabled={!index} onClick={() => setIndex(index - 1)}>{t('הקודם')}</button>
             <span>{index + 1} / {hits.length}</span>
             <button disabled={index + 1 === hits.length} onClick={() => setIndex(index + 1)}>{t('הבא')}</button>
         </div>}
-        <UnitPassage unit={unit} position={hit.position} endPosition={hit.endPosition} positions={hit.positions} showWords scrollOnOpen />
+        <UnitPassage unit={unit} position={hit.position} endPosition={hit.endPosition} positions={positions} range={range} showWords scrollOnOpen />
     </>;
 }
 
@@ -41,6 +50,8 @@ export default function OperatorExplorer({ open, state }) {
     const [books, setBooks] = useState([]), [bookError, setBookError] = useState(false), [retry, setRetry] = useState(0);
     const [result, setResult] = useState(null), [group, setGroup] = useState(null), [page, setPage] = useState(0);
     const [busy, setBusy] = useState(false), [error, setError] = useState('');
+    const [screen, setScreen] = useState('rules');
+    const [comparisons, setComparisons] = useState(null);
     const running = useRef(null);
     useEffect(() => {
         if (!open || books.length) return;
@@ -55,13 +66,13 @@ export default function OperatorExplorer({ open, state }) {
     useEffect(() => {
         if (query.scope !== 'passage') return;
         running.current?.abort();
-        setBusy(false); setResult(null); setGroup(null);
+        setBusy(false); setResult(null); setComparisons(null); setGroup(null);
     }, [state.text, state.corpusSelection, query.scope]);
 
     function update(changes) {
         running.current?.abort();
         setQuery((current) => ({ ...current, ...changes }));
-        setBusy(false); setResult(null); setError(''); setGroup(null); setPage(0);
+        setBusy(false); setResult(null); setComparisons(null); setError(''); setGroup(null); setPage(0);
     }
     function validate(checkSource = false) {
         try {
@@ -78,11 +89,16 @@ export default function OperatorExplorer({ open, state }) {
         running.current?.abort();
         const controller = new AbortController();
         running.current = controller;
-        setBusy(true); setResult(null); setError(''); setGroup(null); setPage(0);
+        setBusy(true); setResult(null); setComparisons(null); setError(''); setGroup(null); setPage(0);
         try {
             const request = { ...query, word: query.domain === 'unit' ? '' : query.word.trim(), bookName: books.find((book) => book.slug === query.scope)?.name };
-            const found = await searchOperators(request, state.text, state.corpusSelection, controller.signal);
-            if (!controller.signal.aborted) setResult(found);
+            const found = [];
+            for (const mode of query.mode === 'both' ? ['aleph-zero', 'aleph-one'] : [query.mode]) {
+                found.push(await searchOperators({ ...request, mode }, state.text, state.corpusSelection, controller.signal));
+                if (controller.signal.aborted) return;
+            }
+            setResult(found[0]);
+            if (found.length === 2) setComparisons(found);
         } catch (failure) {
             if (!controller.signal.aborted) setError(failure.message);
         } finally {
@@ -90,9 +106,13 @@ export default function OperatorExplorer({ open, state }) {
         }
     }
     if (!open) return null;
-    return <>
-        <section className="research-panel app-results-card" aria-label={t('מחקר')}>
-            <h2>{t('כללי בדיקה')}</h2>
+    const chosenRule = result && presetFor(result.query);
+    return <section className="research-panel app-results-card" aria-label={t('מחקר')}>
+            <div className="research-screen-selector" role="group" aria-label={t('מחקר')}>
+                <button type="button" aria-pressed={screen === 'rules'} onClick={() => setScreen('rules')}>{t('כללי בדיקה')}</button>
+                <button type="button" aria-pressed={screen === 'compare'} onClick={() => setScreen('compare')}>{t('השוואת שיטות')}</button>
+            </div>
+            {screen === 'compare' ? <MappingComparison state={state} /> : <>
             {group ? <ResultUnit key={group.row.id} group={group.row} initialIndex={group.index} result={result} onBack={() => setGroup(null)} /> : <>
                 <form className="operator-form" onSubmit={search}>
                     <FormulaEditor query={query} update={update} validate={validate} />
@@ -102,7 +122,7 @@ export default function OperatorExplorer({ open, state }) {
                         <optgroup label={t('ספר')}>{books.map((book) => <option key={book.slug} value={book.slug}>{t(book.name)}</option>)}</optgroup>
                     </select></label>
                     <label>{t('מצב חישוב')}<select value={query.mode} onChange={e => update({ mode: e.target.value })}>
-                        <option value="aleph-zero">א=0</option><option value="aleph-one">א=1</option>
+                        <option value="aleph-zero">א=0</option><option value="aleph-one">א=1</option><option value="both">{t('שתי השיטות')}</option>
                     </select></label>
                     {query.domain !== 'unit' && <label>{t('כתיב מדויק (רשות)')}<input dir="rtl" lang="he" value={query.word} pattern="[א-ת]+ *" autoComplete="off"
                         onChange={(e) => update({ word: normalizeTypedTanakhSearchInput(e.target.value) })}
@@ -118,7 +138,13 @@ export default function OperatorExplorer({ open, state }) {
                 {error && <p role="alert">{error}</p>}
                 {result && <>
                     <h3>{t('תוצאות החיפוש')}</h3>
-                    <p>{queryDescription(result.query)}</p>
+                    {comparisons && <div className="research-screen-selector" role="group" aria-label={t('השוואת שיטות')}>
+                        {comparisons.map(item => <button key={item.query.mode} type="button" aria-pressed={item === result}
+                            onClick={() => { setResult(item); setPage(0); }}>
+                            <bdo dir="ltr">{item.query.mode === 'aleph-zero' ? 'א=0' : 'א=1'}</bdo> · {t('{0} התאמות', item.cases)}
+                        </button>)}
+                    </div>}
+                    <p>{chosenRule && <strong>{t(chosenRule.label)} · </strong>}{queryDescription(result.query)}</p>
                     <p role="status">{resultCounts(result)}</p>
                     <p>{candidateCount(result)}</p>
                     {result.expected !== null && <p>{shuffleSummary(result.expected)}</p>}
@@ -144,6 +170,6 @@ export default function OperatorExplorer({ open, state }) {
                     </div>}
                 </>}
             </>}
-        </section>
-    </>;
+            </>}
+        </section>;
 }

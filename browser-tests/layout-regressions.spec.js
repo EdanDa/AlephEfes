@@ -345,3 +345,29 @@ test('the summary owns the prime breakdown and one-word details use the line hea
     await line.locator('.app-line-disclosure').click();
     await expect(line.getByRole('table')).toHaveCount(0);
 });
+
+test('narrow large-text totals and labels fit their cards, with four equal navigation targets', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 760 });
+    await page.goto('/?lang=he');
+    await page.locator('.app-textarea').fill(('בראשית ברא אלהים את השמים ואת הארץ ').repeat(150));
+    await page.getByRole('button', { name: 'פירוט', exact: true }).click();
+    const size = page.locator('.app-text-size-control');
+    for (let i = 0; i < 4 && !(await page.locator('#text-size-state').textContent()).startsWith('גודל נוכחי: 175%'); i++) await size.click();
+    await expect(page.locator('#text-size-state')).toHaveText(/^גודל נוכחי: 175%/);
+    const stats = page.locator('.app-stats-toggle');
+    if (await stats.getAttribute('aria-expanded') === 'false') await stats.click();
+    await expect(page.locator('.app-stat-value').first()).toBeVisible();
+    await expect(page.locator('.summary-number')).toHaveCount(4);
+    const fits = await page.locator('.summary-number, .app-stat-label').evaluateAll(labels => labels.every(label => {
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const card = label.parentElement.getBoundingClientRect();
+        return [...range.getClientRects()].every(rect => rect.width === 0 || (rect.left >= card.left - 1 && rect.right <= card.right + 1));
+    }));
+    expect(fits).toBe(true);
+    const widths = await page.locator('.app-view-tab').evaluateAll(tabs => tabs.map(tab => tab.getBoundingClientRect().width));
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
+    const title = await page.locator('.app-title').boundingBox();
+    const language = await page.locator('.app-top-tools .app-language-switch').boundingBox();
+    expect(title.y + title.height).toBeLessThan(language.y);
+});

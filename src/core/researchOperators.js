@@ -1,5 +1,6 @@
 import { t } from '../i18n/locale.js';
-import { domains } from './operatorFormula.js';
+import { operatorCatalog } from './operatorCatalog.js';
+import { domains, wordMeasures, unitMeasures, pairMeasures } from './operatorFormula.js';
 
 export function scopeLabel(query) {
     if (query.scope === 'corpus') return t('כל המקרא');
@@ -13,26 +14,33 @@ export function queryDescription(query) {
 
 const layerNames = { U: 'יחידות', T: 'עשרות', H: 'מאות' };
 
+const presets = new Map(operatorCatalog.map(rule => [rule.domain + ':' + rule.formula, rule]));
+export const presetFor = query => presets.get(query.domain + ':' + query.formula);
+const measures = { ...wordMeasures, ...unitMeasures, ...pairMeasures };
+const dimensions = { W: '{0} מילים ביחידה', L: '{0} אותיות ביחידה', prevW: '{0} מילים ביחידה הקודמת', nextW: '{0} מילים ביחידה הבאה' };
+
 export function hitParts(hit, query) {
     const fields = new Map(hit.values);
     const values = [];
-    // These presets compare one shared target with three alternate measurements.
-    const target = /^U = (W|L) or T = \1 or H = \1$/.exec(query.formula)?.[1];
-    if (target) {
+    const preset = presetFor(query);
+    const target = /^U = (\w+) or T = \1 or H = \1$/.exec(query.formula)?.[1];
+    if (target && fields.has(target)) {
         const value = fields.get(target);
         const layers = Object.keys(layerNames).filter(key => fields.get(key) === value);
-        values.push(t(target === 'W' ? '{0} מילים ביחידה' : '{0} אותיות ביחידה', value),
+        values.push(dimensions[target] ? t(dimensions[target], value) : t(measures[target]) + ' = ' + value,
             layers.map(key => t(layerNames[key])).join(' / ') + ' = ' + value);
     } else {
         for (const [key, value] of fields) {
             const parts = /^(b\.)?([UTH])$/.exec(key);
             if (parts) {
                 const prefix = parts[1] || '';
-                const equal = Object.keys(layerNames).filter(k => fields.get(prefix + k) === value);
+                const equal = Object.keys(layerNames).filter(k => fields.has(prefix + k) && fields.get(prefix + k) === value);
                 if (parts[2] !== equal[0]) continue;
-                values.push(equal.map(k => prefix + k).join('/') + '=' + value);
+                const labels = equal.map(k => preset ? t(layerNames[k]) : prefix + k).join('/');
+                values.push((preset && prefix ? t('המילה השנייה בזוג') + ' · ' : '') + labels + '=' + value);
             } else {
-                values.push(key + '=' + (Number.isNaN(value) ? '—' : value));
+                const label = preset && measures[key] ? t(measures[key]) : key;
+                values.push(label + '=' + (Number.isNaN(value) ? '—' : value));
             }
         }
     }

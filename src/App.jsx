@@ -478,10 +478,10 @@ const TotalNumberDisplay = memo(({ value, isPrimeFlag, primeColor, layer, filter
     const primeColorClasses = COLOR_PALETTE[primeColor];
     
     if (!isVisible) {
-         return <p className="text-3xl font-bold text-gray-500 dark:text-gray-500 noselect">-</p>;
+         return <p className="summary-number font-bold text-gray-500 dark:text-gray-500 noselect">-</p>;
     }
     // .selectable
-    return <p className={`text-3xl font-bold selectable cursor-default ${isPrimeFlag ? `${primeColorClasses.light} ${primeColorClasses.dark}` : 'text-gray-800 dark:text-gray-200'}`}>{value} {isPrimeFlag && <span className="mr-2 text-xl">♢</span>}</p>;
+    return <p className={`summary-number font-bold selectable cursor-default ${isPrimeFlag ? `${primeColorClasses.light} ${primeColorClasses.dark}` : 'text-gray-800 dark:text-gray-200'}`}>{value} {isPrimeFlag && <span className="summary-prime-mark">♢</span>}</p>;
 });
 
 const WordValuesDisplay = memo(({ wordData, isDarkMode, activeValues, connectionValues, primeColor, filters }) => {
@@ -1914,11 +1914,6 @@ const App = () => {
                         <h1 ref={titleRef} tabIndex={-1} className="app-title text-5xl font-bold bg-gradient-to-l from-blue-600 to-purple-600 bg-clip-text text-transparent mb-2"><bdo dir="ltr">{mode === 'aleph-zero' ? 'א=0' : 'א=1'}</bdo></h1>
                         <p className={`app-subtitle text-base sm:text-lg ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}><BilingualLabel message="כלי לניתוח אלפביתי־מספרי ומבני של טקסט עברי" /></p>
                     </div>
-                    <a href={switchLanguageUrl()} onClick={switchLanguage} lang={language === 'he' ? 'en' : 'he'} hrefLang={language === 'he' ? 'en' : 'he'}
-                        className="app-language-switch" aria-label={language === 'he' ? 'English' : 'עברית'}
-                        title={language === 'he' ? 'English' : 'עברית'}>
-                        <span aria-hidden="true">🌐</span>
-                    </a>
                     <div className="app-utilities">
                         <div className="app-project-tools">
                             <a
@@ -1936,6 +1931,11 @@ const App = () => {
                             {window.location.hostname === '127.0.0.1' && <PhoneAccess />}
                         </div>
                         <div className="app-top-tools">
+                            <a href={switchLanguageUrl()} onClick={switchLanguage} lang={language === 'he' ? 'en' : 'he'} hrefLang={language === 'he' ? 'en' : 'he'}
+                                className="app-language-switch" aria-label={language === 'he' ? 'English' : 'עברית'}
+                                title={language === 'he' ? 'English' : 'עברית'}>
+                                <span aria-hidden="true">🌐</span>
+                            </a>
                             <button type="button" className="app-text-size-control" aria-label={t('גודל גופן')} aria-describedby="text-size-state"
                                 title={t('לחצו לשינוי גודל הגופן')}
                                 onClick={() => dispatch({ type: 'SET_TEXT_SIZE', payload: nextSize })}>
@@ -2045,7 +2045,7 @@ const App = () => {
                                                 <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'Σ-יחידות'} /></p> <TotalNumberDisplay value={coreResults.grandTotals.units} isPrimeFlag={coreResults.grandTotals.isPrime.U} primeColor={primeColor} layer="U" filters={filters}/> </div>
                                                 <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'Σ-עשרות'} /></p> <TotalNumberDisplay value={coreResults.grandTotals.tens} isPrimeFlag={coreResults.grandTotals.isPrime.T} primeColor={primeColor} layer="T" filters={filters}/> </div>
                                                 <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'Σ-מאות'} /></p> <TotalNumberDisplay value={coreResults.grandTotals.hundreds} isPrimeFlag={coreResults.grandTotals.isPrime.H} primeColor={primeColor} layer="H" filters={filters}/> </div>
-                                                <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'ש"ד'} /></p> <p className="text-3xl font-bold">{coreResults.grandTotals.dr}</p> </div>
+                                                <div className="p-4 rounded-lg bg-slate-200 dark:bg-gray-700/50"> <p className="text-sm text-gray-700 dark:text-gray-300 uppercase font-semibold"><BilingualLabel message={'ש"ד'} /></p> <p className="summary-number font-bold">{coreResults.grandTotals.dr}</p> </div>
                                             </div>
                                             {coreResults.primeSummary.length > 0 && <div className="app-prime-summary">
                                                 <button type="button" className="app-prime-toggle" aria-expanded={!isPrimesCollapsed}

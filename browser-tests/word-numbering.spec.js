@@ -143,7 +143,7 @@ for (const mode of ['aleph-zero', 'aleph-one']) test(`Tanakh letter counts agree
     await page.getByRole('button', { name: 'טווח פרשיות', exact: true }).click();
     await page.locator('#tanakh-range-end').selectOption('3');
     await expect(count).toHaveText(sum(sections.slice(1, 3)).toLocaleString('he-IL'));
-    await page.locator('.tanakh-actions button').click();
+    await page.locator('.tanakh-actions').getByRole('button', { name: /^נתח/ }).click();
     await expect(page.locator('.app-analysis-results')).toHaveAttribute('aria-busy', 'false');
     await page.getByRole('button', { name: 'נתוני הטקסט', exact: true }).click();
     await expect(summaryLetters(page)).toHaveText(String(sum(sections.slice(1, 3))));

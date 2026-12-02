@@ -1,15 +1,15 @@
 import { t } from '../i18n/locale.js';
 
-// Identifiers are stable across interface languages and in exported notes.
+// Identifiers are stable across interface languages and in saved formulas.
 export const wordMeasures = {
     U: 'ערך היחידות', T: 'ערך העשרות', H: 'ערך המאות', DR: 'שורש דיגיטלי',
-    pos: 'מיקום המילה מ־1', len: 'אורך המילה באותיות', start: 'מיקום אות הפתיחה', end: 'מיקום אות הסיום',
+    pos: 'מיקום המילה מ־1', pos0: 'מיקום המילה מ־0', len: 'אורך המילה באותיות', start: 'מיקום אות הפתיחה', end: 'מיקום אות הסיום',
     freq: 'מספר מופעי הכתיב ביחידה', occ: 'מספר המופע של הכתיב', form: 'כתיב המילה',
     prevGap: 'מרחק מהמופע הקודם של אותו כתיב', nextGap: 'מרחק למופע הבא של אותו כתיב',
     prefixU: 'יחידות מתחילת היחידה עד המילה', prefixT: 'עשרות מתחילת היחידה עד המילה', prefixH: 'מאות מתחילת היחידה עד המילה',
     suffixU: 'יחידות מהמילה עד סוף היחידה', suffixT: 'עשרות מהמילה עד סוף היחידה', suffixH: 'מאות מהמילה עד סוף היחידה',
 };
-export const unitMeasures = { W: 'מספר מילים ביחידה', L: 'מספר אותיות ביחידה', forms: 'מספר כתיבים שונים', section: 'מספר הפרשיה בספר',
+export const unitMeasures = { prevW: 'מספר מילים ביחידה הקודמת', nextW: 'מספר מילים ביחידה הבאה', W: 'מספר מילים ביחידה', L: 'מספר אותיות ביחידה', forms: 'מספר כתיבים שונים', section: 'מספר הפרשיה בספר',
     sumU: 'סכום היחידות בפרשיה או בשורה', sumT: 'סכום העשרות בפרשיה או בשורה', sumH: 'סכום המאות בפרשיה או בשורה' };
 export const pairMeasures = { gap: 'הפרש מיקומי המילים' };
 export const domains = { word: 'מילה בודדת', adjacent: 'זוג מילים סמוכות', repeat: 'זוג מופעים של אותו כתיב', mirror: 'זוג מקומות סימטריים', unit: 'יחידה שלמה' };
@@ -26,7 +26,7 @@ const operations = {
 // Parse the whole expression once. Only our published fields and operations are executable.
 export function compileFormula(source, domain = 'word') {
     if (source.length > 512) throw new Error(t('אורך הנוסחה המרבי הוא 512 תווים.'));
-    const pattern = /\s+|\d+(?:\.\d+)?|"[א-ת]+"|'[א-ת]+'|(?:b\.)?[A-Za-z]+|!=|<=|>=|[()=<>+*/%-]/gy;
+    const pattern = /\s+|\d+(?:\.\d+)?|"[א-ת]+"|'[א-ת]+'|(?:b\.)?[A-Za-z][A-Za-z0-9]*|!=|<=|>=|[()=<>+*/%-]/gy;
     const tokens = [];
     const fields = new Set();
     const aggregates = [];
@@ -105,8 +105,8 @@ export function compileFormula(source, domain = 'word') {
     if (index !== tokens.length) throw invalid(tokens[index].at);
     if (root.type !== 'boolean') throw new Error(t('השלימו השוואה בין שני ביטויים.'));
     const names = [...fields];
-    const positionsDependent = names.filter(key => /^(?:pos|start|end|occ|gap|prevGap|nextGap|(?:prefix|suffix)[UTH])$/.test(key.replace(/^b\./, '')));
-    const shuffle = (domain === 'word' && positionsDependent.includes('pos') && positionsDependent.every(key => key === 'pos')) ||
+    const positionsDependent = names.filter(key => /^(?:pos0?|start|end|occ|gap|prevGap|nextGap|(?:prefix|suffix)[UTH])$/.test(key.replace(/^b\./, '')));
+    const shuffle = (domain === 'word' && positionsDependent.length > 0 && positionsDependent.every(key => key === 'pos' || key === 'pos0')) ||
         (domain === 'repeat' && positionsDependent.includes('gap') && positionsDependent.every(key => key === 'gap'));
     return { matches: root.read, fields: names, aggregates, shuffle };
 }
@@ -120,10 +120,10 @@ export function evaluateFormula(unit, query, compiled, { limit = Infinity, compa
     const words = unit.tokens.map(token => {
         const occ = (counts.get(token.word) || 0) + 1;
         counts.set(token.word, occ);
-        return { U: token.units, T: token.tens, H: token.hundreds, DR: token.dr, pos: token.position,
+        return { U: token.units, T: token.tens, H: token.hundreds, DR: token.dr, pos: token.position, pos0: token.position - 1,
             len: token.word.length, start: token.letterStart, end: token.letterEnd, freq: positions.get(token.word).length, occ, form: token.word };
     });
-    const measures = { W: words.length, L: unit.letterCount, forms: unit.distinctWordCount, section: unit.source?.ordinal ?? NaN,
+    const measures = { prevW: unit.previousWordCount ?? NaN, nextW: unit.nextWordCount ?? NaN, W: words.length, L: unit.letterCount, forms: unit.distinctWordCount, section: unit.source?.ordinal ?? NaN,
         sumU: unit.totals.units, sumT: unit.totals.tens, sumH: unit.totals.hundreds };
     if (compiled.fields.some(key => /(?:prevGap|nextGap)$/.test(key))) {
         for (const word of words) {
@@ -189,6 +189,7 @@ export function evaluateFormula(unit, query, compiled, { limit = Infinity, compa
             if (query.domain === 'word') {
                 for (let p = 1; p <= n; p++) {
                     a.pos = p;
+                    a.pos0 = p - 1;
                     if (compiled.matches({ a, b: null, unit: measures })) expected += m / n;
                 }
             } else if (m > 1) {

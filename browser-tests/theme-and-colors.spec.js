@@ -67,7 +67,8 @@ for (const theme of ['light', 'dark']) for (const size of [{ width: 320, height:
             }
         } else {
             expect(rect.y).toBeGreaterThanOrEqual(anchor.y + anchor.height);
-            expect(rect.height).toBeLessThanOrEqual(44);
+            expect(rect.height).toBe(rect.width);
+            expect(rect.height).toBeLessThanOrEqual(110);
         }
         const selected = flower.locator('[aria-pressed="true"]');
         expect(await selected.evaluate(el => getComputedStyle(el, '::after').content)).toBe('none');
@@ -131,6 +132,13 @@ test('touching the existing legend opens the original flower and allows color se
     await page.locator('.app-legend-items > button').first().tap();
     const flower = page.getByRole('group', { name: 'צבעי הראשוניים', exact: true });
     await expect(flower).toBeVisible();
+    const petals = await flower.getByRole('button').evaluateAll(buttons => buttons.map(button => {
+        const rect = button.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+    }));
+    expect(new Set(petals.map(petal => Math.round(petal.y))).size).toBeGreaterThan(2);
+    expect(new Set(petals.map(petal => Math.round(petal.x))).size).toBeGreaterThan(2);
+    expect(petals.every(petal => petal.width === petal.height)).toBe(true);
     await expect(flower.getByRole('button', { name: 'צבע צהוב', exact: true })).toHaveCSS('background-color', 'rgb(250, 204, 21)');
     await flower.getByRole('button', { name: 'צבע ורוד', exact: true }).tap();
     await expect(page.locator('.app-legend')).toHaveAttribute('data-prime-color', 'pink');

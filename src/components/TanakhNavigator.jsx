@@ -147,6 +147,11 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
         return () => cancelAnimationFrame(frame);
     }, [matchParts]);
 
+    const collectionOptions = useMemo(() => {
+        const divisionBooks = new Set(activeDivision?.books.map(book => book.slug));
+        const priority = item => item.bookSlug === selectedBook?.slug ? 0 : divisionBooks.has(item.bookSlug) ? 1 : 2;
+        return [...songs].sort((a, b) => priority(a) - priority(b));
+    }, [activeDivision, selectedBook]);
     const containingSong = activeSelection && songs.find(song => song.bookSlug === selectedBook?.slug &&
         song.ordinal <= activeSelection.startOrdinal && song.endOrdinal >= activeSelection.endOrdinal);
     const fullSong = containingSong && containingSong.ordinal === activeSelection.startOrdinal &&
@@ -196,7 +201,6 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
                 <div className="tanakh-header-row flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h2 className="text-2xl font-bold"><BilingualLabel message="מקרא על פי המסורה" /></h2>
-                        <p className={`text-sm mt-1 ${isDarkMode ? 'text-gray-400' : 'text-slate-600'}`}><BilingualLabel message="כתיב בלבד · פרשיות מסורה רציפות · פרקים ופסוקים לאיתור בלבד" /></p>
                     </div>
 
                 </div>
@@ -216,10 +220,10 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
                         ))}
                     </div>}
                     <div className="tanakh-reading-picker">
-                        <CatalogPicker label={t('שירה ומזמורים')} placeholder={t('שירה ומזמורים')}
-                            value={fullSong?.id} options={songs.map(song => ({
+                        <CatalogPicker label={t('איגודים')} placeholder={t('איגודים')}
+                            value={fullSong?.id} options={collectionOptions.map(song => ({
                                 id: song.id, label: passageTitle(song), detail: t(song.book) + ' \u2066' + songNumbers(song) + '\u2069',
-                                group: t(song.kind === 'psalm' ? 'תהלים' : song.kind === 'lament' ? 'איכה' : 'שירות וקטעים'),
+                                group: t(song.book),
                                 keywords: [song.title, song.book, ...(song.aliases || []), song.kind === 'psalm' ? 'תהילים' : ''].join(' '),
                             }))} onChoose={id => onOpen(songs.find(song => song.id === id))} />
                     </div>
@@ -330,7 +334,7 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
                             </div>
                             <div className="tanakh-actions mt-4 flex justify-end">
                                 {containingSong && !fullSong && <button type="button" onClick={() => onOpen(containingSong)}>
-                                    {passageAction(containingSong, false)} · <SongLabel song={containingSong} />
+                                    <SongLabel song={containingSong} openAction />
                                 </button>}
                                 <button
                                     type="button"

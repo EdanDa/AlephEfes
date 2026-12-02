@@ -125,7 +125,7 @@ export default function TanakhSearch({ onOpen, sourceAction, sourceBadge }) {
                     </button>
                 </div>
                 <div id="tanakh-matches" hidden={collapsed}>
-                    {namedSongs.length > 0 && <div className="tanakh-named-songs" role="group" aria-label={t('שירות וקטעים')}>
+                    {namedSongs.length > 0 && <div className="tanakh-named-songs" role="group" aria-label={t('איגודים')}>
                         {namedSongs.map(song => <button key={song.id} type="button" onClick={() => onOpen(song)}>
                             <SongLabel song={song} /> · {t(song.kind === 'passage' ? 'פתח את הקטע המלא' : 'פתח את השירה')}
                         </button>)}

@@ -14,7 +14,8 @@
           "U": 1031,
           "T": 824,
           "H": 692
-        }
+        },
+        "witnessPositionsHash": "c1e3afd6135eaaf49bde77b923ffdbea903fa7c6853643aafde5acf9fa74c77d"
       },
       "letterCount": {
         "units": 382,
@@ -23,7 +24,8 @@
           "U": 144,
           "T": 207,
           "H": 219
-        }
+        },
+        "witnessPositionsHash": "5b946f4b02e238fe038a62038c70c6df58f06a9684d1a45abba2319a52183dfd"
       },
       "wordPosition": {
         "units": 1797,
@@ -32,7 +34,8 @@
           "U": 2259,
           "T": 1156,
           "H": 1034
-        }
+        },
+        "witnessPositionsHash": "631381f09ab012f90499920617a656651985b7c733d9e9362cb70882c07cb971"
       },
       "repeatDistance": {
         "units": 1025,
@@ -41,79 +44,108 @@
           "U": 1842,
           "T": 1092,
           "H": 995
-        }
+        },
+        "witnessPositionsHash": "861bf0f5b52a9241974a6a53d9b38ecfb84b9cfc75af5d541a5aad9803f55321"
+      },
+      "previousWordCount": {
+        "units": 1141,
+        "cases": 2745,
+        "witnessPositionsHash": "a6ee71da3c8c567e54d3cc4d42d7af783607bc40964989ded50c1f69bd886900"
+      },
+      "nextWordCount": {
+        "units": 1209,
+        "cases": 2989,
+        "witnessPositionsHash": "62e09807e46b87379b770a52e6a9cf7f4fc66d73f84df34fa3c6ca35da2e0375"
       },
       "zeroAddress": {
         "units": 1752,
-        "cases": 3115
+        "cases": 3115,
+        "witnessPositionsHash": "93924c830ea887547f4e44c8a7aa15138bd292cef3be8b65abdeb161e688c05e"
       },
       "sectionOrdinal": {
         "units": 1019,
-        "cases": 2804
+        "cases": 2804,
+        "witnessPositionsHash": "ac5cd33268f204774dbea765554ee1bc1bdb616b304ff3665bcfd5a2ff3a62a3"
       },
       "centerMeasuresWords": {
         "units": 21,
-        "cases": 21
+        "cases": 21,
+        "witnessPositionsHash": "4f2c8b0e2324f5d9a39570b24d0c4b4bdc6b7f2cdd1dc5cc420256b9ed811f6e"
       },
       "bothDimensions": {
         "units": 111,
-        "cases": 111
+        "cases": 111,
+        "witnessPositionsHash": "811333080ccc1e370c59d9b6912e98d7bd313a00d4f4be710534a91da9677e27"
       },
       "letterStart": {
         "units": 1175,
-        "cases": 1477
+        "cases": 1477,
+        "witnessPositionsHash": "f89e56748dbf938bf63a0af376ce05a214ea24910125a9db000dcb04ea0bfa05"
       },
       "letterEnd": {
         "units": 1263,
-        "cases": 1620
+        "cases": 1620,
+        "witnessPositionsHash": "93e4c2a5fa33373eeb1022582863f957754aa809b5cab34898f953516a36ee46"
       },
       "formOccurrence": {
         "units": 330,
-        "cases": 458
+        "cases": 458,
+        "witnessPositionsHash": "4d8fc50f75677e28b959aa16f9ca3905993e1abb4e731312f186476a2b99e617"
       },
       "mirrorSpelling": {
         "units": 841,
-        "cases": 1193
+        "cases": 1193,
+        "witnessPositionsHash": "f326f57afb30c1b360512c622d2416429e59517eeaf01fb1298fecd88966d4cb"
       },
       "sameWordBothDimensions": {
         "units": 3,
-        "cases": 3
+        "cases": 3,
+        "witnessPositionsHash": "de30ea58d984303c748c9966e8b8e8d6029f10bf12ce66227453168c51f02220"
       },
       "localFrequency": {
         "units": 232,
-        "cases": 682
+        "cases": 682,
+        "witnessPositionsHash": "5ab297919eb7bb52741c29ac73f36923a0e1d8ca714807ddfb9d1f0bb740d282"
       },
       "middleSelfPosition": {
         "units": 25,
-        "cases": 25
+        "cases": 25,
+        "witnessPositionsHash": "57725a44bf96efc2d84ea7d3148c4c5b41d3411c0534ecb5774b9232246512f6"
       },
       "doubleCenter": {
         "units": 388,
-        "cases": 388
+        "cases": 388,
+        "witnessPositionsHash": "0286c302b38d12621cb5a824c3847c88e38a57dfab54562fcb3b34c78027229b"
       },
       "centerSeam": {
         "units": 129,
-        "cases": 129
+        "cases": 129,
+        "witnessPositionsHash": "e1a52bf0a10835eda944c8190e2449ca671fe43bee88a5eb2ec19bb7c875c838"
       },
       "repeatLattice": {
         "units": 824,
-        "cases": 2268
+        "cases": 2268,
+        "witnessPositionsHash": "560a4a383957fdd3edf963128844c0c936f9a8252a432e9c0df35eb20b0aa9b5"
       },
       "prefixMeasuresWords": {
         "units": 108,
-        "cases": 108
+        "cases": 108,
+        "witnessPositionsHash": "6413b7ee2e115082aaf6a50ea2e09e1bf2c64c693d658aec558aef8b3be4a2e4"
       },
       "suffixMeasuresWords": {
         "units": 105,
-        "cases": 106
+        "cases": 106,
+        "witnessPositionsHash": "9eb9c0b2e1a2cbc9a378f9332a0e5faa23c339bc849534d8d756a0a5ae6e1bd0"
       },
       "frameSpelling": {
         "units": 4,
-        "cases": 4
+        "cases": 4,
+        "witnessPositionsHash": "eae72d7a9aebdad2c3b4a591d340e235c10ed9b27548f1fb5579731bb66059eb"
       },
       "adjacentEquivalent": {
         "units": 361,
-        "cases": 459
+        "cases": 459,
+        "witnessPositionsHash": "61acee5d43277f3f89ae02670aa110c718f655f554a1a7904abb3d5881b99a73"
       }
     },
     "aleph-one": {
@@ -124,7 +156,8 @@
           "U": 1090,
           "T": 882,
           "H": 669
-        }
+        },
+        "witnessPositionsHash": "9ba71a03e71a10a13de0975bb2342505258ef7c86a05c89eb36cf7f2d49d350b"
       },
       "letterCount": {
         "units": 381,
@@ -133,7 +166,8 @@
           "U": 127,
           "T": 204,
           "H": 232
-        }
+        },
+        "witnessPositionsHash": "3438481eef21e1dc0cd2a9070b7b929920243fae8eac9f55e22e4c7b88fcfc99"
       },
       "wordPosition": {
         "units": 1666,
@@ -142,7 +176,8 @@
           "U": 2146,
           "T": 956,
           "H": 824
-        }
+        },
+        "witnessPositionsHash": "e20c7470e3f0e53e60152f6af3afcb7bc165d288c21d9dac285d35f3583e9e07"
       },
       "repeatDistance": {
         "units": 994,
@@ -151,79 +186,108 @@
           "U": 1823,
           "T": 872,
           "H": 769
-        }
+        },
+        "witnessPositionsHash": "e2f1f98c8678bf53e15afce702c151bd984ef5770eda0f594cd733e07446fd93"
+      },
+      "previousWordCount": {
+        "units": 1125,
+        "cases": 2850,
+        "witnessPositionsHash": "e3f3dbd8588ec74ee555239601734996fcb7938aa2427ee8f31a8ad15a552985"
+      },
+      "nextWordCount": {
+        "units": 1177,
+        "cases": 2822,
+        "witnessPositionsHash": "14a5e090f6dc9a2f7615142176ad3a64d5bf2e5b9bcf05f83cc7f9ac3e9025b0"
       },
       "zeroAddress": {
         "units": 1635,
-        "cases": 2882
+        "cases": 2882,
+        "witnessPositionsHash": "19c7536ff193c895c6d31b23ce9f65a4825c46e11b5b4e5aa6c559cd1827a27e"
       },
       "sectionOrdinal": {
         "units": 930,
-        "cases": 2636
+        "cases": 2636,
+        "witnessPositionsHash": "b6d97e4cf1411155ba8162284eb9c9cc764326507327f83cea7e6f4984c683df"
       },
       "centerMeasuresWords": {
         "units": 22,
-        "cases": 22
+        "cases": 22,
+        "witnessPositionsHash": "6aad1e2029f7cf0ebb5c206dd0238a0a85d3cbc3d571a5136fc60800986fbda2"
       },
       "bothDimensions": {
         "units": 113,
-        "cases": 113
+        "cases": 113,
+        "witnessPositionsHash": "5db2814f0f03dc44969b98c718bc28d60b57b8ee5993e581468e23082f0f8821"
       },
       "letterStart": {
         "units": 1139,
-        "cases": 1432
+        "cases": 1432,
+        "witnessPositionsHash": "be09bfb66ead83c53ff3357c62580aeb2151237a2f1f326325c2f8cee5f11fe8"
       },
       "letterEnd": {
         "units": 1170,
-        "cases": 1475
+        "cases": 1475,
+        "witnessPositionsHash": "1b25a416585972f9dc3efb5a65a36bd7c784a09e6f6b81abe5248e3e62c9e80c"
       },
       "formOccurrence": {
         "units": 74,
-        "cases": 137
+        "cases": 137,
+        "witnessPositionsHash": "89457e44af2b73b4b4cf237034c4cc2b827bfaf44eb025738eb3393d86c9c877"
       },
       "mirrorSpelling": {
         "units": 841,
-        "cases": 1193
+        "cases": 1193,
+        "witnessPositionsHash": "f326f57afb30c1b360512c622d2416429e59517eeaf01fb1298fecd88966d4cb"
       },
       "sameWordBothDimensions": {
         "units": 4,
-        "cases": 4
+        "cases": 4,
+        "witnessPositionsHash": "5e7eb0a9fc657841cf349a62954206b6367117753038cad494107307fe79584c"
       },
       "localFrequency": {
         "units": 23,
-        "cases": 271
+        "cases": 271,
+        "witnessPositionsHash": "2d1efca2d68ad51d32854f4ba60ab0e940de309a2f76ec8e54ea2a9dc6392e69"
       },
       "middleSelfPosition": {
         "units": 22,
-        "cases": 22
+        "cases": 22,
+        "witnessPositionsHash": "b3733bf5a15d73b65f1e6063890a467ae04429f911cf9456a6fd8e24e8c0b421"
       },
       "doubleCenter": {
         "units": 388,
-        "cases": 388
+        "cases": 388,
+        "witnessPositionsHash": "0286c302b38d12621cb5a824c3847c88e38a57dfab54562fcb3b34c78027229b"
       },
       "centerSeam": {
         "units": 129,
-        "cases": 129
+        "cases": 129,
+        "witnessPositionsHash": "e1a52bf0a10835eda944c8190e2449ca671fe43bee88a5eb2ec19bb7c875c838"
       },
       "repeatLattice": {
         "units": 824,
-        "cases": 2268
+        "cases": 2268,
+        "witnessPositionsHash": "560a4a383957fdd3edf963128844c0c936f9a8252a432e9c0df35eb20b0aa9b5"
       },
       "prefixMeasuresWords": {
         "units": 114,
-        "cases": 114
+        "cases": 114,
+        "witnessPositionsHash": "a2224dc755ee1cf7731dd0310c8e0677dd70fa568c7276a61e639cde467dba0e"
       },
       "suffixMeasuresWords": {
         "units": 67,
-        "cases": 67
+        "cases": 67,
+        "witnessPositionsHash": "0769880f84b90e895485aac9256823b7765afd5ba84ea0100fec4ea66bba58c7"
       },
       "frameSpelling": {
         "units": 4,
-        "cases": 4
+        "cases": 4,
+        "witnessPositionsHash": "eae72d7a9aebdad2c3b4a591d340e235c10ed9b27548f1fb5579731bb66059eb"
       },
       "adjacentEquivalent": {
         "units": 293,
-        "cases": 365
+        "cases": 365,
+        "witnessPositionsHash": "fa16e6166ce728dc80c95fd74d9ff04c3bc15b4067332d26da7ee3583b6cdad8"
       }
     }
   },

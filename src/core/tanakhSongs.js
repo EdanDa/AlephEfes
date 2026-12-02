@@ -1,7 +1,11 @@
 import chapterRanges from './poetryChapterRanges.json' with { type: 'json' };
-import { getLanguage, t, translateLabel } from '../i18n/locale.js';
+import { getLanguage, translateLabel } from '../i18n/locale.js';
 
 const namedPassages = [
+    { id: 'creation-week', kind: 'passage', title: 'שבוע הבריאה', aliases: ['שבעת ימי הבריאה', 'ששת ימי בראשית'], book: 'בראשית', bookSlug: 'genesis',
+        chapter: 1, firstVerse: 1, endChapter: 2, lastVerse: 3, ordinal: 1, endOrdinal: 7 },
+    { id: 'eve-naming', kind: 'passage', title: 'קריאת השם חוה', aliases: ['אם כל חי'], book: 'בראשית', bookSlug: 'genesis',
+        chapter: 3, firstVerse: 16, lastVerse: 21, ordinal: 9, endOrdinal: 10 },
     { id: 'sea', title: 'שירת הים', aliases: ['אז ישיר', 'שירת משה'], book: 'שמות', bookSlug: 'exodus',
         chapter: 15, firstVerse: 1, lastVerse: 19, ordinal: 42, endOrdinal: 85 },
     { id: 'haazinu', title: 'האזינו', aliases: ['שירת האזינו', 'שירת משה'], book: 'דברים', bookSlug: 'deuteronomy',
@@ -37,12 +41,14 @@ export function passageTitle(song, locale = getLanguage()) {
     if (song.kind === 'lament') return translateLabel('קינה {0}', locale, song.chapter);
     return translateLabel(song.title, locale);
 }
-export function passageAction(song, analyze) {
-    if (song.kind === 'psalm') return analyze ? t('נתח את הבחירה מתהלים') : t('פתח את המזמור השלם');
-    if (song.kind === 'lament') return analyze ? t('נתח את הקינה') : t('פתח את הקינה המלאה');
-    if (song.kind === 'passage') return analyze ? t('נתח את הקטע') : t('פתח את הקטע המלא');
-    return analyze ? t('נתח את השירה') : t('פתח את השירה המלאה');
+export function passageAction(song, analyze, locale = getLanguage()) {
+    const labels = song.kind === 'psalm' ? ['פתח את המזמור השלם', 'נתח את הבחירה מתהלים']
+        : song.kind === 'lament' ? ['פתח את הקינה המלאה', 'נתח את הקינה']
+        : song.kind === 'passage' ? ['פתח את הקטע המלא', 'נתח את הקטע']
+        : ['פתח את השירה המלאה', 'נתח את השירה'];
+    return translateLabel(labels[analyze ? 1 : 0], locale);
 }
+
 export function findSongs(query) {
     if (query.length < 2) return [];
     return namedPassages.filter(song => [song.title, ...(song.aliases || [])].some(name => name.includes(query)));

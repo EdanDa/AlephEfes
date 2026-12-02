@@ -19,7 +19,8 @@ export function makeResearchUnit(text, mode, metadata = {}) {
 }
 
 export function manualResearchUnits(text, mode) {
-    return text.split('\n').flatMap((line, index) => line.trim() ? [makeResearchUnit(line, mode, { id: `manual-line-${index + 1}`, lineNumber: index + 1, label: t`שורה ${index + 1}`, source: null })] : []);
+    const units = text.split('\n').flatMap((line, index) => line.trim() ? [makeResearchUnit(line, mode, { id: `manual-line-${index + 1}`, lineNumber: index + 1, label: t`שורה ${index + 1}`, source: null })] : []);
+    return units.map((unit, index) => ({ ...unit, previousWordCount: units[index - 1]?.wordCount, nextWordCount: units[index + 1]?.wordCount }));
 }
 
 export function researchUnitLabel(unit) {

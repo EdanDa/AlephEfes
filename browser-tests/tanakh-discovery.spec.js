@@ -36,7 +36,7 @@ test('a named song opens with a numeric reference and enters analysis only on re
     expect((await editor.inputValue()).split('\n')).toHaveLength(44);
     await expect(page.locator('.app-source-badge-row')).toContainText('שירת הים · שמות 15:1–19');
     await page.locator('.app-language-switch').click();
-    const picker = page.getByRole('combobox', { name: 'Poetry and Psalms' });
+    const picker = page.getByRole('combobox', { name: 'Collections' });
     await picker.fill('deborah');
     await page.waitForFunction(() => typeof window.finishSongAnalysis === 'function');
     await page.evaluate(() => window.finishSongAnalysis());
@@ -51,8 +51,8 @@ test('a named song opens with a numeric reference and enters analysis only on re
 test('the reading picker opens the 22 stanzas of Psalm 119 and the shared section 114–115', async ({ page }) => {
     await page.goto('/?lang=he');
     await page.getByRole('button', { name: 'פתח תנ״ך', exact: true }).click();
-    const picker = page.getByRole('combobox', { name: 'שירה ומזמורים' });
-    await expect(page.locator('.tanakh-browse-controls').getByRole('combobox')).toHaveAccessibleName('שירה ומזמורים');
+    const picker = page.getByRole('combobox', { name: 'איגודים' });
+    await expect(page.locator('.tanakh-browse-controls').getByRole('combobox')).toHaveAccessibleName('איגודים');
     await picker.fill('28 העתים');
     await picker.press('Enter');
     await expect(page.locator('.tanakh-song-heading')).toContainText('28 העתים');
@@ -137,4 +137,19 @@ test('the reader highlights dotted ketiv and exports the unpointed analysis with
     const { metadata } = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     expect(metadata.attribution.license).toBe('CC BY-SA 4.0');
     expect(metadata.attribution.credits).toMatch(/credits\/en\.html$/);
+});
+
+test('collections prioritize the current book and open the first seven Genesis sections', async ({ page }) => {
+    await page.goto('/?lang=en');
+    await page.getByRole('button', { name: 'Open Tanakh', exact: true }).click();
+    const picker = page.getByRole('combobox', { name: 'Collections' });
+    await picker.click();
+    await expect(page.getByRole('option').first()).toContainText('Creation week');
+    await page.getByRole('option', { name: 'Creation week', exact: true }).click();
+    await expect(page.locator('.tanakh-song-heading')).toContainText('Genesis 1:1–2:3');
+    await expect(page.locator('.tanakh-song-unit')).toHaveCount(7);
+    await picker.fill('naming of Eve');
+    await picker.press('Enter');
+    await expect(page.locator('.tanakh-song-heading')).toContainText('Genesis 3:16–21');
+    await expect(page.locator('.tanakh-song-unit')).toHaveCount(2);
 });
