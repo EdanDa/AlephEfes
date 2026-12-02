@@ -4,6 +4,7 @@ import { t } from '../i18n/locale.js';
 export const wordMeasures = {
     U: 'ערך היחידות', T: 'ערך העשרות', H: 'ערך המאות', DR: 'שורש דיגיטלי',
     pos: 'מיקום המילה מ־1', pos0: 'מיקום המילה מ־0', len: 'אורך המילה באותיות', start: 'מיקום אות הפתיחה', end: 'מיקום אות הסיום',
+    lemma: 'מזהה הערך המילוני', lemmaOcc: 'מספר המופע של הערך המילוני בספר',
     freq: 'מספר מופעי הכתיב ביחידה', occ: 'מספר המופע של הכתיב', form: 'כתיב המילה',
     prevGap: 'מרחק מהמופע הקודם של אותו כתיב', nextGap: 'מרחק למופע הבא של אותו כתיב',
     prefixU: 'יחידות מתחילת היחידה עד המילה', prefixT: 'עשרות מתחילת היחידה עד המילה', prefixH: 'מאות מתחילת היחידה עד המילה',
@@ -26,7 +27,7 @@ const operations = {
 // Parse the whole expression once. Only our published fields and operations are executable.
 export function compileFormula(source, domain = 'word') {
     if (source.length > 512) throw new Error(t('אורך הנוסחה המרבי הוא 512 תווים.'));
-    const pattern = /\s+|\d+(?:\.\d+)?|"[א-ת]+"|'[א-ת]+'|(?:b\.)?[A-Za-z][A-Za-z0-9]*|!=|<=|>=|[()=<>+*/%-]/gy;
+    const pattern = /\s+|\d+(?:\.\d+)?|"(?:[א-ת]+|[0-9]+(?: [a-z])?)"|'(?:[א-ת]+|[0-9]+(?: [a-z])?)'|(?:b\.)?[A-Za-z][A-Za-z0-9]*|!=|<=|>=|[()=<>+*/%-]/gy;
     const tokens = [];
     const fields = new Set();
     const aggregates = [];
@@ -45,7 +46,7 @@ export function compileFormula(source, domain = 'word') {
         const token = tokens[index++];
         if (!token) throw invalid(source.length);
         const key = token.text;
-        if (key === 'count') {
+        if (key === 'count' || key === 'countForms') {
             if (domain !== 'unit' || insideCount || tokens[index++]?.text !== '(') throw invalid(token.at);
             insideCount = true;
             const predicate = expression(1);
@@ -53,7 +54,7 @@ export function compileFormula(source, domain = 'word') {
             const end = tokens[index++];
             if (predicate.type !== 'boolean' || end?.text !== ')') throw invalid(end?.at ?? source.length);
             const slot = aggregates.length;
-            aggregates.push({ label: source.slice(token.at, end.at + 1), matches: predicate.read });
+            aggregates.push({ distinct: key === 'countForms', label: source.slice(token.at, end.at + 1), matches: predicate.read });
             return { type: 'number', read: ctx => ctx.counts[slot] };
         }
         if (key === '(') {
@@ -79,7 +80,7 @@ export function compileFormula(source, domain = 'word') {
             (domain === 'unit' && !perUnit && !insideCount)) throw invalid(token.at);
         fields.add(key);
         const part = perUnit ? 'unit' : second ? 'b' : 'a';
-        return { type: name === 'form' ? 'text' : 'number', read: ctx => ctx[part][name] };
+        return { type: name === 'form' || name === 'lemma' ? 'text' : 'number', read: ctx => ctx[part][name] };
     }
     function expression(minimum) {
         let node = atom();
@@ -95,7 +96,7 @@ export function compileFormula(source, domain = 'word') {
             if (!valid) throw invalid(token.at);
             node = { type: kind === 'number' ? 'number' : 'boolean', read: ctx => {
                 const a = left.read(ctx), b = right.read(ctx);
-                if (left.type === 'number' && (!Number.isFinite(a) || !Number.isFinite(b))) return kind === 'number' ? NaN : false;
+                if (a == null || b == null || (left.type === 'number' && (!Number.isFinite(a) || !Number.isFinite(b)))) return kind === 'number' ? NaN : false;
                 return calculate(a, b);
             } };
         }
@@ -106,9 +107,10 @@ export function compileFormula(source, domain = 'word') {
     if (root.type !== 'boolean') throw new Error(t('השלימו השוואה בין שני ביטויים.'));
     const names = [...fields];
     const positionsDependent = names.filter(key => /^(?:pos0?|start|end|occ|gap|prevGap|nextGap|(?:prefix|suffix)[UTH])$/.test(key.replace(/^b\./, '')));
-    const shuffle = (domain === 'word' && positionsDependent.length > 0 && positionsDependent.every(key => key === 'pos' || key === 'pos0')) ||
-        (domain === 'repeat' && positionsDependent.includes('gap') && positionsDependent.every(key => key === 'gap'));
-    return { matches: root.read, fields: names, aggregates, shuffle };
+    const usesLemma = names.some(key => /^(?:b\.)?lemma(?:Occ)?$/.test(key));
+    const shuffle = !usesLemma && ((domain === 'word' && positionsDependent.length > 0 && positionsDependent.every(key => key === 'pos' || key === 'pos0')) ||
+        (domain === 'repeat' && positionsDependent.includes('gap') && positionsDependent.every(key => key === 'gap')));
+    return { matches: root.read, fields: names, aggregates, shuffle, usesLemma };
 }
 
 export function evaluateFormula(unit, query, compiled, { limit = Infinity, compareOrder = false } = {}) {
@@ -123,6 +125,12 @@ export function evaluateFormula(unit, query, compiled, { limit = Infinity, compa
         return { U: token.units, T: token.tens, H: token.hundreds, DR: token.dr, pos: token.position, pos0: token.position - 1,
             len: token.word.length, start: token.letterStart, end: token.letterEnd, freq: positions.get(token.word).length, occ, form: token.word };
     });
+    if (compiled.usesLemma && unit.lemmas) {
+        for (const word of words) {
+            const annotation = unit.lemmas[word.pos - 1];
+            if (annotation) [word.lemma, word.lemmaOcc] = annotation;
+        }
+    }
     const measures = { prevW: unit.previousWordCount ?? NaN, nextW: unit.nextWordCount ?? NaN, W: words.length, L: unit.letterCount, forms: unit.distinctWordCount, section: unit.source?.ordinal ?? NaN,
         sumU: unit.totals.units, sumT: unit.totals.tens, sumH: unit.totals.hundreds };
     if (compiled.fields.some(key => /(?:prevGap|nextGap)$/.test(key))) {
@@ -144,21 +152,29 @@ export function evaluateFormula(unit, query, compiled, { limit = Infinity, compa
     }
     if (query.domain === 'unit') {
         const positions = new Set();
+        const evidence = [];
         const counts = compiled.aggregates.map(aggregate => {
             let total = 0;
+            const forms = aggregate.distinct ? new Set() : null;
+            const witnesses = [];
             for (const word of words) {
                 if (aggregate.matches({ a: word, unit: measures })) {
                     total++;
-                    if (limit === Infinity) positions.add(word.pos);
+                    forms?.add(word.form);
+                    if (limit === Infinity) {
+                        positions.add(word.pos);
+                        if (compiled.usesLemma) witnesses.push(word.pos);
+                    }
                 }
             }
-            return total;
+            if (compiled.usesLemma && limit === Infinity) evidence.push({ label: aggregate.label, positions: witnesses });
+            return forms ? forms.size : total;
         });
         const matched = compiled.matches({ unit: measures, counts });
         const values = compiled.fields.filter(key => Object.hasOwn(measures, key)).map(key => [key, measures[key]]);
         compiled.aggregates.forEach(({ label }, i) => values.push([label, counts[i]]));
         return { eligible: 1, cases: Number(matched), expected: null,
-            hits: matched && limit > 0 ? [{ domain: 'unit', values, positions: [...positions] }] : [] };
+            hits: matched && limit > 0 ? [{ domain: 'unit', values, positions: [...positions], evidence }] : [] };
     }
     let eligible = 0, cases = 0, expected = 0;
     const hits = [];

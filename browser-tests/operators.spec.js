@@ -104,7 +104,7 @@ test('catalog rules can be edited and whole-unit results count the unit once', a
     const rules = panel.getByRole('combobox', { name: 'Choose a rule' });
     await rules.click();
     const choices = panel.getByRole('listbox', { name: 'Choose a rule' });
-    await expect(choices.getByRole('option')).toHaveCount(25);
+    await expect(choices.getByRole('option')).toHaveCount(27);
     await rules.fill('distance between');
     await rules.press('Enter');
     await expect(panel.getByLabel('Evaluate for')).toHaveValue('repeat');
@@ -199,4 +199,28 @@ test('an equally spaced repeat highlights all three witnesses in the passage', a
     await view.locator('.operator-results button').click();
     await expect(view.locator('.research-current')).toHaveCount(3);
     expect(await view.locator('.research-current').evaluateAll(tokens => tokens.map(token => token.dataset.wordPosition))).toEqual(['1', '3', '5']);
+});
+
+test('the Eve research rule counts inflections and shows its three Genesis witnesses', async ({ page }) => {
+    await open(page, { url: '/?lang=en' });
+    await page.getByRole('button', { name: 'Research', exact: true }).click();
+    const view = page.getByRole('region', { name: 'Research' });
+    await view.getByRole('combobox', { name: 'Choose a rule' }).fill('naming of Eve');
+    await view.getByRole('option', { name: 'The naming of Eve', exact: true }).click();
+    await expect(view.getByLabel('Search scope')).toHaveValue('genesis');
+    await view.getByLabel('Calculation mode').selectOption('both');
+    await view.getByRole('button', { name: 'Find matches' }).click();
+    const modes = view.getByRole('group', { name: 'Compare mappings' });
+    await expect(modes.getByRole('button').first()).toContainText('Matches: 1');
+    await expect(modes.getByRole('button').last()).toContainText('Matches: 0');
+    await view.locator('.operator-results button').click();
+    await expect(view.locator('.lemma-witnesses li')).toHaveText([
+        /Occurrence 16 of אשה.*אשתו \(52\)/, /חוה with Units value 16.*חוה \(53\)/, /חי with Units value 16.*חי \(59\)/,
+    ]);
+    await view.getByText('Section 9 in the book · 16 words', { exact: true }).click();
+    await expect(view.locator('details[open]')).toContainText('אל האשה אמר הרבה ארבה');
+    await view.getByRole('button', { name: 'Back to results' }).click();
+    await view.getByLabel('Search scope').selectOption('passage');
+    await view.getByRole('button', { name: 'Find matches' }).click();
+    await expect(view.getByRole('alert')).toContainText('choose a book');
 });

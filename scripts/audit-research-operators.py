@@ -20,7 +20,7 @@ RULES = ("wordCount", "letterCount", "wordPosition", "repeatDistance",
          "previousWordCount", "nextWordCount", "zeroAddress", "sectionOrdinal", "centerMeasuresWords", "bothDimensions",
          "letterStart", "letterEnd", "formOccurrence", "mirrorSpelling", "sameWordBothDimensions",
          "localFrequency", "middleSelfPosition", "doubleCenter", "centerSeam", "repeatLattice",
-         "prefixMeasuresWords", "suffixMeasuresWords", "frameSpelling", "adjacentEquivalent")
+         "prefixMeasuresWords", "suffixMeasuresWords", "frameSpelling", "adjacentEquivalent", "lemmaOccurrenceAndValues", "eveNaming")
 
 
 @lru_cache(maxsize=None)
@@ -29,7 +29,7 @@ def values(word, origin):
     return (sum(indices), sum(TENS[i] for i in indices), sum(HUNDREDS[i] for i in indices))
 
 
-def audit_unit(words, ordinal, origin, stats, expected, previous_size, next_size):
+def audit_unit(words, ordinal, origin, stats, expected, previous_size, next_size, lemmas):
     positions = defaultdict(list)
     for position, word in enumerate(words, 1):
         positions[word].append(position)
@@ -95,6 +95,15 @@ def audit_unit(words, ordinal, origin, stats, expected, previous_size, next_size
         # A whole-unit match has one witness, containing the union of the contributing positions.
         contributing = sorted(set(hits["wordCount"] + hits["letterCount"]))
         hits["bothDimensions"].append(tuple(p for (p,) in contributing))
+    ranked = {p for p, entry in enumerate(lemmas, 1) if entry and entry[1] == previous_size}
+    valued = {p for p, vector in enumerate(vectors, 1) if vector[0] == previous_size}
+    if ranked and len({words[p - 1] for p in valued}) >= 2:
+        hits["lemmaOccurrenceAndValues"].append(tuple(sorted(ranked | valued)))
+    ishah = {p for p in ranked if lemmas[p - 1][0] == "802"}
+    eve = {p for p in valued if words[p - 1] == "חוה"}
+    living = {p for p in valued if words[p - 1] == "חי"}
+    if ishah and eve and living:
+        hits["eveNaming"].append(tuple(sorted(ishah | eve | living)))
     for rule, witnesses in hits.items():
         stats[rule]["cases"] += len(witnesses)
         stats[rule]["units"] += bool(witnesses)
@@ -117,6 +126,7 @@ def census():
             contents = (CORPUS / book["file"]).read_text(encoding="utf-8")
             checksum.update(contents.encode())
             book_sections = json.loads(contents)["sections"]
+            lemmas = json.loads((CORPUS / "lemmas" / (book["slug"] + ".json")).read_bytes())["sections"]
             sizes = [len(section["calculationText"].split()) for section in book_sections]
             for index, section in enumerate(book_sections):
                 words = section["calculationText"].split()
@@ -131,7 +141,7 @@ def census():
                 for origin, (mode, stats) in enumerate(modes.items()):
                     hits = audit_unit(words, section["ordinal"], origin, stats, expected[mode],
                                       sizes[index - 1] if index else None,
-                                      sizes[index + 1] if index + 1 < len(sizes) else None)
+                                      sizes[index + 1] if index + 1 < len(sizes) else None, lemmas[index])
                     for rule, matches in hits.items():
                         record = ";".join(",".join(map(str, witness)) for witness in sorted(matches))
                         distributions[mode][rule].update((record + "\n").encode("ascii"))

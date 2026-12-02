@@ -50,16 +50,17 @@ export default function FormulaEditor({ query, update, validate }) {
                     id: rule.id, label: t(rule.label), detail: rule.formula, detailDir: 'ltr', group: t(domains[domain]),
                 })))]} onChoose={id => {
             const rule = operatorCatalog.find(item => item.id === id);
-            update({ domain: rule?.domain || 'word', formula: rule?.formula || '' });
+            update({ domain: rule?.domain || 'word', formula: rule?.formula || '', ...(rule?.scope ? { scope: rule.scope } : {}) });
             setName(''); setMessage('');
         }} />
+        {currentRule?.description && <p>{t(currentRule.description)}</p>}
         <label>{t('מה בודקים')}<select value={query.domain} onChange={e => update({ domain: e.target.value })}>
             {Object.entries(domains).map(([id, label]) => <option key={id} value={id}>{t(label)}</option>)}
         </select></label>
         <label>{t('נוסחת האופרטור')}<textarea ref={input} value={query.formula} maxLength={512} dir="ltr" rows={2} spellCheck={false}
             aria-describedby="formula-help" onChange={e => update({ formula: e.target.value })} /></label>
         <p id="formula-help">{t('אפשר להקליד או להוסיף מדד, לשלב מספרים ופעולות חשבון ולהשוות בין ביטויים. סוגריים קובעים את סדר הפעולות.')}</p>
-        {wholeUnit && <p>{t('בבדיקת יחידה שלמה, הפונקציה count סופרת כמה מילים מקיימות את התנאי שבסוגריים.')}</p>}
+        {wholeUnit && <p>{t('count סופרת מופעים המקיימים את התנאי. countForms סופרת כל כתיב מתאים פעם אחת.')}</p>}
         <div className="formula-tools"><select aria-label={t('הוספת מדד לנוסחה')} value="" onChange={e => insert(e.target.value)}>
             <option value="">{t('הוספת מדד לנוסחה')}</option>
             <optgroup label={t('המילה הנבדקת')}>{options(wordMeasures)}</optgroup>
@@ -68,7 +69,7 @@ export default function FormulaEditor({ query, update, validate }) {
         </select>
         <select aria-label={t('הוספת פעולה לנוסחה')} value="" onChange={e => insert(e.target.value)}>
             <option value="">{t('הוספת פעולה לנוסחה')}</option>
-            {wholeUnit && <option dir="ltr" value="count(">count(</option>}
+            {wholeUnit && ['count(', 'countForms('].map(fn => <option key={fn} dir="ltr" value={fn}>{fn}</option>)}
             {['+', '-', '*', '/', '%', '=', '!=', '<', '<=', '>', '>=', '(', ')', 'and', 'or'].map(op => <option dir="ltr" key={op} value={op}>{op}</option>)}
         </select></div>
         <details className="formula-library"><summary>{t('האופרטורים שלי')}</summary>

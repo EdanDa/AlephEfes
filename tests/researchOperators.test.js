@@ -92,10 +92,11 @@ test('every catalog formula reproduces the independent census in both alphabets'
         assert.deepEqual(operatorCatalog.map(rule => rule.id).sort(), Object.keys(census.modes[mode]).sort());
         const plans = operatorCatalog.map(({id, domain, formula}) => ({ id, domain, compiled: compileFormula(formula, domain), cases: 0, units: 0, positions: createHash('sha256') }));
         let units = 0, words = 0;
-        for (const { file } of manifest.divisions.flatMap(d => d.books)) {
+        for (const { file, slug } of manifest.divisions.flatMap(d => d.books)) {
+            const lemmas = corpus("lemmas/" + slug + ".json").sections;
             const sections = corpus(file).sections;
             for (const [i, source] of sections.entries()) {
-                const unit = makeResearchUnit(source.calculationText, mode, { source, previousWordCount: sections[i - 1]?.wordCount, nextWordCount: sections[i + 1]?.wordCount }); units++; words += unit.wordCount;
+                const unit = makeResearchUnit(source.calculationText, mode, { source, lemmas: lemmas[i], previousWordCount: sections[i - 1]?.wordCount, nextWordCount: sections[i + 1]?.wordCount }); units++; words += unit.wordCount;
                 for (const plan of plans) {
                     const row = evaluateFormula(unit, plan, plan.compiled);
                     const witnesses = row.hits.map(hit => hit.domain === 'unit' ? hit.positions.slice().sort((a, b) => a - b)
@@ -137,4 +138,33 @@ test('Genesis 3:16 supplies the preceding-unit target for the naming passage', (
         assert.deepEqual(relevant.map(hit => hit.position), expected);
         assert.equal(unit.tokens[51].word, 'אשתו');
     }
+});
+
+test('the Eve rule follows inflected אשה occurrences from the start of Genesis', () => {
+    const { sections } = corpus('books/genesis.json');
+    const annotations = corpus('lemmas/genesis.json').sections;
+    const named = operatorCatalog.find(rule => rule.id === 'eveNaming');
+    const previousWordCount = sections[8].wordCount;
+    assert.equal(previousWordCount, 16);
+    assert.deepEqual(annotations[8][1], ['802', 14]);
+    const passage = mode => makeResearchUnit(sections[9].calculationText, mode, {
+        previousWordCount, lemmas: annotations[9],
+    });
+    const unit = passage('aleph-zero');
+    assert.deepEqual(run(unit, 'lemma = "802"').hits.map(hit =>
+        [hit.word, annotations[9][hit.position - 1][1]]), [['אשתך', 15], ['אשתו', 16], ['ולאשתו', 17]]);
+    const hit = run(unit, named.formula, named.domain).hits[0];
+    assert.deepEqual(hit.evidence.map(group => group.positions), [[52], [53], [59]]);
+    assert.deepEqual(hit.positions.map(pos => unit.tokens[pos - 1].word), ['אשתו', 'חוה', 'חי']);
+    assert.equal(run(passage('aleph-one'), named.formula, named.domain).cases, 0);
+});
+
+test('distinct spelling counts and missing annotations do not create extra witnesses', () => {
+    const rule = operatorCatalog.find(rule => rule.id === 'lemmaOccurrenceAndValues');
+    const unit = makeResearchUnit('חוה חוה', 'aleph-zero', { previousWordCount: 16, lemmas: [['2332', 16], null] });
+    assert.equal(run(unit, 'count(U = prevW) = 2', 'unit').cases, 1);
+    assert.equal(run(unit, rule.formula, rule.domain).cases, 0);
+    assert.equal(run(unit, 'lemma != "802"').cases, 1);
+    const first = makeResearchUnit('חוה חי', 'aleph-zero', { lemmas: [['2332', 1], ['2416 a', 1]] });
+    assert.equal(run(first, rule.formula, rule.domain).cases, 0);
 });

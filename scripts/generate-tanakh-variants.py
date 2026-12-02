@@ -1,7 +1,7 @@
-"""Build the optional spelling index: python scripts/generate-tanakh-variants.py PATH_TO_MORPHHB"""
+"""Build the spelling index and book-scoped lemma annotations: python scripts/generate-tanakh-variants.py PATH_TO_MORPHHB"""
 
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 from difflib import SequenceMatcher
 import json
 from pathlib import Path
@@ -81,12 +81,14 @@ def generate(upstream):
     manifest = read_json("manifest.json")
     locations = read_json(manifest["downloads"]["tokenLocationsJson"])
     verses = defaultdict(list)
+    section_ranges = {}
     section_index = position = 0
     for division in manifest["divisions"]:
         for book in division["books"]:
             data = read_json(book["file"])
             names = {s["subBook"] or s["book24"]: code for s, code in
                      zip(data["sourceBookNames"], OSIS_BOOKS[book["slug"]].split(), strict=True)}
+            section_ranges[book["slug"]] = []
             for section in data["sections"]:
                 words = section["calculationText"].split()
                 spans = locations["sections"][section_index]
@@ -97,11 +99,15 @@ def generate(upstream):
                     assert len(verses[ref]) == verse_start - 1
                     for i in range(start - 1, start - 1 + count):
                         verses[ref].append((words[i], position + i))
+                section_ranges[book["slug"]].append((position, position + len(words)))
                 position += len(words)
                 section_index += 1
     groups = defaultdict(lambda: defaultdict(list))
     coverage = {}
-    for code in " ".join(OSIS_BOOKS.values()).split():
+    annotations = [None] * position
+    ranks = defaultdict(Counter)
+    source_books = {code: book for book, codes in OSIS_BOOKS.items() for code in codes.split()}
+    for code, book in source_books.items():
         aligned = annotated = 0
         mam = [v for k, v in verses.items() if k[0] == code]
         oshb = []
@@ -110,9 +116,17 @@ def generate(upstream):
             row = []
             for w in verse.findall("{*}w"):
                 surface = "".join(w.itertext())
-                row.append((letters(surface), analysis(w, surface)))
+                # Rank lexical heads in the source before alignment. A missing MAM
+                # match must not renumber later occurrences of the same lemma.
+                lemma = w.get("lemma", "").split("/")[-1]
+                annotation = None
+                if re.fullmatch(r"[0-9]+(?: [a-z])?", lemma):
+                    ranks[book][lemma] += 1
+                    annotation = [lemma, ranks[book][lemma]]
+                row.append((letters(surface), (analysis(w, surface), annotation)))
             oshb.append(row)
-        for (word, offset), parsed in align_book(mam, oshb):
+        for (word, offset), (parsed, annotation) in align_book(mam, oshb):
+            annotations[offset] = annotation
             aligned += 1
             if parsed:
                 key, base = parsed
@@ -121,7 +135,7 @@ def generate(upstream):
         coverage[code] = {"words": sum(map(len, mam)),
                           "aligned": aligned, "annotated": annotated}
     assert sum(b["words"] for b in coverage.values()) == manifest["statistics"]["words"]
-    return {"contentHash": manifest["contentHash"], "revision": REVISION,
+    spelling = {"contentHash": manifest["contentHash"], "revision": REVISION,
             "source": "Open Scriptures Hebrew Bible v2.2 · https://github.com/openscriptures/morphhb",
             "license": "CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/",
             "adaptation": "Grouped aligned MAM ketiv occurrences by lexical entry, inflection and consonantal spelling.",
@@ -130,6 +144,14 @@ def generate(upstream):
                 {"lemma": lemma, "morph": morph, "forms": [[word, base, offsets] for (word, base), offsets in sorted(forms.items())]}
                 for (lemma, morph, skeleton), forms in sorted(groups.items())
                 if len({form for pair in forms for form in pair}) > 1]}
+
+    yield "spelling-variants.json", spelling
+    for book, ranges in section_ranges.items():
+        yield f"lemmas/{book}.json", {
+            "book": book, "contentHash": manifest["contentHash"], "revision": REVISION,
+            "source": spelling["source"], "license": spelling["license"],
+            "adaptation": "Main lexical entry and its one-based occurrence in the OSHB written text of the same book (24-book Tanakh order), aligned to MAM tokens. Unaligned or unnumbered entries are null.",
+            "sections": [annotations[start:end] for start, end in ranges]}
 
 
 if __name__ == "__main__":
@@ -140,12 +162,13 @@ if __name__ == "__main__":
     revision = subprocess.check_output(["git", "-C", str(args.upstream), "rev-parse", "HEAD"], text=True).strip()
     if revision != REVISION:
         parser.error("Expected openscriptures/morphhb at " + REVISION)
-    result = generate(args.upstream)
-    payload = (json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
-    path = CORPUS / "spelling-variants.json"
-    if args.check:
-        if path.read_bytes() != payload:
-            raise SystemExit("Regenerate " + str(path))
-    else:
-        path.write_bytes(payload)
-    print({key: sum(b[key] for b in result["coverage"].values()) for key in ("words", "aligned", "annotated")})
+    for name, data in generate(args.upstream):
+        payload = (json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
+        path = CORPUS / name
+        if args.check:
+            if path.read_bytes() != payload:
+                raise SystemExit("Regenerate " + str(path))
+        else:
+            path.parent.mkdir(exist_ok=True, parents=True)
+            path.write_bytes(payload)
+    print("Verified annotation files." if args.check else "Generated annotation files.")

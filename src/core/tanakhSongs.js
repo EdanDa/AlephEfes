@@ -2,10 +2,6 @@ import chapterRanges from './poetryChapterRanges.json' with { type: 'json' };
 import { getLanguage, translateLabel } from '../i18n/locale.js';
 
 const namedPassages = [
-    { id: 'creation-week', kind: 'passage', title: 'שבוע הבריאה', aliases: ['שבעת ימי הבריאה', 'ששת ימי בראשית'], book: 'בראשית', bookSlug: 'genesis',
-        chapter: 1, firstVerse: 1, endChapter: 2, lastVerse: 3, ordinal: 1, endOrdinal: 7 },
-    { id: 'eve-naming', kind: 'passage', title: 'קריאת השם חוה', aliases: ['אם כל חי'], book: 'בראשית', bookSlug: 'genesis',
-        chapter: 3, firstVerse: 16, lastVerse: 21, ordinal: 9, endOrdinal: 10 },
     { id: 'sea', title: 'שירת הים', aliases: ['אז ישיר', 'שירת משה'], book: 'שמות', bookSlug: 'exodus',
         chapter: 15, firstVerse: 1, lastVerse: 19, ordinal: 42, endOrdinal: 85 },
     { id: 'haazinu', title: 'האזינו', aliases: ['שירת האזינו', 'שירת משה'], book: 'דברים', bookSlug: 'deuteronomy',

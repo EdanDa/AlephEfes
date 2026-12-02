@@ -146,6 +146,16 @@
         "units": 361,
         "cases": 459,
         "witnessPositionsHash": "61acee5d43277f3f89ae02670aa110c718f655f554a1a7904abb3d5881b99a73"
+      },
+      "lemmaOccurrenceAndValues": {
+        "units": 138,
+        "cases": 138,
+        "witnessPositionsHash": "3568a23682be873b8df031ce9509f358e42e07c5d309e77f642febe6e1a4a95d"
+      },
+      "eveNaming": {
+        "units": 1,
+        "cases": 1,
+        "witnessPositionsHash": "a4af6998e5a2cac92308f1b9f9a71464295b6467e439af440924f830f2fff16a"
       }
     },
     "aleph-one": {
@@ -288,6 +298,16 @@
         "units": 293,
         "cases": 365,
         "witnessPositionsHash": "fa16e6166ce728dc80c95fd74d9ff04c3bc15b4067332d26da7ee3583b6cdad8"
+      },
+      "lemmaOccurrenceAndValues": {
+        "units": 134,
+        "cases": 134,
+        "witnessPositionsHash": "bdacc89f3bad40f424830d44d863ed77b9f68ef2a21cafbfa7613ce4d8641ff7"
+      },
+      "eveNaming": {
+        "units": 0,
+        "cases": 0,
+        "witnessPositionsHash": "6e7b17634937b59ca53ad93d19195a895fcb7b37f93c257375ccda0f4ba5fbbd"
       }
     }
   },

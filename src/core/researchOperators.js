@@ -23,6 +23,10 @@ export function hitParts(hit, query) {
     const fields = new Map(hit.values);
     const values = [];
     const preset = presetFor(query);
+    if (preset?.witnessLabels && hit.domain === 'unit') {
+        const length = fields.get('prevW');
+        return [t(dimensions.prevW, length), ...preset.witnessLabels.map(label => t(label, length))];
+    }
     const target = /^U = (\w+) or T = \1 or H = \1$/.exec(query.formula)?.[1];
     if (target && fields.has(target)) {
         const value = fields.get(target);
@@ -40,7 +44,7 @@ export function hitParts(hit, query) {
                 values.push((preset && prefix ? t('המילה השנייה בזוג') + ' · ' : '') + labels + '=' + value);
             } else {
                 const label = preset && measures[key] ? t(measures[key]) : key;
-                values.push(label + '=' + (Number.isNaN(value) ? '—' : value));
+                values.push(label + '=' + (value == null || Number.isNaN(value) ? '—' : value));
             }
         }
     }

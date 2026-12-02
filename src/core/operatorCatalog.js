@@ -6,6 +6,11 @@ const letterCount = valueEquals('L');
 export const operatorCatalog = [
     { id: 'wordCount', label: 'ערך המילה שווה למספר המילים ביחידה', domain: 'word', formula: wordCount },
     { id: 'previousWordCount', label: 'ערך המילה שווה למספר המילים ביחידה הקודמת', domain: 'word', formula: valueEquals('prevW') },
+    { id: 'lemmaOccurrenceAndValues', witnessLabels: ['מופע {0} של ערך מילוני בספר', 'כתיבים שערך היחידות שלהם {0}'], label: 'מופע מילוני ושני כתיבים שערכם כאורך הפרשיה הקודמת', domain: 'unit',
+        formula: 'count(lemmaOcc = prevW) > 0 and countForms(U = prevW) >= 2' },
+    { id: 'eveNaming', witnessLabels: ['מופע {0} של אשה בספר', 'חוה בערך יחידות {0}', 'חי בערך יחידות {0}'],
+        description: 'הבדיקה מחפשת בפרשיה אחת את מופע הערך המילוני אשה ואת הכתיבים חוה וחי. מספר המופע ושני ערכי היחידות מושווים לאורך הפרשיה הקודמת.', label: 'קריאת השם חוה', domain: 'unit', scope: 'genesis',
+        formula: 'count(lemma = "802" and lemmaOcc = prevW) > 0 and count(form = "חוה" and U = prevW) > 0 and count(form = "חי" and U = prevW) > 0' },
     { id: 'nextWordCount', label: 'ערך המילה שווה למספר המילים ביחידה הבאה', domain: 'word', formula: valueEquals('nextW') },
     { id: 'letterCount', label: 'ערך המילה שווה למספר האותיות ביחידה', domain: 'word', formula: letterCount },
     { id: 'wordPosition', label: 'ערך המילה שווה למיקומה (מ־1)', domain: 'word', formula: valueEquals('pos') },

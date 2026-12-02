@@ -21,7 +21,7 @@ jobs:
           ref: 6a5db284c715c18b239422e57bb89684e6a19f00
           path: upstream/morphhb
 
-      - name: Verify MAM spelling variant index
+      - name: Verify spelling and lemma annotations against their pinned source
         run: python3 scripts/generate-tanakh-variants.py upstream/morphhb --check
 
       - name: Checkout pinned MAM-parsed source

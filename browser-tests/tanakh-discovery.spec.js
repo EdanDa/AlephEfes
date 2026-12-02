@@ -139,17 +139,12 @@ test('the reader highlights dotted ketiv and exports the unpointed analysis with
     expect(metadata.attribution.credits).toMatch(/credits\/en\.html$/);
 });
 
-test('collections prioritize the current book and open the first seven Genesis sections', async ({ page }) => {
+test('collections offer the reading catalog independently of research examples', async ({ page }) => {
     await page.goto('/?lang=en');
     await page.getByRole('button', { name: 'Open Tanakh', exact: true }).click();
     const picker = page.getByRole('combobox', { name: 'Collections' });
     await picker.click();
-    await expect(page.getByRole('option').first()).toContainText('Creation week');
-    await page.getByRole('option', { name: 'Creation week', exact: true }).click();
-    await expect(page.locator('.tanakh-song-heading')).toContainText('Genesis 1:1–2:3');
-    await expect(page.locator('.tanakh-song-unit')).toHaveCount(7);
-    await picker.fill('naming of Eve');
-    await picker.press('Enter');
-    await expect(page.locator('.tanakh-song-heading')).toContainText('Genesis 3:16–21');
-    await expect(page.locator('.tanakh-song-unit')).toHaveCount(2);
+    const options = page.getByRole('listbox', { name: 'Collections' });
+    await expect(options.getByRole('option', { name: 'Song of the Sea', exact: true })).toBeVisible();
+    await expect(options.getByRole('option', { name: /Creation week|naming of Eve/i })).toHaveCount(0);
 });

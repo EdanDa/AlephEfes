@@ -35,7 +35,17 @@ function ResultUnit({ group, result, onBack, initialIndex }) {
         <h3>{researchUnitLabel(unit)}</h3>
         {unit.source && <p>{locatorText(unit.source.locators.start)} – {locatorText(unit.source.locators.end)}</p>}
         <p>{rule && <strong>{t(rule.label)} · </strong>}{queryDescription(result.query)}</p>
-        <p><HitDescription hit={hit} query={result.query} /></p>
+        {hit.evidence?.length ? <>
+            {unit.previousSection && fields.has('prevW') && <details>
+                <summary>{t('פרשיה {0} בספר · {1} מילים', unit.previousSection.ordinal, unit.previousWordCount)}</summary>
+                <p dir="rtl" lang="he">{unit.previousSection.calculationText}</p>
+            </details>}
+            {!rule?.witnessLabels && <p><HitDescription hit={hit} query={result.query} /></p>}
+            <ul className="lemma-witnesses">{hit.evidence.map(({ label, positions }, i) => <li key={i}>
+                <strong>{rule?.witnessLabels ? t(rule.witnessLabels[i], unit.previousWordCount) : label}</strong>
+                {' · '}{positions.length ? positions.map(pos => <bdi key={pos}>{unit.tokens[pos - 1].word} ({pos}) </bdi>) : '—'}
+            </li>)}</ul>
+        </> : <p><HitDescription hit={hit} query={result.query} /></p>}
         {hits.length > 1 && <div className="research-actions">
             <button disabled={!index} onClick={() => setIndex(index - 1)}>{t('הקודם')}</button>
             <span>{index + 1} / {hits.length}</span>
