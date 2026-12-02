@@ -673,3 +673,25 @@ input:not([readonly]):not(:disabled), textarea:not([readonly]):not(:disabled),
 .mapping-comparison table { width: 100%; table-layout: fixed; margin-block: .7rem; }
 .mapping-comparison :is(td, th) { padding: .3rem .15rem; text-align: center; overflow-wrap: anywhere; }
 .mapping-comparison th[scope="rowgroup"] { text-align: start; background: #94a3b822; }
+
+.research-studies { display: grid; gap: 1rem; max-inline-size: 76ch; margin-inline: auto; font-size: var(--reading-font); }
+.research-studies > label { display: grid; gap: .3rem; font-weight: 600; }
+.research-studies select { inline-size: 100%; text-overflow: ellipsis; }
+.research-studies p, .research-studies blockquote { line-height: 1.65; }
+.study-values { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.study-values caption { text-align: start; padding-block-end: .35rem; font-size: .9em; color: var(--research-muted); }
+.study-values th, .study-values td { text-align: center; padding: .35rem .2rem; border-block-end: 1px solid var(--research-line); }
+.study-values thead { background: var(--research-surface); }
+.study-witnesses { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.study-witnesses li { padding: .6rem .8rem; border-inline-start: .2rem solid var(--research-line); background: var(--research-surface); border-radius: .35rem; }
+.study-witnesses strong, .study-location { display: inline-block; }
+.study-location { margin-inline-start: .65rem; color: var(--research-muted); font-size: .85em; }
+.study-witnesses blockquote { margin: .25rem 0 0; text-align: right; }
+.study-witnesses mark { background: transparent; color: inherit; font-weight: 700; text-decoration: underline #a78bfa; text-underline-offset: .2em; }
+.study-control summary { cursor: pointer; font-weight: 600; }
+.study-control p { margin-block-start: .5rem; }
+.research-studies > button { justify-self: start; }
+@media (max-width: 540px) {
+  .research-screen-selector { flex-wrap: wrap; border-radius: .9rem; }
+  .research-screen-selector button { flex: 1 1 auto; padding-inline: .5rem; }
+}

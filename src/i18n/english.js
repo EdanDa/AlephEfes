@@ -1,4 +1,13 @@
 export default {
+  "מקרי בוחן": "Case studies",
+  "מקרה בוחן": "Case study",
+  "בדיקת השוואה בכל המקרא": "Compare with the whole corpus",
+  "פתיחת הנוסחה של מקרה חוה": "Open the Eve formula",
+  "טוען קטעים…": "Loading passages\u2026",
+  "טעינת הקטעים נכשלה.": "The passages could not be loaded.",
+  "פרשיה {0} · מילים {1}–{2} מתוך {3}": "Section {0} \u00b7 words {1}\u2013{2} of {3}",
+  "ערכי הכתיב לפי הסדר: יחידות, עשרות, מאות": "Word values in order: Units, Tens, Hundreds",
+  "כתיב": "Spelling",
   "ערכי האותיות": "Letter values",
   "טבלת ערכים": "Value table",
   "מפת גבולות האותיות": "Letter boundary diagram",

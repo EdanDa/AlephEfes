@@ -6,6 +6,8 @@ import { locatorText, researchUnitLabel } from '../core/researchModel.js';
 import { normalizeTanakhSearchInput, normalizeTypedTanakhSearchInput } from '../core/searchInput.js';
 import { t } from '../i18n/locale.js';
 import { compileFormula, evaluateFormula } from '../core/operatorFormula.js';
+import ResearchStudies from './ResearchStudies';
+import { eveNamingExample } from '../core/operatorCatalog.js';
 import FormulaEditor from './FormulaEditor';
 import MappingComparison from './MappingComparison';
 import { UnitPassage } from './WordInspector';
@@ -132,9 +134,14 @@ export default function OperatorExplorer({ open, state }) {
     return <section className="research-panel app-results-card" aria-label={t('מחקר')}>
             <div className="research-screen-selector" role="group" aria-label={t('מחקר')}>
                 <button type="button" aria-pressed={screen === 'rules'} onClick={() => setScreen('rules')}>{t('כללי בדיקה')}</button>
+                <button type="button" aria-pressed={screen === 'studies'} onClick={() => setScreen('studies')}>{t('מקרי בוחן')}</button>
                 <button type="button" aria-pressed={screen === 'compare'} onClick={() => setScreen('compare')}>{t('השוואת שיטות')}</button>
             </div>
-            {screen === 'compare' ? <MappingComparison state={state} /> : <>
+            {screen === 'studies' ? <ResearchStudies onEveRule={() => {
+                const { formula, domain, scope } = eveNamingExample;
+                update({ formula, domain, scope, mode: 'aleph-zero', word: '' });
+                setScreen('rules');
+            }} /> : screen === 'compare' ? <MappingComparison state={state} /> : <>
             {group ? <ResultUnit key={group.row.id} group={group.row} initialIndex={group.index} result={result} onBack={() => setGroup(null)} /> : <>
                 <form className="operator-form" onSubmit={search}>
                     <FormulaEditor query={query} update={update} validate={validate} />
