@@ -34,7 +34,7 @@ function ResultUnit({ group, result, onBack, initialIndex }) {
         <button type="button" onClick={onBack}>{t('חזרה לתוצאות')}</button>
         <h3>{researchUnitLabel(unit)}</h3>
         {unit.source && <p>{locatorText(unit.source.locators.start)} – {locatorText(unit.source.locators.end)}</p>}
-        <p>{chosenRule && <strong>{t(chosenRule.label)} · </strong>}{queryDescription(result.query)}</p>
+        <p>{rule && <strong>{t(rule.label)} · </strong>}{queryDescription(result.query)}</p>
         <p><HitDescription hit={hit} query={result.query} /></p>
         {hits.length > 1 && <div className="research-actions">
             <button disabled={!index} onClick={() => setIndex(index - 1)}>{t('הקודם')}</button>
