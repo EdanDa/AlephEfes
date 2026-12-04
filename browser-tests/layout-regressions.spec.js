@@ -371,3 +371,38 @@ test('narrow large-text totals and labels fit their cards, with four equal navig
     const language = await page.locator('.app-top-tools .app-language-switch').boundingBox();
     expect(title.y + title.height).toBeLessThan(language.y);
 });
+
+for (const [width, lang] of [[390, 'he'], [1280, 'he'], [1100, 'en']]) {
+    test(`mixed-length lines and corpus search at ${width}px in ${lang}`, async ({ page }, testInfo) => {
+        await page.setViewportSize({ width, height: 850 });
+        await page.goto('/?lang=' + lang);
+        const input = page.locator('.app-textarea');
+        await input.fill('בני אדם\nאנוש\nבני אלהים\nאלהים');
+        const search = page.getByRole('searchbox');
+        const editorOffset = () => input.evaluate(node => node.getBoundingClientRect().top
+            - node.closest('.app-writing-workspace').getBoundingClientRect().top);
+        const beforeSearch = await editorOffset();
+        const field = await input.boundingBox();
+        const source = await search.boundingBox();
+        if (width >= 1024) expect(field.x).toBeGreaterThan(source.x + source.width);
+        else expect(source.y).toBeGreaterThan(field.y + field.height);
+        await search.fill('בני האלהים');
+        await expect(page.locator('.tanakh-search-results mark')).toHaveText(Array(4).fill('בני האלהים'));
+        expect(await editorOffset()).toBeCloseTo(beforeSearch, 0);
+        await page.locator('.app-writing-workspace').screenshot({ path: testInfo.outputPath('workspace.png') });
+        await page.getByRole('button', { name: lang === 'he' ? 'פירוט' : 'Details', exact: true }).click();
+        const cards = page.locator('.app-line-card');
+        await expect(cards).toHaveCount(4);
+        const totals = await cards.locator('.app-line-totals').evaluateAll(nodes => nodes.map(node => {
+            const box = node.getBoundingClientRect();
+            return [box.left, box.width, box.top - node.closest('.app-line-card').getBoundingClientRect().top];
+        }));
+        expect(totals).toEqual(Array(4).fill(totals[0]));
+        const toggle = cards.first().locator('.app-line-disclosure');
+        if (await toggle.getAttribute('aria-expanded') === 'true') await toggle.click();
+        await cards.first().locator('.app-line-text').click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(cards.first().locator('tbody tr')).toHaveCount(2);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    });
+}

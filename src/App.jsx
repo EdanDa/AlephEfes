@@ -1321,7 +1321,7 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
     useEffect(() => () => stopResizeDrag(), [stopResizeDrag]);
 
     return (
-        <div className="app-input-field relative">
+        <div className="app-input-field relative" data-auto-height={manualHeight === null || undefined}>
             <textarea
                 ref={textareaRef}
                 dir="rtl"
@@ -1966,7 +1966,24 @@ const App = () => {
                     </section>
                 )}
                 
-                    <div className={`app-card p-6 rounded-xl border mb-8 transition-all ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)] hover:shadow-xl'}`}>
+                    <div className={`app-card app-writing-workspace rounded-xl border mb-8 ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-slate-300'}`}>
+                        <div className="app-writing-pane">
+                            <div className="app-input-toolbar">
+                                <div className={`app-mode-toggle flex items-center p-1 rounded-full justify-self-start w-fit ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
+                                    <button aria-pressed={mode === 'aleph-zero'} onClick={() => handleModeChange('aleph-zero')} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === 'aleph-zero' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><bdo dir="ltr">א=0</bdo></button>
+                                    <button aria-pressed={mode === 'aleph-one'} onClick={() => handleModeChange('aleph-one')} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === 'aleph-one' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><bdo dir="ltr">א=1</bdo></button>
+                                </div>
+                                <ResetButton label={t('אפס טקסט')} onClick={handleClearText} />
+                            </div>
+                            <MainTextInput
+                                text={text}
+                                isDarkMode={isDarkMode}
+                                textSize={textSize}
+                                onTextChange={handleTextChange}
+                                onDraftChange={handleDraftChange}
+                            />
+                            {isPending && <p role="status" className="mt-2 text-center text-sm text-gray-600 dark:text-gray-300 noselect">{t("מחשב... התוצאות הקודמות אינן זמינות לייצוא עד לסיום.")}</p>}
+                        </div>
                         <div className="app-editor-heading">
                             <TanakhSearch onOpen={openTanakhResult} sourceAction={
                                 <button
@@ -1983,21 +2000,6 @@ const App = () => {
                         {isTanakhOpen && (
                             <TanakhNavigator key={tanakhPanel.key} initialHit={tanakhPanel.hit} currentSelection={corpusSelection} isDarkMode={isDarkMode} onSelect={handleCorpusSelection} onOpen={openTanakhResult} />
                         )}
-                        <div className="app-input-toolbar">
-                            <div className={`app-mode-toggle flex items-center p-1 rounded-full justify-self-start w-fit ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
-                                <button aria-pressed={mode === 'aleph-zero'} onClick={() => handleModeChange('aleph-zero')} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === 'aleph-zero' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><bdo dir="ltr">א=0</bdo></button>
-                                <button aria-pressed={mode === 'aleph-one'} onClick={() => handleModeChange('aleph-one')} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === 'aleph-one' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><bdo dir="ltr">א=1</bdo></button>
-                            </div>
-                            <ResetButton label={t('אפס טקסט')} onClick={handleClearText} />
-                        </div>
-                        <MainTextInput
-                            text={text}
-                            isDarkMode={isDarkMode}
-                            textSize={textSize}
-                            onTextChange={handleTextChange}
-                            onDraftChange={handleDraftChange}
-                        />
-                        {isPending && <p role="status" className="mt-2 text-center text-sm text-gray-600 dark:text-gray-300 noselect">{t("מחשב... התוצאות הקודמות אינן זמינות לייצוא עד לסיום.")}</p>}
                     </div>
 
                     {analysisError && !isPending && (

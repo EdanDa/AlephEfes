@@ -217,7 +217,11 @@ test('the grouped language switch and the Hebrew reading order survive an Englis
         await expect(tools.getByRole('link', { name: 'עברית' })).toBeVisible();
         const title = await page.locator('.app-title').boundingBox();
         const bar = await tools.boundingBox();
-        expect(title.y + title.height).toBeLessThan(bar.y);
+        if (width < 701) expect(title.y + title.height).toBeLessThan(bar.y);
+        else {
+            expect(title.x).toBeGreaterThan(bar.x + bar.width);
+            expect(Math.abs(title.y + title.height / 2 - bar.y - bar.height / 2)).toBeLessThan(3);
+        }
     }
     await expect(page.getByRole('heading', { name: 'א=0', exact: true })).toBeVisible();
     await page.getByPlaceholder('Search for a word or value, e.g. 20+11', { exact: true }).fill('בראשית');

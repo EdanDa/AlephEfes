@@ -19,7 +19,7 @@
 .app-shell[data-theme="light"] .app-title { background: none; color: #263b58; }
 .app-shell[data-theme="light"] .app-subtitle { color: var(--muted); }
 .app-shell[data-theme="light"] .app-repository-link { background: transparent; color: var(--muted); }
-.app-shell[data-theme="light"] :is(.app-theme-toggle, .app-value-table-action > button) { background: var(--paper); border: 1px solid var(--line); }
+.app-shell[data-theme="light"] .app-top-tools { background: var(--paper); border-color: var(--line); }
 .app-shell[data-theme="light"] :is(input:not([type="checkbox"]), textarea, select) { background: var(--paper); border-color: #cbd3dd; color: var(--ink); }
 .app-shell[data-theme="light"] :is(input, textarea)::placeholder { color: #6b7788; }
 .app-shell[data-theme="light"] :is(input, textarea, select):focus { border-color: #6387b8; box-shadow: 0 0 0 3px #28559612; }
