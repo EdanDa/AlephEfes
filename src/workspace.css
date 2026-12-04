@@ -35,7 +35,7 @@
   .app-view-tabs .app-nav-top:disabled { visibility: visible; opacity: .35; }
   .app-shell[data-theme="dark"] .app-view-tabs { background: #202c3e; border-color: #435066; box-shadow: 0 4px 18px #080e1e66; }
   .app-shell[data-theme="dark"] .app-view-tab[aria-pressed="true"] { background: #304976; color: #e2edff; box-shadow: inset 0 0 0 1px #6385b977; }
-  .app-card { padding: 16px !important; margin-bottom: 16px !important; }
+  .app-shell .app-writing-workspace { margin-bottom: 1rem; }
 }
 button:focus-visible, summary:focus-visible { outline: 3px solid #6366f1; outline-offset: 3px; }
 .research-word-card { position: relative; min-width: 0; }

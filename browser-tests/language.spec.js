@@ -137,8 +137,9 @@ test('the source badge reserves the taller translation across phone wrapping wid
         return sizes;
     });
     await expect(badge).toHaveText('MAM · בראשית · פרשיה 32');
-    const searchField = await page.getByRole('searchbox').boundingBox();
-    expect((await badge.boundingBox()).y).toBeGreaterThanOrEqual(searchField.y + searchField.height);
+    const gapBelowInput = await badge.evaluate(el => el.getBoundingClientRect().top
+        - el.closest('[role="search"]').querySelector('input').getBoundingClientRect().bottom);
+    expect(gapBelowInput).toBeGreaterThanOrEqual(0);
     const hebrew = await heights();
     expect(new Set(hebrew).size).toBeGreaterThan(1);
     await page.locator('.app-language-switch').click();

@@ -381,6 +381,7 @@ for (const [width, lang] of [[390, 'he'], [1280, 'he'], [1100, 'en']]) {
         const search = page.getByRole('searchbox');
         const editorOffset = () => input.evaluate(node => node.getBoundingClientRect().top
             - node.closest('.app-writing-workspace').getBoundingClientRect().top);
+        await expect(page.locator('.app-writing-workspace')).toHaveCSS('padding-inline-start', '0px');
         const beforeSearch = await editorOffset();
         const field = await input.boundingBox();
         const source = await search.boundingBox();
