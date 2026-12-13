@@ -1,3 +1,4 @@
+import { analysisModes, modeLabel } from '../core/analysisModes.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadCorpusManifest } from '../core/corpusData.js';
 import { searchOperators } from '../core/operatorSearch.js';
@@ -21,7 +22,7 @@ function HitDescription({ hit, query }) {
 
 function QueryHeading({ query }) {
     return <p className="research-query-heading"><strong>{ruleName(query)}</strong>
-        <span>{queryDescription(query)} · <bdo dir="ltr">{query.mode === 'aleph-zero' ? 'א=0' : 'א=1'}</bdo></span>
+        <span>{queryDescription(query)} · <bdo dir="ltr">{modeLabel(query.mode)}</bdo></span>
     </p>;
 }
 
@@ -93,6 +94,8 @@ export default function OperatorExplorer({ open, state }) {
         setBusy(false); setResult(null); setComparisons(null); setGroup(null);
     }, [state.text, state.corpusSelection, query.scope]);
 
+    useEffect(() => { update({ mode: state.mode }); }, [state.mode]);
+
     function update(changes) {
         running.current?.abort();
         setQuery((current) => ({ ...current, ...(changes.formula !== undefined || changes.domain !== undefined ? { savedName: '' } : {}), ...changes }));
@@ -117,12 +120,13 @@ export default function OperatorExplorer({ open, state }) {
         try {
             const request = { ...query, word: query.domain === 'unit' ? '' : query.word.trim(), bookName: books.find((book) => book.slug === query.scope)?.name };
             const found = [];
-            for (const mode of query.mode === 'both' ? ['aleph-zero', 'aleph-one'] : [query.mode]) {
+            const modes = query.mode === 'all' ? analysisModes : query.mode === 'both' ? ['aleph-zero', 'aleph-one'] : [query.mode];
+            for (const mode of modes) {
                 found.push(await searchOperators({ ...request, mode }, state.text, state.corpusSelection, controller.signal));
                 if (controller.signal.aborted) return;
             }
             setResult(found[0]);
-            if (found.length === 2) setComparisons(found);
+            if (found.length > 1) setComparisons(found);
         } catch (failure) {
             if (!controller.signal.aborted) setError(failure.message);
         } finally {
@@ -151,7 +155,9 @@ export default function OperatorExplorer({ open, state }) {
                         <optgroup label={t('ספר')}>{books.map((book) => <option key={book.slug} value={book.slug}>{t(book.name)}</option>)}</optgroup>
                     </select></label>
                     <label>{t('מצב חישוב')}<select value={query.mode} onChange={e => update({ mode: e.target.value })}>
-                        <option value="aleph-zero">א=0</option><option value="aleph-one">א=1</option><option value="both">{t('שתי השיטות')}</option>
+                        {analysisModes.map(mode => <option key={mode} value={mode} dir="ltr">{modeLabel(mode)}</option>)}
+                        <option value="both" dir="ltr">א=0 / א=1</option>
+                        <option value="all">{t('שלושת המיפויים')}</option>
                     </select></label>
                     {query.domain !== 'unit' && <label>{t('כתיב מדויק (רשות)')}<input dir="rtl" lang="he" value={query.word} pattern="[א-ת]+ *" autoComplete="off"
                         onChange={(e) => update({ word: normalizeTypedTanakhSearchInput(e.target.value) })}
@@ -170,7 +176,7 @@ export default function OperatorExplorer({ open, state }) {
                     {comparisons && <div className="research-screen-selector" role="group" aria-label={t('השוואת שיטות')}>
                         {comparisons.map(item => <button key={item.query.mode} type="button" aria-pressed={item === result}
                             onClick={() => { setResult(item); setPage(0); }}>
-                            <bdo dir="ltr">{item.query.mode === 'aleph-zero' ? 'א=0' : 'א=1'}</bdo> · {t('{0} התאמות', item.cases)}
+                            <bdo dir="ltr">{modeLabel(item.query.mode)}</bdo> · {t('{0} התאמות', item.cases)}
                         </button>)}
                     </div>}
                     <QueryHeading query={result.query} />

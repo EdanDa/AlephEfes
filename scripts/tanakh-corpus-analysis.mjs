@@ -2,7 +2,9 @@ import { createHash } from 'node:crypto';
 
 import { buildLetterTable, computeCoreResults } from '../src/core/analysisCore.js';
 
-export const CORPUS_ANALYSIS_MODES = Object.freeze(['aleph-zero', 'aleph-one']);
+import { analysisModes as CORPUS_ANALYSIS_MODES } from '../src/core/analysisModes.js';
+
+export { CORPUS_ANALYSIS_MODES };
 
 export function createCorpusAnalyses(books) {
     const sections = books.flatMap((book) => book.sections);

@@ -9,14 +9,14 @@ const corpus = JSON.parse(fs.readFileSync(new URL('../public/corpus/aleph-efes-t
 const sections = corpus.books.flatMap((book) => book.sections);
 const shared = corpus.analysisShared;
 
-test('full-corpus analysis checksum covers both populated modes', () => {
+test('full-corpus analysis checksum covers all three mappings', () => {
     assert.equal(corpus.analysisSchemaVersion, '2.0.0');
-    assert.deepEqual(Object.keys(corpus.analysisByMode), ['aleph-zero', 'aleph-one']);
+    assert.deepEqual(Object.keys(corpus.analysisByMode), ['aleph-zero', 'aleph-one', 'aleph-minus-one']);
     assert.equal(corpus.sharedAnalysisHash, createHash('sha256').update(JSON.stringify(shared), 'utf8').digest('hex'));
     assert.equal(corpus.analysisHash, createHash('sha256').update(JSON.stringify({ analysisShared: shared, analysisByMode: corpus.analysisByMode }), 'utf8').digest('hex'));
 });
 
-for (const mode of ['aleph-zero', 'aleph-one']) {
+for (const mode of ['aleph-zero', 'aleph-one', 'aleph-minus-one']) {
     test(`${mode} covers every ordered occurrence and section with correct numeric values`, () => {
         const analysis = corpus.analysisByMode[mode];
         const letterTable = buildLetterTable(mode);
@@ -42,7 +42,7 @@ for (const mode of ['aleph-zero', 'aleph-one']) {
                 values.hundreds += h;
             }
             for (const layer of Object.keys(values)) assert.equal(stored[layer], values[layer], `${mode} ${word} ${layer}`);
-            assert.equal(stored.dr, values.units === 0 ? 0 : 1 + ((values.units - 1) % 9));
+            assert.equal(stored.dr, values.units === 0 ? 0 : 1 + ((Math.abs(values.units) - 1) % 9));
         }
 
         for (const [index, section] of sections.entries()) {
@@ -61,7 +61,7 @@ for (const mode of ['aleph-zero', 'aleph-one']) {
             });
             assert.equal(words.join(' '), section.calculationText.replace(/[־\-]/gu, ' '), `${mode} ${section.id} word order`);
             assert.deepEqual(stored.totals, totals, section.id);
-            assert.equal(stored.totalsDR, totals.units === 0 ? 0 : 1 + ((totals.units - 1) % 9));
+            assert.equal(stored.totalsDR, totals.units === 0 ? 0 : 1 + ((Math.abs(totals.units) - 1) % 9));
             for (const layer of Object.keys(totals)) corpusTotals[layer] += totals[layer];
         }
 
@@ -79,7 +79,7 @@ for (const mode of ['aleph-zero', 'aleph-one']) {
         assert.equal(weighted.reduce((sum, count) => sum + count, 0), 305437);
         analysis.sections.forEach((section, index) => assert.deepEqual(section.isPrimeTotals, recalculated.lines[index].isPrimeTotals));
         const bereshit = analysis.wordValues[shared.words.findIndex((word) => word.word === 'בראשית')];
-        assert.equal(bereshit.units, mode === 'aleph-one' ? 76 : 70);
-        assert.equal(bereshit.hundreds, mode === 'aleph-one' ? 913 : 610);
+        const expected = { 'aleph-zero': [70, 340, 610], 'aleph-one': [76, 373, 913], 'aleph-minus-one': [64, 307, 397] };
+        assert.deepEqual([bereshit.units, bereshit.tens, bereshit.hundreds], expected[mode]);
     });
 }

@@ -40,7 +40,7 @@ assert(fullCorpus.provenance?.license?.corpus === 'CC-BY-SA-4.0', 'Full-corpus d
 assert(fullCorpus.analysisSchemaVersion === '2.0.0', 'Full-corpus shared analysis schema is missing');
 assert(fullCorpus.analysisShared?.totalWordCount === fullCorpus.manifest.statistics.words, 'Full-corpus shared word data is incomplete');
 assert(fullCorpus.analysisShared?.sections.length === fullCorpus.manifest.statistics.sections, 'Full-corpus shared section data is incomplete');
-for (const mode of ['aleph-zero', 'aleph-one']) {
+for (const mode of ['aleph-zero', 'aleph-one', 'aleph-minus-one']) {
     const analysis = fullCorpus.analysisByMode?.[mode];
     assert(analysis?.sections.length === fullCorpus.manifest.statistics.sections, `Full-corpus ${mode} section data is incomplete`);
     assert(analysis?.wordValues.length === fullCorpus.analysisShared.uniqueWordCount, `Full-corpus ${mode} numerical word data is incomplete`);

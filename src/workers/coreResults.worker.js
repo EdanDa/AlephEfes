@@ -1,8 +1,9 @@
+import { isAnalysisMode } from '../core/analysisModes.js';
 import { computeCoreResults } from '../core/analysisCore';
 
 self.onmessage = (event) => {
     const { requestId, text, mode } = event.data || {};
-    if (typeof text !== 'string' || (mode !== 'aleph-zero' && mode !== 'aleph-one')) return;
+    if (typeof text !== 'string' || !isAnalysisMode(mode)) return;
 
     try {
         const results = computeCoreResults(text, mode);

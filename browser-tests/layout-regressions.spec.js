@@ -99,8 +99,12 @@ for (const [width, lang, theme] of [[320, 'en', 'light'], [390, 'he', 'dark'], [
         const mode = await editor.locator('.app-mode-toggle').boundingBox();
         expect(mode.width).toBeCloseTo(source.width, 0);
         expect(mode.height).toBeCloseTo(source.height, 0);
-        const halves = await editor.locator('.app-mode-toggle button').evaluateAll(buttons => buttons.map(el => el.getBoundingClientRect().width));
-        expect(halves[0]).toBeCloseTo(halves[1], 0);
+        const segments = await editor.locator('.app-mode-toggle button').evaluateAll(buttons => buttons.map(el => el.getBoundingClientRect().width));
+        expect(segments).toHaveLength(3);
+        for (const width of segments) {
+            expect(width).toBeGreaterThanOrEqual(44);
+            expect(width).toBeCloseTo(segments[0], 0);
+        }
         const field = await editor.locator('.app-textarea').boundingBox();
         expect(Math.abs(mode.x + mode.width - field.x - field.width)).toBeLessThan(2);
         const reset = editor.getByRole('button', { name: lang === 'he' ? 'אפס טקסט' : 'Reset text', exact: true });

@@ -1,3 +1,4 @@
+import { analysisModes, modeLabel } from './core/analysisModes.js';
 import TanakhNavigator from './components/TanakhNavigator.jsx';
 import LetterValues from './components/LetterValues.jsx';
 import PhoneAccess from './components/PhoneAccess.jsx';
@@ -63,7 +64,7 @@ const HEB_MARKS_RE = /[\u034F\u0591-\u05BD\u05BF-\u05C7\uFB1E]/g;
 const INPUT_PUNCT_TO_SPACE_RE = /[^\u05D0-\u05EA\u05DA\u05DD\u05DF\u05E3\u05E5\n ]+/g;
 const INPUT_HEBREW_JOINERS_RE = /([\u05D0-\u05EA\u05DA\u05DD\u05DF\u05E3\u05E5])["'׳״‘’“”]+(?=[\u05D0-\u05EA\u05DA\u05DD\u05DF\u05E3\u05E5])/g;
 const INPUT_MULTI_SPACE_RE = / {2,}/g;
-const ALEPH_ZERO_DR_ORDER = [0, ...DEFAULT_DR_ORDER];
+const DR_ORDER_WITH_ZERO = [0, ...DEFAULT_DR_ORDER];
 const LARGE_INPUT_SANITIZE_THRESHOLD = 80_000;
 const MIN_INPUT_ROWS = 4;
 const MAX_INPUT_ROWS = 18;
@@ -518,7 +519,7 @@ const ExportToolbar = ({ getText, getCSV, getJSON, id, label = t("העתק") }) 
 
         try {
             const activeLayers = ['U', 'T', 'H'].filter((layer) => filters[layer]).join('/');
-            const report = formatTextForClipboard(t`מצב: ${mode === 'aleph-zero' ? t('א=0') : t('א=1')} · שכבות: ${activeLayers || t('ללא')} · ראשוניים בלבד: ${filters.Prime ? t('כן') : t('לא')}\n${getText()}`);
+            const report = formatTextForClipboard(t`מצב: ${modeLabel(mode)} · שכבות: ${activeLayers || t('ללא')} · ראשוניים בלבד: ${filters.Prime ? t('כן') : t('לא')}\n${getText()}`);
             const text = attribution ? report + '\n\n' + [attribution.edition, attribution.license, attribution.credits].join(' · ') : report;
             if (!text || text.trim().length === 0) throw new Error("No visible text generated based on current filters");
             
@@ -1464,7 +1465,7 @@ const App = () => {
     // ... Memos for clusters, hot values, word counts ...
     const drClusters = useMemo(() => {
         if (!coreResults || view !== 'clusters') return {};
-        const activeDrOrder = mode === 'aleph-zero' ? ALEPH_ZERO_DR_ORDER : DEFAULT_DR_ORDER;
+        const activeDrOrder = mode === 'aleph-one' ? DEFAULT_DR_ORDER : DR_ORDER_WITH_ZERO;
         const clusters = Object.fromEntries(activeDrOrder.map((dr) => [dr, []]));
         coreResults.allWords.forEach((wd) => {
             if (Object.hasOwn(clusters, wd.dr)) clusters[wd.dr].push(wd);
@@ -1592,7 +1593,7 @@ const App = () => {
             }
         });
 
-        const activeDrOrder = mode === 'aleph-zero' ? ALEPH_ZERO_DR_ORDER : DEFAULT_DR_ORDER;
+        const activeDrOrder = mode === 'aleph-one' ? DEFAULT_DR_ORDER : DR_ORDER_WITH_ZERO;
         return activeDrOrder
             .map((dr) => ({ dr, words: regrouped[dr] || [] }))
             .filter(({ words }) => words.length > 0);
@@ -1616,7 +1617,7 @@ const App = () => {
     const prepareAllDetailsText = useCallback(() => {
         if (!coreResults || !stats) return "";
         const primeMarker = (isPrime) => isPrime ? " ♢" : "";
-        const modeText = t`מצב חישוב: ${mode === 'aleph-zero' ? t('א=0') : t('א=1')}`;
+        const modeText = t`מצב חישוב: ${modeLabel(mode)}`;
         const filterText = selectedDR !== null ? t` | מסונן לפי ש"ד: ${selectedDR}` : "";
         const lines = [
             `${modeText}${filterText}\n---\n`,
@@ -1714,7 +1715,7 @@ const App = () => {
     const prepareSummaryText = useCallback(() => {
         if (!coreResults) return "";
         const primeMarker = (isPrime) => isPrime ? " ♢" : "";
-        const modeText = t`מצב חישוב: ${mode === 'aleph-zero' ? t('א=0') : t('א=1')}`;
+        const modeText = t`מצב חישוב: ${modeLabel(mode)}`;
         const lines = [`${modeText}\n---\n`];
 
         const formatWord = (wordData) => {
@@ -1763,7 +1764,7 @@ const App = () => {
     const prepareHotWordsText = useCallback(() => {
         if (!coreResults || selectedHotValue === null) return "";
         const primeU = (w) => w.isPrimeU ? " ♢" : "";
-        const lines = [t`מצב חישוב: ${mode === 'aleph-zero' ? t('א=0') : t('א=1')}\n---\n`, t`מילים עם הערך ${selectedHotValue}\n-------------------\n`];
+        const lines = [t`מצב חישוב: ${modeLabel(mode)}\n---\n`, t`מילים עם הערך ${selectedHotValue}\n-------------------\n`];
         visibleHotWords.forEach(w => {
             let parts = [];
             if (isValueVisible('U', w.isPrimeU, filters)) parts.push(t`י'= ${w.units}${primeU(w)}`);
@@ -1782,7 +1783,7 @@ const App = () => {
 
     const prepareFrequenciesText = useCallback(() => {
         if (!coreResults) return "";
-        const lines = [t`מצב חישוב: ${mode === 'aleph-zero' ? t('א=0') : t('א=1')}\n---\n`];
+        const lines = [t`מצב חישוב: ${modeLabel(mode)}\n---\n`];
         if (hotView === 'values') {
             lines.push(t("סיכום שכיחות ערכים\n-------------------\n"));
             // USE SORTED LIST
@@ -1849,7 +1850,7 @@ const App = () => {
         dispatch({ type: 'SET_TEXT', payload: '' });
         dispatch({ type: 'CLEAR_CORPUS_SELECTION' });
     }, [dispatch]);
-    const drOrder = mode === 'aleph-zero' ? ALEPH_ZERO_DR_ORDER : DEFAULT_DR_ORDER;
+    const drOrder = mode === 'aleph-one' ? DEFAULT_DR_ORDER : DR_ORDER_WITH_ZERO;
     
     const handleDrillDown = useCallback((dr) => {
         if (!stats || (stats.drDistribution?.[dr] || 0) === 0) return;
@@ -1912,7 +1913,7 @@ const App = () => {
             <div className="max-w-7xl mx-auto">
                 <header className="app-header">
                     <div className="app-header-copy">
-                        <h1 ref={titleRef} tabIndex={-1} className="app-title text-5xl font-bold bg-gradient-to-l from-blue-600 to-purple-600 bg-clip-text text-transparent mb-2"><bdo dir="ltr">{mode === 'aleph-zero' ? 'א=0' : 'א=1'}</bdo></h1>
+                        <h1 ref={titleRef} tabIndex={-1} className="app-title text-5xl font-bold bg-gradient-to-l from-blue-600 to-purple-600 bg-clip-text text-transparent mb-2"><bdo dir="ltr">{modeLabel(mode)}</bdo></h1>
                         <p className={`app-subtitle text-base sm:text-lg ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}><BilingualLabel message="כלי לניתוח אלפביתי־מספרי ומבני של טקסט עברי" /></p>
                     </div>
                     <div className="app-utilities">
@@ -1962,7 +1963,7 @@ const App = () => {
                     <section id="letter-reference" aria-labelledby="letter-reference-title"
                         onKeyDown={closeTableOnEscape}
                         className={`app-value-table-card p-6 rounded-xl border mb-8 ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)]'}`}>
-                        <LetterValues dark={isDarkMode} scale={TEXT_SIZES[textSize]} />
+                        <LetterValues mode={mode} dark={isDarkMode} scale={TEXT_SIZES[textSize]} />
                     </section>
                 )}
                 
@@ -1970,8 +1971,12 @@ const App = () => {
                         <div className="app-writing-pane">
                             <div className="app-input-toolbar">
                                 <div className={`app-mode-toggle flex items-center p-1 rounded-full justify-self-start w-fit ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
-                                    <button aria-pressed={mode === 'aleph-zero'} onClick={() => handleModeChange('aleph-zero')} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === 'aleph-zero' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><bdo dir="ltr">א=0</bdo></button>
-                                    <button aria-pressed={mode === 'aleph-one'} onClick={() => handleModeChange('aleph-one')} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === 'aleph-one' ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}><bdo dir="ltr">א=1</bdo></button>
+                                    {analysisModes.map(option => (
+                                        <button type="button" key={option} aria-pressed={mode === option} onClick={() => handleModeChange(option)}
+                                            className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === option ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}>
+                                            <bdo dir="ltr">{modeLabel(option)}</bdo>
+                                        </button>
+                                    ))}
                                 </div>
                                 <ResetButton label={t('אפס טקסט')} onClick={handleClearText} />
                             </div>

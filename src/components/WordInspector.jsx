@@ -1,3 +1,4 @@
+import { modeLabel } from '../core/analysisModes.js';
 import { t } from '../i18n/locale.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ResearchDialog from './ResearchDialog';
@@ -115,7 +116,7 @@ export default function WordInspector({ request, state, dispatch, onClose }) {
         </div>}
         {occurrences.length > 0 && <nav className="research-actions" aria-label={t("ניווט מופעים")}><button disabled={index === 0 || loading} onClick={() => setIndex(index - 1)}>{t("המופע הקודם")}</button><span aria-live="polite">{index + 1}{t(" מתוך ")}{occurrences.length}</span><button disabled={index === occurrences.length - 1 || loading} onClick={() => setIndex(index + 1)}>{t("המופע הבא")}</button></nav>}
         {unit && token && <>
-            <section className="research-values" aria-label={t("ערכי המילה")}><strong>{word}</strong><span dir="ltr">U={token.units} · T={token.tens} · H={token.hundreds}</span><span>{t("מצב ")}{state.mode === 'aleph-zero' ? t('א=0') : t('א=1')}</span></section>
+            <section className="research-values" aria-label={t("ערכי המילה")}><strong>{word}</strong><span dir="ltr">U={token.units} · T={token.tens} · H={token.hundreds}</span><span>{t("מצב ")}<bdo dir="ltr">{modeLabel(state.mode)}</bdo></span></section>
             <UnitSource unit={unit} />
             <p className="research-position">{t("מילה ")}{token.position}{t(" מתוך ")}{unit.wordCount}{t(" · אותיות ")}{token.letterStart}–{token.letterEnd}{t(" מתוך ")}{unit.letterCount}</p>
             <p>

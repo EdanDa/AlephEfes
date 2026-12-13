@@ -172,19 +172,20 @@ test('comparison keeps the editor mapping and distinguishes Eve from living unde
     const view = page.getByRole('region', { name: 'Research' });
     await view.getByRole('button', { name: 'Compare mappings' }).click();
     const table = view.getByRole('table', { name: 'Compare mappings' });
-    for (const [label, values] of [['Text totals', [32, 37]], ['חוה', [16, 19]], ['חי', [16, 18]]]) {
+    for (const [label, values] of [['Text totals', [32, 37, 27]], ['חוה', [16, 19, 13]], ['חי', [16, 18, 14]]]) {
         const group = table.locator('tbody').filter({ has: page.getByText(label, { exact: true }) });
         const readings = group.getByRole('row');
-        for (let i = 0; i < 2; i++) await expect(readings.nth(i + 1).getByRole('cell').first()).toHaveText(String(values[i]));
+        for (let i = 0; i < values.length; i++) await expect(readings.nth(i + 1).getByRole('cell').first()).toHaveText(String(values[i]));
     }
     await view.getByLabel('Filter by spelling').fill('חי');
     await expect(table.locator('tbody')).toHaveCount(2);
     await view.getByRole('button', { name: 'Research rules' }).click();
     await view.getByLabel('Operator formula').fill('U = 16');
     await view.getByLabel('Search scope').selectOption('passage');
-    await view.getByLabel('Calculation mode').selectOption('both');
+    await view.getByLabel('Calculation mode').selectOption('all');
     await view.getByRole('button', { name: 'Find matches' }).click();
     const modes = view.getByRole('group', { name: 'Compare mappings' });
+    await expect(modes.getByRole('button')).toHaveCount(3);
     await expect(modes.getByRole('button').first()).toContainText('Matches: 2');
     await modes.getByRole('button').last().click();
     await expect(view.getByRole('status')).toContainText('Matches: 0.');

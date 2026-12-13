@@ -1,3 +1,5 @@
+import { analysisModes, modeStarts } from './analysisModes.js';
+
 const BASE_LETTER_VALUES = Object.freeze({
     'א': 1, 'ב': 2, 'ג': 3, 'ד': 4, 'ה': 5, 'ו': 6, 'ז': 7, 'ח': 8, 'ט': 9, 'י': 10,
     'כ': 11, 'ל': 12, 'מ': 13, 'נ': 14, 'ס': 15, 'ע': 16, 'פ': 17, 'צ': 18, 'ק': 19,
@@ -107,7 +109,8 @@ function isPrimeExpand(num) {
     return sieveArr[num] === 1;
 }
 
-const getDigitalRoot = (n) => (n === 0 ? 0 : 1 + ((n - 1) % 9));
+// A minus sign changes the total, but contributes no digit.
+const getDigitalRoot = (n) => (n === 0 ? 0 : 1 + ((Math.abs(n) - 1) % 9));
 
 function layersMatching(hovered, current) {
     if (!hovered || !current) return [];
@@ -159,27 +162,9 @@ function buildLetterTable(mode) {
     const table = new Map();
     const letters = Object.keys(BASE_LETTER_VALUES);
     for (const ch of letters) {
-        const m = BASE_LETTER_VALUES[ch];
-        const n = m - 1;
-        let u;
-        let t;
-        let h;
-        if (mode === 'aleph-zero') {
-            u = n;
-            t = n <= 9 ? n : 10 * (n - 9);
-            if (n <= 10) h = n;
-            else if (n <= 19) h = 10 * (n - 9);
-            else h = 100 * (n - 18);
-        } else {
-            u = m;
-            if (m <= 10) {
-                t = m;
-                h = m;
-            } else {
-                t = (m - 9) * 10;
-                h = m <= 19 ? t : (m - 18) * 100;
-            }
-        }
+        const u = BASE_LETTER_VALUES[ch] - 1 + modeStarts[mode];
+        const t = u <= 10 ? u : 10 * (u - 9);
+        const h = u <= 19 ? t : 100 * (u - 18);
         table.set(ch, { u, t, h });
     }
     for (const [finalForm, baseCh] of Object.entries(HEB_FINALS)) {
@@ -191,7 +176,7 @@ function buildLetterTable(mode) {
 
 const letterDetailsCache = new Map();
 function getLetterDetails(word, letterTable) {
-    const modeKey = letterTable.get('א')?.u === 0 ? '0' : '1';
+    const modeKey = letterTable.get('א')?.u;
     const key = `${modeKey}|${word}`;
     const hit = letterDetailsCache.get(key);
     if (hit) return hit;
@@ -301,10 +286,7 @@ function makeWordComputer(letterTable) {
     return computer;
 }
 
-const memoizedComputers = {
-    'aleph-zero': makeWordComputer(buildLetterTable('aleph-zero')),
-    'aleph-one': makeWordComputer(buildLetterTable('aleph-one')),
-};
+const memoizedComputers = Object.fromEntries(analysisModes.map(mode => [mode, makeWordComputer(buildLetterTable(mode))]));
 
 function computeCoreResults(text, mode) {
     letterDetailsCache.clear();

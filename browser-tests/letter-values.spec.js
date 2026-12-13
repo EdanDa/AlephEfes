@@ -2,14 +2,14 @@ import { test, expect } from '@playwright/test';
 import { BASE_LETTER_VALUES, buildLetterTable, LAYER_COLORS } from '../src/core/analysisCore.js';
 
 for (const [width, lang] of [[320, 'he'], [1280, 'en']]) {
-    test(`the interactive letter boundaries agree with both reference tables at ${width}px`, async ({ page }, testInfo) => {
+    test(`the interactive letter boundaries agree with all three reference tables at ${width}px`, async ({ page }, testInfo) => {
         await page.setViewportSize({ width, height: 850 });
         await page.goto('/?lang=' + lang);
         await page.locator('.app-textarea').fill('אור');
         await page.locator('.app-mode-toggle button').nth(1).click();
         const toggle = page.locator('.app-value-table-action button');
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-        await expect(page.locator('.app-value-tables details')).toHaveCount(2);
+        await expect(page.locator('.app-value-tables details')).toHaveCount(3);
         await expect(page.locator('.app-value-tables details[open]')).toHaveCount(0);
         const frame = page.frameLocator('.app-letter-diagram');
         const cells = frame.locator('button[data-cell]');
@@ -40,17 +40,17 @@ for (const [width, lang] of [[320, 'he'], [1280, 'en']]) {
             expect(await chart.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
         }
         const tables = page.locator('.app-value-tables details');
-        for (let index = 0; index < 2; index++) {
+        for (let index = 0; index < 3; index++) {
             const details = tables.nth(index);
             await details.locator('summary').click();
             await expect(details.locator('tbody tr')).toHaveCount(22);
-            const expected = buildLetterTable(index === 0 ? 'aleph-zero' : 'aleph-one');
+            const expected = buildLetterTable(['aleph-zero', 'aleph-one', 'aleph-minus-one'][index]);
             for (const [row, letter] of Object.keys(BASE_LETTER_VALUES).entries()) {
                 const values = expected.get(letter);
                 await expect(details.locator('tbody tr').nth(row).locator('td')).toHaveText([values.u, values.t, values.h].map(String));
             }
         }
-        await expect(tables.locator('table:visible')).toHaveCount(2);
+        await expect(tables.locator('table:visible')).toHaveCount(3);
         for (const details of await tables.all()) await details.locator('summary').click();
         await cells.nth(19).click();
         await expect(frame.locator('.metric-range')).toHaveText(['19 ← 20', '100 ← 110', '100 ← 200']);

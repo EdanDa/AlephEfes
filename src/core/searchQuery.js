@@ -24,7 +24,7 @@ function groupMatchesWord(wordData, groupTerms, filters) {
     const visibleValueSet = new Set(visibleValues);
 
     const allPartsMatch = groupTerms.every((term) => {
-        if (/^\d+$/.test(term)) {
+        if (/^-?\d+$/.test(term)) {
             return visibleValueSet.has(Number.parseInt(term, 10));
         }
 

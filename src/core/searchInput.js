@@ -1,4 +1,4 @@
-const SEARCH_ALLOWED_CHARS_RE = /[^\u05D0-\u05EA\u05DA\u05DD\u05DF\u05E3\u05E50-9 +]+/g;
+const SEARCH_ALLOWED_CHARS_RE = /[^\u05D0-\u05EA\u05DA\u05DD\u05DF\u05E3\u05E50-9 +-]+/g;
 const HEBREW_SEARCH_CHAR_RE = /^[א-תךםןףץ]$/;
 const DIGIT_RE = /^\d$/;
 
@@ -19,7 +19,8 @@ const KEYBOARD_CODE_TO_HE_LETTER_MAP = Object.freeze({
 });
 
 const mapCharToHebrewForSearch = (ch) => {
-    if (/^[א-תךםןףץ0-9 +]$/.test(ch)) return ch;
+    if (ch === '−') return '-';
+    if (/^[א-תךםןףץ0-9 +-]$/.test(ch)) return ch;
     const lower = ch.toLowerCase();
     return EN_TO_HE_LETTER_MAP[lower]
         || EN_TO_HE_PUNCT_LETTER_MAP[ch]
@@ -32,6 +33,11 @@ function normalizeSearchToken(token = '') {
     let mode = null;
 
     for (const ch of token) {
+        if (ch === '-' && (!normalized || normalized.endsWith('+'))) {
+            normalized += ch;
+            mode = 'numeric';
+            continue;
+        }
         if (DIGIT_RE.test(ch)) {
             if (mode === 'hebrew') continue;
             normalized += ch;

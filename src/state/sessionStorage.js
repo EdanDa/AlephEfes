@@ -1,3 +1,4 @@
+import { isAnalysisMode } from '../core/analysisModes.js';
 import { TEXT_SIZES } from './textSizes.js';
 
 export const SESSION_KEY = 'alephEfes:session';
@@ -16,7 +17,7 @@ export function restoreSession(defaults, storage) {
         const saved = source?.getItem(SESSION_KEY);
         if (saved) {
             const record = JSON.parse(saved);
-            if ([1, 2].includes(record.version) && typeof record.text === 'string' && ['aleph-zero', 'aleph-one'].includes(record.mode)) {
+            if ([1, 2].includes(record.version) && typeof record.text === 'string' && isAnalysisMode(record.mode)) {
                 const preferences = restorePreferences(record);
                 return { ...defaults, ...preferences,
                     text: record.text, mode: record.mode, corpusSelection: validSelection(record.corpusSelection) };
