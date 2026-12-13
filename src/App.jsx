@@ -1,4 +1,4 @@
-import { analysisModes, modeLabel } from './core/analysisModes.js';
+import { modeLabel, rtlModeOrder } from './core/analysisModes.js';
 import TanakhNavigator from './components/TanakhNavigator.jsx';
 import LetterValues from './components/LetterValues.jsx';
 import PhoneAccess from './components/PhoneAccess.jsx';
@@ -1971,7 +1971,7 @@ const App = () => {
                         <div className="app-writing-pane">
                             <div className="app-input-toolbar">
                                 <div className={`app-mode-toggle flex items-center p-1 rounded-full justify-self-start w-fit ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
-                                    {analysisModes.map(option => (
+                                    {rtlModeOrder.map(option => (
                                         <button type="button" key={option} aria-pressed={mode === option} onClick={() => handleModeChange(option)}
                                             className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === option ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}>
                                             <bdo dir="ltr">{modeLabel(option)}</bdo>

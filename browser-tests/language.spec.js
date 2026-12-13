@@ -170,6 +170,9 @@ for (const [width, height] of [[320, 740], [390, 844], [820, 850], [1280, 800]])
             const r = document.querySelector(selector).getBoundingClientRect();
             return [selector, [r.left, r.top + scrollY]];
         })));
+        const modeOrder = () => page.locator('.app-mode-toggle button').evaluateAll(buttons =>
+            buttons.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(b => b.textContent));
+        expect(await modeOrder()).toEqual(['א=-1', 'א=0', 'א=1']);
         const before = await geometry();
         await page.evaluate(() => { document.body.dataset.sameWorkspace = 'true'; });
         await page.locator('.app-language-switch').click();
@@ -184,7 +187,8 @@ for (const [width, height] of [[320, 740], [390, 844], [820, 850], [1280, 800]])
             expect(Math.abs(after[key][0] - before[key][0]), key + ' x').toBeLessThanOrEqual(2);
             expect(Math.abs(after[key][1] - before[key][1]), key + ' y').toBeLessThanOrEqual(2);
         }
-        const toggle = page.locator('.app-mode-toggle button').first();
+        expect(await modeOrder()).toEqual(['א=-1', 'א=0', 'א=1']);
+        const toggle = page.locator('.app-mode-toggle button[aria-pressed="true"]');
         expect(await toggle.locator('bdo').getAttribute('dir')).toBe('ltr');
         await expect(toggle).toHaveText('א=0');
         const passage = page.locator('.app-line-card').first().locator('.app-line-text');

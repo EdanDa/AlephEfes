@@ -7,13 +7,13 @@ test('Bet zero works in the worker, on the ruler and after a reload', async ({ p
     const toggle = page.locator('.app-mode-toggle button');
     const input = page.locator('.app-textarea');
     await input.fill('אבא ב אב ת');
-    await expect(toggle).toHaveText(['א=0', 'א=1', 'א=-1']);
+    await expect(toggle).toHaveText(['א=1', 'א=0', 'א=-1']);
     await toggle.last().click();
     await expect(page.locator('h1')).toHaveText('א=-1');
     const frame = page.frameLocator('.app-letter-diagram');
-    await expect(frame.locator('.metric-range')).toHaveText(['-1 ← 0', '-1 ← 0', '-1 ← 0']);
+    await expect(frame.locator('.metric-range')).toHaveText(['-1 ← 0 ← 1', '-1 ← 0 ← 1', '-1 ← 0 ← 1']);
     await frame.locator('button[data-cell]').first().press('End');
-    await expect(frame.locator('.metric-range')).toHaveText(['20 ← 21', '110 ← 120', '200 ← 300']);
+    await expect(frame.locator('.metric-range')).toHaveText(['20 ← 21 ← 22', '110 ← 120 ← 130', '200 ← 300 ← 400']);
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('alephEfes:session'))?.mode)).toBe('aleph-minus-one');
     await page.reload();
     await expect(toggle.last()).toHaveAttribute('aria-pressed', 'true');

@@ -6,7 +6,7 @@ for (const [width, lang] of [[320, 'he'], [1280, 'en']]) {
         await page.setViewportSize({ width, height: 850 });
         await page.goto('/?lang=' + lang);
         await page.locator('.app-textarea').fill('אור');
-        await page.locator('.app-mode-toggle button').nth(1).click();
+        await page.getByRole('button', { name: 'א=1', exact: true }).click();
         const toggle = page.locator('.app-value-table-action button');
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
         await expect(page.locator('.app-value-tables details')).toHaveCount(3);
@@ -16,7 +16,10 @@ for (const [width, lang] of [[320, 'he'], [1280, 'en']]) {
         await expect(cells).toHaveCount(22);
         const chart = frame.locator('.chart-viewport');
         await expect(chart.locator('svg')).toHaveCount(1);
-        await expect(chart.locator('.boundary-id')).toHaveCount(23);
+        await expect(chart.locator('.boundary-id')).toHaveCount(24);
+        await expect(chart.locator('[data-side]')).toHaveCount(3);
+        await expect(chart.locator('[data-side="middle"] .boundary-id')).toHaveText('v0');
+        await expect(frame.locator('.side-keys bdo')).toHaveText(['א=-1', 'א=0', 'א=1']);
         await expect(cells.first()).toHaveAttribute('aria-pressed', 'true');
         await expect(frame.locator('.side-keys span').first()).toContainText(lang === 'he' ? 'מימין' : 'on the right');
         const center = async node => { const box = await node.boundingBox(); return box.x + box.width / 2; };
@@ -31,7 +34,7 @@ for (const [width, lang] of [[320, 'he'], [1280, 'en']]) {
             expect(await chart.evaluate(el => el.scrollLeft)).toBe(0);
             await cells.last().press('Home');
             await expect(cells.first()).toBeFocused();
-            await expect(frame.locator('.metric-range')).toHaveText(['0 ← 1', '0 ← 1', '0 ← 1']);
+            await expect(frame.locator('.metric-range')).toHaveText(['-1 ← 0 ← 1', '-1 ← 0 ← 1', '-1 ← 0 ← 1']);
             expect(await chart.evaluate(el => el.scrollLeft + el.clientWidth >= el.scrollWidth - 2)).toBe(true);
             expect(await frame.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -40,11 +43,12 @@ for (const [width, lang] of [[320, 'he'], [1280, 'en']]) {
             expect(await chart.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
         }
         const tables = page.locator('.app-value-tables details');
+        await expect(tables.locator('summary bdo')).toHaveText(['א=1', 'א=0', 'א=-1']);
         for (let index = 0; index < 3; index++) {
             const details = tables.nth(index);
             await details.locator('summary').click();
             await expect(details.locator('tbody tr')).toHaveCount(22);
-            const expected = buildLetterTable(['aleph-zero', 'aleph-one', 'aleph-minus-one'][index]);
+            const expected = buildLetterTable(['aleph-one', 'aleph-zero', 'aleph-minus-one'][index]);
             for (const [row, letter] of Object.keys(BASE_LETTER_VALUES).entries()) {
                 const values = expected.get(letter);
                 await expect(details.locator('tbody tr').nth(row).locator('td')).toHaveText([values.u, values.t, values.h].map(String));
@@ -53,13 +57,13 @@ for (const [width, lang] of [[320, 'he'], [1280, 'en']]) {
         await expect(tables.locator('table:visible')).toHaveCount(3);
         for (const details of await tables.all()) await details.locator('summary').click();
         await cells.nth(19).click();
-        await expect(frame.locator('.metric-range')).toHaveText(['19 ← 20', '100 ← 110', '100 ← 200']);
+        await expect(frame.locator('.metric-range')).toHaveText(['18 ← 19 ← 20', '90 ← 100 ← 110', '90 ← 100 ← 200']);
         const rightValue = frame.locator('.metric-range').first().locator('bdi').first();
         expect(await center(rightValue)).toBeGreaterThan(await center(frame.locator('.metric-range').first().locator('bdi').last()));
         await cells.nth(19).press('ArrowLeft');
         await expect(cells.nth(20)).toBeFocused();
         await cells.nth(20).press('End');
-        await expect(frame.locator('.metric-range')).toHaveText(['21 ← 22', '120 ← 130', '300 ← 400']);
+        await expect(frame.locator('.metric-range')).toHaveText(['20 ← 21 ← 22', '110 ← 120 ← 130', '200 ← 300 ← 400']);
         await cells.nth(10).click();
         await expect(frame.locator('.reading strong')).toHaveText('כ / ך');
         await page.locator('.app-top-tools .app-text-size-control').click();
@@ -84,7 +88,7 @@ for (const [width, lang] of [[320, 'he'], [1280, 'en']]) {
         await page.screenshot({ path: testInfo.outputPath('letter-boundaries.png'), scale: 'css' });
         await toggle.press('Enter');
         await expect(page.locator('.app-textarea')).toHaveValue('אור');
-        await expect(page.locator('.app-mode-toggle button').nth(1)).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.getByRole('button', { name: 'א=1', exact: true })).toHaveAttribute('aria-pressed', 'true');
     });
 }
 

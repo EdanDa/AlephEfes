@@ -189,7 +189,7 @@ test('comparison keeps the editor mapping and distinguishes Eve from living unde
     await expect(modes.getByRole('button').first()).toContainText('Matches: 2');
     await modes.getByRole('button').last().click();
     await expect(view.getByRole('status')).toContainText('Matches: 0.');
-    await expect(page.locator('.app-mode-toggle button').first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'א=0', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('an equally spaced repeat highlights all three witnesses in the passage', async ({ page }) => {
