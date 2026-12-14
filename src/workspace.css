@@ -198,8 +198,7 @@ html[dir="rtl"] body { direction: rtl; }
 .dark .layer-mark { color: var(--layer-dark); }
 .word-values { display: flex; align-items: start; justify-content: center; gap: .5rem; font-size: calc(.8125 * var(--reading-font)); line-height: 1.25; font-variant-numeric: tabular-nums; }
 .word-value-group { display: grid; justify-items: center; }
-.word-layer-marks { position: relative; display: flex; align-items: center; justify-content: center; gap: .15rem; padding-top: .27rem; }
-.word-layer-marks[data-shared="true"]::before { content: ""; position: absolute; top: .05rem; inset-inline: .37rem; height: .16rem; border: 1px solid currentColor; border-bottom: 0; opacity: .55; }
+.word-layer-marks { display: flex; align-items: center; justify-content: center; gap: .15rem; padding-top: .12rem; }
 .app-textarea, .app-text-size-control { font-size: var(--reading-font); line-height: 1.5; }
 .app-top-tools .app-text-size-control { width: auto; height: auto; max-width: 100%; min-height: 44px; padding: .25rem .7rem; border: 1px solid #94a3b866; border-radius: .55rem; background: transparent; color: inherit; }
 .app-text-size-control:hover { background: #94a3b822; }

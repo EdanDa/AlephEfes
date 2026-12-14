@@ -27,7 +27,6 @@ import {
     COLOR_PALETTE,
     DEFAULT_DR_ORDER,
     LAYER_COLORS,
-    availableLayers,
     buildLetterTable,
     forceHebrewInput,
     getLetterDetails,
@@ -35,7 +34,6 @@ import {
     getWordValues,
     isValueVisible,
     isWordVisible,
-    strongestLayer,
 } from './core/analysisCore';
 import {
     EN_TO_HE_LETTER_MAP,
@@ -47,15 +45,10 @@ import {
 import { AppProvider, useAppState, useAppCoreState, useAppDispatch, useAppFilters, useAppClipboard, useAppStats } from './state/appStore';
 import { useHebrewInputSanitizer } from './hooks/useHebrewInputSanitizer';
 import { useAnchoredPopup } from './hooks/useAnchoredPopup.js';
-import { buildWordConnectionIndex as buildVisibleWordConnectionIndex, getConnectionValues, getPinnedClusters } from './core/wordConnections';
+import { buildWordConnectionIndex, computeConnectedWordsSet, getPinnedClusters } from './core/wordConnections';
 
 
 import OperatorExplorer from './components/OperatorExplorer.jsx';
-
-// -----------------------------------------------------------------------------
-// 1. Context Definitions
-// -----------------------------------------------------------------------------
-const EMPTY_SET = new Set();
 
 // -----------------------------------------------------------------------------
 // 2. Constants & Styles
@@ -394,8 +387,7 @@ const Icon = React.memo(({ name, className }) => {
 
 const CARD_LAYERS = { U: 'יחידות', T: 'עשרות', H: 'מאות' };
 
-function LayerMark({ layer, filled = false }) {
-    const colors = LAYER_COLORS[layer];
+function LayerMark({ layer, filled = false, colors = LAYER_COLORS[layer] }) {
     return <svg className="layer-mark" data-layer={layer} viewBox="0 0 16 16" aria-hidden="true"
         style={{ '--layer-light': colors.strokeLight, '--layer-dark': colors.strokeDark }}
         stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" fill={filled ? 'currentColor' : 'none'}>
@@ -486,22 +478,41 @@ const TotalNumberDisplay = memo(({ value, isPrimeFlag, primeColor, layer, filter
     return <p className={`summary-number font-bold selectable cursor-default ${isPrimeFlag ? `${primeColorClasses.light} ${primeColorClasses.dark}` : 'text-gray-800 dark:text-gray-200'}`}>{value} {isPrimeFlag && <span className="summary-prime-mark">♢</span>}</p>;
 });
 
-const WordValuesDisplay = memo(({ wordData, isDarkMode, activeValues, connectionValues, primeColor, filters }) => {
+// Each distinct visible value in the source word gets one color, in numerical order.
+const VALUE_COLORS = [LAYER_COLORS.U, LAYER_COLORS.T, LAYER_COLORS.H];
+
+function useWordHighlights(words, activeWord, filters) {
+    const index = useMemo(() => buildWordConnectionIndex(words, filters), [words, filters]);
+    return useMemo(() => {
+        if (!activeWord || !index.visibleValuesByWord.has(activeWord.word)) return () => null;
+
+        const connected = computeConnectedWordsSet(activeWord, index.visibleValuesByWord, index.wordsByVisibleValue);
+        connected.add(activeWord.word);
+        const values = getGroupedWordValues(activeWord, filters).sort((a, b) => a.value - b.value);
+        const source = { word: activeWord.word, values };
+        return word => connected.has(word) ? source : null;
+    }, [activeWord, filters, index]);
+}
+
+function layerNames(layers) {
+    return layers.map(({ layer }) => t(CARD_LAYERS[layer])).join(' / ');
+}
+
+function WordValuesDisplay({ groups, isDarkMode, primeColor }) {
     const primeColorClasses = COLOR_PALETTE[primeColor];
     return (
         <div className={`word-values font-mono ${isDarkMode ? 'text-gray-300' : 'text-slate-700'}`} dir="rtl">
-            {getGroupedWordValues(wordData, filters).map(({ value, layers, isPrime }) => {
-                const connected = connectionValues.has(value) && activeValues.some(entry => entry.value === value);
-                return <div className="word-value-group" key={value} title={layers.map(({ layer }) => t(CARD_LAYERS[layer])).join(' / ')}>
+            {groups.map(({ value, layers, isPrime, rank, label }) => (
+                <div className="word-value-group" key={value} title={label}>
                     <bdi dir="ltr" className={isPrime ? `${primeColorClasses.light} ${primeColorClasses.dark}` : ''}>{value}{isPrime && '♢'}</bdi>
-                    <span className="word-layer-marks" data-shared={layers.length > 1}>
-                        {layers.map(({ layer }) => <LayerMark key={layer} layer={layer} filled={connected} />)}
+                    <span className="word-layer-marks">
+                        {layers.map(({ layer }) => <LayerMark key={layer} layer={layer} colors={VALUE_COLORS[rank]} filled={rank >= 0} />)}
                     </span>
-                </div>;
-            })}
+                </div>
+            ))}
         </div>
     );
-});
+}
 
 const ExportToolbar = ({ getText, getCSV, getJSON, id, label = t("העתק") }) => {
     const { copiedId } = useAppClipboard();
@@ -708,69 +719,25 @@ const StatsPanel = memo(({ showFilters, children }) => {
     );
 });
 
-const WordCard = memo(({ wordData, activeWord, activeWordKey, isConnectedToActive, isDarkMode, primeColor, connectionValues = EMPTY_SET, dispatch, filters, pinnedWord, isAnalysisStale }) => {
+const WordCard = memo(({ wordData, source, hasSelection, isDarkMode, primeColor, dispatch, filters, pinnedWord, isAnalysisStale }) => {
     useLanguage();
-    const isSelf = activeWord && activeWord.word === wordData.word;
-    
-    // Background color determination (for connected words)
-    let topLayer = null;
-    if (activeWord && !isSelf && isConnectedToActive) {
-        // Find the highest layer in activeWord that connects to a VISIBLE layer in wordData.
-        // This ensures hidden layers don't trigger background colors.
-        const sourceLayers = [];
-        
-        const isValueVisibleInTarget = (val) => {
-             if (wordData.units === val && isValueVisible('U', wordData.isPrimeU, filters)) return true;
-             if (wordData.tens === val && isValueVisible('T', wordData.isPrimeT, filters)) return true;
-             if (wordData.hundreds === val && isValueVisible('H', wordData.isPrimeH, filters)) return true;
-             return false;
-        };
+    const isSelf = source?.word === wordData.word;
+    const groups = getGroupedWordValues(wordData, filters).map(group => {
+        const rank = source ? source.values.findIndex(entry => entry.value === group.value) : -1;
+        const local = `${group.value} (${layerNames(group.layers)})`;
+        const label = rank >= 0 && !isSelf
+            ? `${local} = ${source.word} (${layerNames(source.values[rank].layers)})`
+            : local;
+        return { ...group, rank, label };
+    });
 
-        const availSrc = availableLayers(activeWord);
-        
-        // Check Source H
-        if (availSrc.includes('H') && isValueVisible('H', activeWord.isPrimeH, filters)) {
-            if (isValueVisibleInTarget(activeWord.hundreds)) sourceLayers.push('H');
-        }
-        // Check Source T
-        if (availSrc.includes('T') && isValueVisible('T', activeWord.isPrimeT, filters)) {
-            if (isValueVisibleInTarget(activeWord.tens)) sourceLayers.push('T');
-        }
-        // Check Source U
-        if (availSrc.includes('U') && isValueVisible('U', activeWord.isPrimeU, filters)) {
-            if (isValueVisibleInTarget(activeWord.units)) sourceLayers.push('U');
-        }
-
-        topLayer = strongestLayer(sourceLayers);
-    }
-    
-    const activeValues = activeWord && (isSelf || isConnectedToActive)
-        ? getWordValues(activeWord).filter(entry => isValueVisible(entry.layer, entry.isPrime, filters))
-        : [];
-    // Reverted to pastel background logic
+    // A card can match several values. Use its highest match for the background only.
+    const accent = VALUE_COLORS[Math.max(...groups.map(group => group.rank))];
     const baseBg = isDarkMode ? 'rgba(255,255,255,0.08)' : '#f4f6f9';
-    const tint = !isSelf && topLayer ? (isDarkMode ? LAYER_COLORS[topLayer].dark : LAYER_COLORS[topLayer].light) : baseBg;
-    
-    // Border color logic (for Self)
-    let borderColor = 'transparent';
-    if (isSelf) {
-        const values = getWordValues(wordData);
-        const connectedVisibleLayers = values
-            .filter(v => isValueVisible(v.layer, v.isPrime, filters) && connectionValues.has(v.value))
-            .map(v => v.layer);
-        
-        const bestLayer = strongestLayer(connectedVisibleLayers);
-        if (bestLayer) {
-            borderColor = LAYER_COLORS[bestLayer].dot;
-        } else {
-             borderColor = isDarkMode ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.2)';
-        }
-    }
-
     const cardStyle = {
-        background: tint,
-        opacity: !activeWord || isSelf || isConnectedToActive ? 1 : 0.75,
-        border: `2px solid ${borderColor}`,
+        background: !isSelf && accent ? (isDarkMode ? accent.dark : accent.light) : baseBg,
+        opacity: !hasSelection || source ? 1 : 0.75,
+        border: `2px solid ${isSelf && accent ? accent.dot : 'transparent'}`,
         cursor: 'pointer',
     };
 
@@ -789,6 +756,7 @@ const WordCard = memo(({ wordData, activeWord, activeWordKey, isConnectedToActiv
             disabled={isAnalysisStale}
             aria-pressed={Boolean(isSelf && pinnedWord)}
             aria-label={t`נעץ מילה ${wordData.word}`}
+            aria-description={groups.map(group => group.label).join(' · ')}
             className="app-word-card p-2 rounded-lg text-center transition-all duration-200 noselect"
             style={cardStyle}
             onMouseEnter={handleMouseEnter}
@@ -796,48 +764,12 @@ const WordCard = memo(({ wordData, activeWord, activeWordKey, isConnectedToActiv
             onClick={handleClick}
         >
             <div className={`research-word-title font-bold text-xl ${isDarkMode ? 'text-gray-100' : 'text-slate-900'}`}>{wordData.word}</div>
-            <WordValuesDisplay wordData={wordData} isDarkMode={isDarkMode} activeValues={activeValues} connectionValues={connectionValues} primeColor={primeColor} filters={filters}/>
+            <WordValuesDisplay groups={groups} isDarkMode={isDarkMode} primeColor={primeColor} />
         </button>
         <InspectWord word={wordData.word} compact />
         </div>
     );
-}, (prev, next) => {
-    if (prev.wordData !== next.wordData) return false;
-    if (prev.isAnalysisStale !== next.isAnalysisStale) return false;
-    if (prev.pinnedWord !== next.pinnedWord) return false;
-    if (prev.isDarkMode !== next.isDarkMode) return false;
-    if (prev.primeColor !== next.primeColor) return false;
-    if (prev.filters !== next.filters) return false;
-    if (prev.connectionValues !== next.connectionValues) return false;
-    if (prev.activeWordKey !== next.activeWordKey) {
-        const wasAffected = prev.isConnectedToActive || (prev.wordData.word === prev.activeWordKey);
-        const isAffected = next.isConnectedToActive || (next.wordData.word === next.activeWordKey);
-        return !wasAffected && !isAffected;
-    }
-    if (prev.isConnectedToActive !== next.isConnectedToActive) return false;
-    return true;
 });
-
-const computeConnectedWordsSet = (activeWord, wordsByVisibleValue = new Map(), visibleValuesByWord = new Map(), cacheRef) => {
-    if (!activeWord) return new Set();
-
-    const cache = cacheRef?.current;
-    const cached = cache?.get(activeWord.word);
-    if (cached) return cached;
-
-    const connected = new Set();
-    const activeValues = visibleValuesByWord.get(activeWord.word) || [];
-    activeValues.forEach((value) => {
-        const hitList = wordsByVisibleValue.get(value);
-        if (!hitList) return;
-        hitList.forEach((word) => {
-            if (word !== activeWord.word) connected.add(word);
-        });
-    });
-
-    cache?.set(activeWord.word, connected);
-    return connected;
-};
 
 function DigitalRootHeading({ as: Heading, message, tooltipId }) {
     useLanguage();
@@ -869,58 +801,8 @@ const ClusterView = memo(({ clusterRefs, unpinOnBackgroundClick, filteredWordsIn
     const { filters } = useAppFilters();
     const deferredHoveredWord = useDeferredValue(hoveredWord);
     const activeWord = pinnedWord || deferredHoveredWord;
-    const activeWordKey = activeWord?.word || null;
-
-    const connectedWordsCacheRef = useRef(new Map());
-    const scopedWords = useMemo(
-        () => filteredWordsInView.flatMap(({ words }) => words),
-        [filteredWordsInView]
-    );
-    const scopedConnectionValues = useMemo(
-        () => getConnectionValues(scopedWords, filters),
-        [scopedWords, filters]
-    );
-    useEffect(() => {
-        connectedWordsCacheRef.current.clear();
-    }, [filteredWordsInView, filters]);
-
-    const connectedWordsSet = useMemo(() => {
-        if (!activeWord) return new Set();
-
-        const cached = connectedWordsCacheRef.current.get(activeWord.word);
-        if (cached) return cached;
-
-        const wordsByVisibleValue = new Map();
-        const visibleValuesByWord = new Map();
-
-        filteredWordsInView.forEach(({ words }) => {
-            words.forEach((wordData) => {
-                const visibleValues = getWordValues(wordData)
-                    .filter((v) => isValueVisible(v.layer, v.isPrime, filters))
-                    .map((v) => v.value);
-
-                visibleValuesByWord.set(wordData.word, visibleValues);
-
-                visibleValues.forEach((value) => {
-                    if (!wordsByVisibleValue.has(value)) wordsByVisibleValue.set(value, []);
-                    wordsByVisibleValue.get(value).push(wordData.word);
-                });
-            });
-        });
-
-        const connected = new Set();
-        const activeValues = visibleValuesByWord.get(activeWord.word) || [];
-        activeValues.forEach((value) => {
-            const hitList = wordsByVisibleValue.get(value);
-            if (!hitList) return;
-            hitList.forEach((word) => {
-                if (word !== activeWord.word) connected.add(word);
-            });
-        });
-
-        connectedWordsCacheRef.current.set(activeWord.word, connected);
-        return connected;
-    }, [activeWord, filteredWordsInView, filters]);
+    const scopedWords = useMemo(() => filteredWordsInView.flatMap(group => group.words), [filteredWordsInView]);
+    const highlightFor = useWordHighlights(scopedWords, activeWord, filters);
 
     const handleSearchChange = useCallback((e) => {
         dispatch({ type: 'SET_SEARCH_TERM', payload: normalizeSearchInput(e.target.value) });
@@ -938,7 +820,9 @@ const ClusterView = memo(({ clusterRefs, unpinOnBackgroundClick, filteredWordsIn
                 <input dir="rtl" type="text" aria-description={t("20+11 מחפש את שני הערכים באותה מילה, בשכבות שנבחרו.")} placeholder={t("חפש מילה או ערך, למשל 20+11")} value={searchTerm} onChange={handleSearchChange} className={`workspace-search-field w-full p-2 border rounded-md text-right ${isDarkMode ? 'bg-gray-700 border-gray-600' : 'border-slate-300'}`} />
             </div>
             <VirtualizedGroups groups={filteredWordsInView} clusterRefs={clusterRefs} renderWord={(wordData) => (
-                <WordCard key={wordData.word} wordData={wordData} isAnalysisStale={isAnalysisStale} pinnedWord={pinnedWord} activeWord={activeWord} activeWordKey={activeWordKey} isConnectedToActive={connectedWordsSet.has(wordData.word)} isDarkMode={isDarkMode} primeColor={primeColor} connectionValues={scopedConnectionValues} dispatch={dispatch} filters={filters} />
+                <WordCard key={wordData.word} wordData={wordData} isAnalysisStale={isAnalysisStale} pinnedWord={pinnedWord}
+                    source={highlightFor(wordData.word)} hasSelection={Boolean(activeWord)} isDarkMode={isDarkMode}
+                    primeColor={primeColor} dispatch={dispatch} filters={filters} />
             )} />
         </div>
     );
@@ -1483,7 +1367,6 @@ const App = () => {
     const deferredHoveredWord = useDeferredValue(hoveredWord);
     const deferredFilters = filters;
     const activeWord = pinnedWord || deferredHoveredWord;
-    const activeWordKey = activeWord?.word || null;
 
     const isVisibleWord = useCallback(
         (wordData) => isWordVisible(wordData, deferredFilters) && (selectedDR === null || wordData.dr === selectedDR),
@@ -1562,15 +1445,7 @@ const App = () => {
         return arr;
     }, [hotView, sortedWordCounts, hotValuesList, hotSort]);
 
-    const { wordsByVisibleValue: hotWordsByVisibleValue, visibleValuesByWord: hotVisibleValuesByWord } = useMemo(() => {
-        if (view !== 'hot-words' || selectedHotValue === null) return { wordsByVisibleValue: new Map(), visibleValuesByWord: new Map() };
-        return buildVisibleWordConnectionIndex(visibleHotWords, deferredFilters);
-    }, [view, selectedHotValue, visibleHotWords, deferredFilters]);
-
-    const hotConnectedWordsSet = useMemo(() => {
-        if (view !== 'hot-words' || selectedHotValue === null) return new Set();
-        return computeConnectedWordsSet(activeWord, hotWordsByVisibleValue, hotVisibleValuesByWord);
-    }, [view, selectedHotValue, activeWord, hotVisibleValuesByWord, hotWordsByVisibleValue]);
+    const hotHighlightFor = useWordHighlights(visibleHotWords, activeWord, deferredFilters);
 
     const filteredWordsInView = useMemo(() => {
         if (view !== 'clusters' || !drClusters) return [];
@@ -2236,12 +2111,10 @@ const App = () => {
                                                         wordData={wordData}
                                                         isAnalysisStale={isAnalysisStale}
                                                         pinnedWord={pinnedWord}
-                                                        activeWord={activeWord}
-                                                        activeWordKey={activeWordKey}
-                                                        isConnectedToActive={hotConnectedWordsSet.has(wordData.word)}
+                                                        source={hotHighlightFor(wordData.word)}
+                                                        hasSelection={Boolean(activeWord)}
                                                         isDarkMode={isDarkMode}
                                                         primeColor={primeColor}
-                                                        connectionValues={connectionValues}
                                                         dispatch={dispatch}
                                                         filters={deferredFilters}
                                                     />
