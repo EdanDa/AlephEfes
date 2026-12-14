@@ -106,7 +106,8 @@ for (const [width, lang, theme] of [[320, 'en', 'light'], [390, 'he', 'dark'], [
             expect(width).toBeCloseTo(segments[0], 0);
         }
         const field = await editor.locator('.app-textarea').boundingBox();
-        expect(Math.abs(mode.x + mode.width - field.x - field.width)).toBeLessThan(2);
+        expect(mode.x).toBeCloseTo(field.x, 0);
+        expect(mode.y + mode.height).toBeLessThanOrEqual(field.y);
         const reset = editor.getByRole('button', { name: lang === 'he' ? 'אפס טקסט' : 'Reset text', exact: true });
         await expect(reset).toBeHidden();
         await expect(page.locator('.app-top-tools .app-text-size-control')).toBeVisible();
@@ -115,8 +116,9 @@ for (const [width, lang, theme] of [[320, 'en', 'light'], [390, 'he', 'dark'], [
         expect(populatedMode.width).toBeCloseTo(source.width, 0);
         expect(populatedMode.height).toBeCloseTo(source.height, 0);
         const clearBox = await reset.boundingBox();
-        expect(populatedMode.x - clearBox.x - clearBox.width).toBeGreaterThanOrEqual(0);
-        expect(populatedMode.x - clearBox.x - clearBox.width).toBeLessThan(10);
+        expect(populatedMode.x).toBeCloseTo(field.x, 0);
+        expect(clearBox.x).toBeGreaterThanOrEqual(populatedMode.x + populatedMode.width);
+        expect(clearBox.x + clearBox.width).toBeCloseTo(field.x + field.width, 0);
         expect(Math.abs(clearBox.y + clearBox.height / 2 - populatedMode.y - populatedMode.height / 2)).toBeLessThan(2);
         await expect(reset).toBeEnabled();
         expect((await reset.boundingBox()).y).toBeLessThan((await page.locator('.app-textarea').boundingBox()).y);

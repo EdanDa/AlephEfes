@@ -171,9 +171,8 @@ html[dir="rtl"] body { direction: rtl; }
 .app-source-controls button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding-inline: .45rem; font-size: .9rem; }
 .app-source-badge-row > span { width: 13.5rem; max-width: 100%; align-items: center; text-align: center; }
 
-.app-input-toolbar { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: .35rem; margin-bottom: .5rem; }
+.app-input-toolbar { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: .35rem; margin-bottom: .5rem; }
 /* Follow the visible draft, including edits still waiting for analysis. */
-.app-card:has(.app-textarea:placeholder-shown) .app-input-toolbar { grid-template-columns: auto minmax(0, 1fr); }
 .app-card:has(.app-textarea:placeholder-shown) .app-input-toolbar .app-reset { display: none; }
 .app-section-label { direction: var(--ui-direction); font-size: .95rem; line-height: 1.4; font-weight: 650; }
 .app-input-toolbar .app-mode-toggle { display: grid; grid-template-columns: repeat(3, minmax(2.75rem, 1fr)); padding: 0; border: 1px solid #94a3b855; }
