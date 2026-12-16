@@ -1,13 +1,15 @@
+import { computeTransferSource } from '../core/analysisCore';
 import { isAnalysisMode } from '../core/analysisModes.js';
-import { computeCoreResults } from '../core/analysisCore';
+import { packResults } from '../core/resultTransfer.js';
 
 self.onmessage = (event) => {
-    const { requestId, text, mode } = event.data || {};
+    const { requestId, text, mode, comparison = false } = event.data || {};
     if (typeof text !== 'string' || !isAnalysisMode(mode)) return;
 
     try {
-        const results = computeCoreResults(text, mode);
-        self.postMessage({ requestId, results });
+        const results = computeTransferSource(text, mode, comparison);
+        const { packet, transfer } = packResults(results, comparison);
+        self.postMessage({ requestId, packet }, transfer);
     } catch (error) {
         self.postMessage({
             requestId,

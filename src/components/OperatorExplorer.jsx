@@ -4,7 +4,7 @@ import { loadCorpusManifest } from '../core/corpusData.js';
 import { searchOperators } from '../core/operatorSearch.js';
 import { candidateCount, countedMatches, conditionTitle, ruleName, wordAnnotations, hitParts, presetFor, groupCount, queryDescription, resultCounts, shuffleSummary } from '../core/researchOperators.js';
 import { locatorText, researchUnitLabel } from '../core/researchModel.js';
-import { normalizeTanakhSearchInput, normalizeTypedTanakhSearchInput } from '../core/searchInput.js';
+import HebrewInput from './HebrewInput.jsx';
 import { t } from '../i18n/locale.js';
 import { compileFormula, evaluateFormula } from '../core/operatorFormula.js';
 import ResearchStudies from './ResearchStudies';
@@ -159,13 +159,8 @@ export default function OperatorExplorer({ open, state }) {
                         <option value="both" dir="ltr">א=0 / א=1</option>
                         <option value="all">{t('שלושת המיפויים')}</option>
                     </select></label>
-                    {query.domain !== 'unit' && <label>{t('כתיב מדויק (רשות)')}<input dir="rtl" lang="he" value={query.word} pattern="[א-ת]+ *" autoComplete="off"
-                        onChange={(e) => update({ word: normalizeTypedTanakhSearchInput(e.target.value) })}
-                        onPaste={(event) => {
-                            event.preventDefault();
-                            const input = event.currentTarget;
-                            update({ word: normalizeTanakhSearchInput(input.value.slice(0, input.selectionStart) + event.clipboardData.getData('text/plain') + input.value.slice(input.selectionEnd)) });
-                        }} /></label>}
+                    {query.domain !== 'unit' && <label>{t('כתיב מדויק (רשות)')}<HebrewInput kind="phrase" lang="he" value={query.word} pattern="[א-ת]+ *"
+                        onValueChange={word => update({ word })} /></label>}
                     <button type="submit" disabled={!query.formula.trim() || busy || (query.scope === 'passage' && !state.text.trim())}>{t('חפש התאמות')}</button>
                 </form>
                 {bookError && <p role="alert">{t('טעינת רשימת הספרים נכשלה.')} <button onClick={() => setRetry(retry + 1)}>{t('נסה שוב')}</button></p>}

@@ -29,15 +29,20 @@ export async function loadPassageUnits(text, mode, selection, withLemmas = false
     if (sections.length !== selection.sectionCount || sections.map((section) => section.calculationText).join('\n') !== text) throw new Error(t('הטקסט אינו תואם לפרשיות המקור השמורות. בחרו את המקור מחדש.'));
     return sections.map((section) => sectionResearchUnit(loaded, section.ordinal, mode));
 }
-export async function findCorpusOccurrences(word) {
+export async function loadOccurrenceIndex() {
     const manifest = await loadCorpusManifest();
     const index = await loadVerifiedCorpusFile(manifest.downloads.wordOccurrencesJson);
     if (index.contentHash !== manifest.contentHash) throw new Error(t('מפתח המופעים שייך לגרסת מקרא אחרת'));
-    const books = manifest.divisions.flatMap((division) => division.books);
+    const books = new Map(manifest.divisions.flatMap(division => division.books.map(book => [book.slug, book])));
+    return { manifest, index, books };
+}
+
+export async function findCorpusOccurrences(word) {
+    const { manifest, index, books } = await loadOccurrenceIndex();
     const occurrences = (index.occurrencesByWord[word] || []).map(([sectionIndex, position]) => {
         const sectionId = index.sectionIds[sectionIndex];
         const slug = sectionId.replace(/-\d+$/, '');
-        const book = books.find((entry) => entry.slug === slug);
+        const book = books.get(slug);
         if (!book || !Number.isInteger(position) || position < 1) throw new Error(t('מופע לא תקין במפתח המקרא'));
         return { sectionId, position, bookSlug: slug, bookName: book.name, ordinal: Number(sectionId.match(/\d+$/)[0]) };
     });

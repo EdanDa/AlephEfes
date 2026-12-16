@@ -1,3 +1,4 @@
+import HebrewInput from './HebrewInput.jsx';
 import { analysisModes, modeLabel } from '../core/analysisModes.js';
 import { useMemo, useState } from 'react';
 import { useCoreResultsEngine } from '../hooks/useCoreResultsEngine.js';
@@ -22,8 +23,8 @@ export default function MappingComparison({ state }) {
     const [filter, setFilter] = useState('');
     const [page, setPage] = useState(0);
     const [a, b] = analysisModes.filter(mode => mode !== state.mode);
-    const left = useCoreResultsEngine({ deferredText: state.text, mode: a, onResults: setFirst });
-    const right = useCoreResultsEngine({ deferredText: state.text, mode: b, onResults: setSecond });
+    const left = useCoreResultsEngine({ deferredText: state.text, mode: a, onResults: setFirst, comparison: true });
+    const right = useCoreResultsEngine({ deferredText: state.text, mode: b, onResults: setSecond, comparison: true });
     const failed = [left, right].find(job => job.error);
     const active = state.coreResults;
     const words = useMemo(() => (active?.allWords ?? []).filter(row => row.word.includes(filter.trim())), [active, filter]);
@@ -35,8 +36,8 @@ export default function MappingComparison({ state }) {
     const results = { [state.mode]: active, [a]: first, [b]: second };
     const readings = select => Object.fromEntries(analysisModes.map(mode => [mode, select(results[mode])]));
     return <div className="mapping-comparison">
-        <input dir="rtl" aria-label={t('סינון לפי כתיב')} placeholder={t('סינון לפי כתיב')} value={filter}
-            onChange={event => { setFilter(event.target.value); setPage(0); }} />
+        <HebrewInput kind="word" aria-label={t('סינון לפי כתיב')} placeholder={t('סינון לפי כתיב')} value={filter}
+            onValueChange={value => { setFilter(value); setPage(0); }} />
         <table aria-label={t('השוואת שיטות')}>
             <thead><tr><th scope="col">{t('מצב חישוב')}</th>
                 {layers.map(([label]) => <th key={label} scope="col">{t(label)}</th>)}

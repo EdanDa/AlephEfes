@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { loadCorpusManifest, loadVerifiedCorpusFile } from '../core/corpusData.js';
-import { normalizeTanakhSearchInput, normalizeTypedTanakhSearchInput } from '../core/searchInput.js';
+import { loadOccurrenceIndex } from '../core/corpusResearch.js';
+import HebrewInput from './HebrewInput.jsx';
 import { buildSpellingIndex, findSpellingMatches, matchesSectionFilter } from '../core/tanakhSearch.js';
 import { boundaryTypeNames } from '../core/researchModel.js';
 import SpellingResult from './SpellingResult.jsx';
@@ -14,10 +14,7 @@ import { t } from '../i18n/locale.js';
 const PAGE_SIZE = 8;
 
 async function loadSearchData() {
-    const manifest = await loadCorpusManifest();
-    const index = await loadVerifiedCorpusFile(manifest.downloads.wordOccurrencesJson);
-    if (index.contentHash !== manifest.contentHash) throw new Error('Corpus index version mismatch');
-    const books = new Map(manifest.divisions.flatMap(division => division.books.map(book => [book.slug, book])));
+    const { manifest, index, books } = await loadOccurrenceIndex();
     return { index: buildSpellingIndex(index), books, contentHash: manifest.contentHash };
 }
 
@@ -54,23 +51,14 @@ export default function TanakhSearch({ onOpen, sourceAction, sourceBadge }) {
     const first = page * PAGE_SIZE;
     const end = Math.min(first + PAGE_SIZE, matches.length);
 
-    const updateInput = (input, raw, caret, normalize) => {
-        const cleaned = normalize(raw);
-        if (cleaned !== input.value) {
-            input.value = cleaned;
-            const position = normalize(raw.slice(0, caret)).length;
-            input.setSelectionRange(position, position);
-        }
+    const updateInput = cleaned => {
         setQuery(cleaned);
         setPage(0);
         setFilter('all');
         setCollapsed(false);
     };
     function clearSearch() {
-        setQuery('');
-        setPage(0);
-        setFilter('all');
-        setCollapsed(false);
+        updateInput('');
         inputRef.current.focus();
     }
     function handleKey(event) {
@@ -89,15 +77,9 @@ export default function TanakhSearch({ onOpen, sourceAction, sourceBadge }) {
         <div className="tanakh-search" role="search" aria-label={t('חיפוש בתנ״ך')}>
             {query && <ResetButton label={t('אפס חיפוש')} onClick={clearSearch} onKeyDown={handleKey} />}
             <div className="app-source-controls">{sourceAction}</div>
-            <input ref={inputRef} id="tanakh-search" className="workspace-search-field" type="search" dir="rtl" lang={query ? 'he' : language} autoComplete="off" spellCheck={false} onKeyDown={handleKey}
+            <HebrewInput kind="phrase" ref={inputRef} id="tanakh-search" className="workspace-search-field" type="search" dir="rtl" lang={query ? 'he' : language} autoComplete="off" spellCheck={false} onKeyDown={handleKey}
                 placeholder={t('חפש מילה או צירוף')} value={query}
-                onChange={({ currentTarget: input }) => updateInput(input, input.value, input.selectionStart, normalizeTypedTanakhSearchInput)}
-                onPaste={event => {
-                    event.preventDefault();
-                    const input = event.currentTarget;
-                    const prefix = input.value.slice(0, input.selectionStart) + event.clipboardData.getData('text/plain');
-                    updateInput(input, prefix + input.value.slice(input.selectionEnd), prefix.length, normalizeTanakhSearchInput);
-                }} />
+                onValueChange={updateInput} />
             {sourceBadge && <div className="app-source-badge-row">{sourceBadge}</div>}
             {searching && <div className="tanakh-results-panel" onKeyDown={handleKey}>
                 <div className="tanakh-results-bar">

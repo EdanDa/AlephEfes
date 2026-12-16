@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { computeCoreResults } from '../core/analysisCore';
+import { unpackResults } from '../core/resultTransfer.js';
 
-export function useCoreResultsEngine({ deferredText, mode, onResults, immediate = false }) {
+const WORKER_REPLY_TIMEOUT_MS = 10_000;
+
+export function useCoreResultsEngine({ deferredText, mode, onResults, comparison = false }) {
     const [jobState, setJobState] = useState(null);
     const [attempt, setAttempt] = useState(0);
     const [engineStats, setEngineStats] = useState({
@@ -10,105 +13,116 @@ export function useCoreResultsEngine({ deferredText, mode, onResults, immediate 
     });
     const versionRef = useRef(0);
     const workerRef = useRef(null);
-    const fallbackRef = useRef(null);
-    const retry = useCallback(() => setAttempt((value) => value + 1), []);
+    const retry = useCallback(() => setAttempt(value => value + 1), []);
 
-    useEffect(() => {
-        let worker;
-        const handleFailure = (event) => {
-            event?.preventDefault?.();
-            workerRef.current = null;
-            worker?.terminate();
-            setEngineStats((prev) => ({ ...prev, workerAvailable: false, workerErrorCount: prev.workerErrorCount + 1 }));
-            fallbackRef.current?.();
-        };
-        try {
-            worker = new Worker(new URL('../workers/coreResults.worker.js', import.meta.url), { type: 'module' });
-            worker.addEventListener('error', handleFailure);
-            worker.addEventListener('messageerror', handleFailure);
-            workerRef.current = worker;
-            setEngineStats((prev) => ({ ...prev, workerAvailable: true }));
-        } catch {
-            workerRef.current = null;
-        }
-        return () => {
-            worker?.removeEventListener('error', handleFailure);
-            worker?.removeEventListener('messageerror', handleFailure);
-            worker?.terminate();
-            workerRef.current = null;
-        };
-    }, [attempt]);
+    // Reuse idle workers. A busy worker cannot read a cancellation message
+    // while computing, so a superseded job must release the worker itself.
+    useEffect(() => () => {
+        workerRef.current?.terminate();
+        workerRef.current = null;
+    }, []);
 
     useEffect(() => {
         const requestId = ++versionRef.current;
+        const startedAt = performance.now();
         let cancelled = false;
         let finished = false;
-        let fallbackScheduled = false;
-        let fallbackTimer;
         let worker;
-        const startedAt = performance.now();
-        const current = () => !cancelled && versionRef.current === requestId;
-        const finish = (results, error = null) => {
-            if (!current() || finished) return;
+        let replyTimer;
+        let fallbackTimer;
+
+        function detach() {
+            clearTimeout(replyTimer);
+            worker?.removeEventListener('message', handleMessage);
+            worker?.removeEventListener('error', fallback);
+            worker?.removeEventListener('messageerror', fallback);
+        }
+
+        function discard() {
+            detach();
+            if (worker && workerRef.current === worker) {
+                worker.terminate();
+                workerRef.current = null;
+            }
+            worker = null;
+        }
+
+        function finish(results, error = null) {
+            if (cancelled || finished) return;
             finished = true;
-            worker?.removeEventListener('message', handleMessage);
+            detach();
             if (!error) onResults(results);
-            setJobState({ text: deferredText, mode, attempt, error });
-            setEngineStats((prev) => ({ ...prev, lastDurationMs: Math.round(performance.now() - startedAt) }));
-        };
-        const fallback = () => {
-            if (!current() || finished || fallbackScheduled) return;
-            fallbackScheduled = true;
-            worker?.removeEventListener('message', handleMessage);
-            setEngineStats((prev) => ({ ...prev, fallbackCount: prev.fallbackCount + 1 }));
-            // Paint the pending state before starting synchronous fallback work.
+            setJobState({ text: deferredText, mode, comparison, attempt, error });
+            setEngineStats(prev => ({
+                ...prev,
+                workerAvailable: Boolean(workerRef.current),
+                workerSuccessCount: prev.workerSuccessCount + (worker ? 1 : 0),
+                lastDurationMs: Math.round(performance.now() - startedAt),
+            }));
+        }
+
+        function fallback(event) {
+            event?.preventDefault?.();
+            if (cancelled || finished || fallbackTimer != null) return;
+            discard();
+            setEngineStats(prev => ({
+                ...prev, workerAvailable: false, fallbackCount: prev.fallbackCount + 1,
+                workerErrorCount: prev.workerErrorCount + 1,
+            }));
+            // Paint the pending state before running on the main thread.
             fallbackTimer = setTimeout(() => {
-                if (!current()) return;
+                if (cancelled) return;
                 try {
-                    finish(deferredText.trim() ? computeCoreResults(deferredText, mode) : null);
+                    finish(computeCoreResults(deferredText, mode));
                 } catch (error) {
                     finish(null, error instanceof Error ? error.message : String(error));
                 }
             }, 0);
-        };
-        function handleMessage(event) {
-            const message = event.data || {};
-            if (message.requestId !== requestId || !current() || fallbackScheduled || finished) return;
-            if (message.error || !Array.isArray(message.results?.allWords)) {
-                setEngineStats((prev) => ({ ...prev, workerErrorCount: prev.workerErrorCount + 1 }));
+        }
+
+        async function handleMessage(event) {
+            const message = event.data;
+            if (cancelled || finished || !worker || message?.requestId !== requestId) return;
+            detach();
+            if (message.error || !message.packet) { fallback(); return; }
+            let results;
+            try {
+                results = await unpackResults(message.packet, deferredText, comparison, () => cancelled);
+            } catch {
                 fallback();
                 return;
             }
-            setEngineStats((prev) => ({ ...prev, workerSuccessCount: prev.workerSuccessCount + 1 }));
-            finish(message.results);
+            if (!cancelled) finish(results);
         }
-        fallbackRef.current = fallback;
+
+        const hasText = Boolean(deferredText.trim());
+        // The editor already debounces draft changes. Queue the committed text
+        // once, without another length-dependent delay on load or mode change.
         const timer = setTimeout(() => {
-            if (!current() || finished || fallbackScheduled) return;
-            if (!deferredText.trim()) { finish(null); return; }
-            worker = workerRef.current;
-            if (!worker) { fallback(); return; }
-            worker.addEventListener('message', handleMessage);
+            if (!hasText) { finish(null); return; }
             try {
-                worker.postMessage({ requestId, text: deferredText, mode });
+                worker = workerRef.current ?? new Worker(new URL('../workers/coreResults.worker.js', import.meta.url), { type: 'module' });
+                workerRef.current = worker;
+                worker.addEventListener('message', handleMessage);
+                worker.addEventListener('error', fallback);
+                worker.addEventListener('messageerror', fallback);
+                replyTimer = setTimeout(fallback, WORKER_REPLY_TIMEOUT_MS);
+                worker.postMessage({ requestId, text: deferredText, mode, comparison });
             } catch {
-                worker.terminate();
-                workerRef.current = null;
-                setEngineStats((prev) => ({ ...prev, workerAvailable: false, workerErrorCount: prev.workerErrorCount + 1 }));
                 fallback();
             }
-        }, !immediate && deferredText.trim() ? Math.min(800, Math.max(120, deferredText.length * 0.4)) : 0);
+        }, 0);
 
         return () => {
             cancelled = true;
             clearTimeout(timer);
             clearTimeout(fallbackTimer);
-            worker?.removeEventListener('message', handleMessage);
-            if (fallbackRef.current === fallback) fallbackRef.current = null;
+            if (!finished) discard();
         };
-    }, [deferredText, mode, attempt, onResults, immediate]);
+    }, [deferredText, mode, attempt, onResults, comparison]);
 
-    const matches = jobState?.text === deferredText && jobState?.mode === mode && jobState?.attempt === attempt;
+    const matches = jobState?.text === deferredText && jobState?.mode === mode &&
+        jobState?.comparison === comparison && jobState?.attempt === attempt;
     return {
         isPending: !matches && Boolean(deferredText.trim()),
         error: matches ? jobState.error : null,

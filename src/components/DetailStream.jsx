@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { detailBlocks } from '../core/detailRows.js';
+import HebrewInput from './HebrewInput.jsx';
 import useLanguage from '../i18n/LanguageContext.jsx';
 import { t } from '../i18n/locale.js';
 import './detailStream.css';
@@ -21,12 +22,12 @@ function Block({ block, registry, table, children }) {
     return <div ref={ref} className="detail-line-block" style={size}>{live && children()}</div>;
 }
 
-function Jump({ items, label, locate, reveal }) {
+function Jump({ items, label, locate, reveal, kind }) {
+    const [query, setQuery] = useState('');
     const [message, setMessage] = useState('');
     const last = useRef(-1);
     const submit = event => {
         event.preventDefault();
-        const query = event.currentTarget.elements.namedItem('target').value.trim();
         if (!query) return;
         const number = /^\d+$/.test(query) ? Number(query) : null;
         for (let n = 1; n <= items.length; n++) {
@@ -42,14 +43,14 @@ function Jump({ items, label, locate, reveal }) {
         setMessage(t('לא נמצאה התאמה'));
     };
     return <form className="detail-jump" onSubmit={submit}>
-        <input name="target" type="search" autoComplete="off" aria-label={t(label)} placeholder={t(label)}
-            onChange={() => { last.current = -1; setMessage(''); }} />
+        <HebrewInput kind={kind} type="search" aria-label={t(label)} placeholder={t(label)}
+            value={query} onValueChange={value => { setQuery(value); last.current = -1; setMessage(''); }} />
         <button type="submit">{t('עבור')}</button>
         {message && <span role="status">{message}</span>}
     </form>;
 }
 
-function WindowedDetails({ items, byLine, table, label, locate, children }) {
+function WindowedDetails({ items, byLine, table, label, locate, children, kind = 'wordOrNumber' }) {
     const blocks = useMemo(() => detailBlocks(items.length, byLine, items), [items, byLine]);
     const registry = useMemo(() => new Map(), []);
     useLayoutEffect(() => {
@@ -110,7 +111,7 @@ function WindowedDetails({ items, byLine, table, label, locate, children }) {
             {() => items.slice(block.start, block.end).map((item, i) => children(item, block.start + i))}
         </Block>);
     return <div className="detail-stream">
-        <Jump items={items} label={label} locate={locate} reveal={reveal} />
+        <Jump items={items} label={label} locate={locate} reveal={reveal} kind={kind} />
         {table ? table(content) : content}
     </div>;
 }

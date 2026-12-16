@@ -61,7 +61,6 @@ function AppProvider({ children }) {
     }, []);
     const { isPending: enginePending, engineStats, error: analysisError, retry: retryAnalysis } = useCoreResultsEngine({
         deferredText,
-        immediate: isCorpusSelection,
         mode: state.mode,
         onResults: commitCoreResults,
     });
@@ -73,7 +72,13 @@ function AppProvider({ children }) {
 
     const stats = useMemo(() => {
         if (!state.coreResults) return null;
-        const primeLineCount = new Set(state.coreResults.primeSummary.map(p => p.line)).size;
+        // Prime entries are emitted in source order, grouped by line.
+        let primeLineCount = 0;
+        let lastLine;
+        for (const { line } of state.coreResults.primeSummary) {
+            if (line !== lastLine) primeLineCount++;
+            lastLine = line;
+        }
         return {
             totalLines: state.coreResults.lines.length,
             totalWords: state.coreResults.totalWordCount,
@@ -84,19 +89,6 @@ function AppProvider({ children }) {
         };
     }, [state.coreResults]);
 
-    const valueToWordsMap = useMemo(() => {
-        if (!state.coreResults) return new Map();
-        const map = new Map();
-        state.coreResults.allWords.forEach(wd => {
-            const uniqueValues = new Set([wd.units, wd.tens, wd.hundreds]);
-            uniqueValues.forEach(v => {
-                if (!map.has(v)) map.set(v, []);
-                map.get(v).push(wd);
-            });
-        });
-        return map;
-    }, [state.coreResults]);
-
     const connectionValues = useMemo(() => {
          if (!state.coreResults) return new Set();
          return getConnectionValues(state.coreResults.allWords, state.filters);
@@ -105,14 +97,13 @@ function AppProvider({ children }) {
     const contextValue = useMemo(() => ({
         ...state,
         stats,
-        valueToWordsMap,
         connectionValues,
         isPending,
         engineStats,
         isAnalysisStale,
         analysisError,
         retryAnalysis,
-    }), [state, stats, valueToWordsMap, connectionValues, isPending, engineStats, isAnalysisStale, analysisError, retryAnalysis]);
+    }), [state, stats, connectionValues, isPending, engineStats, isAnalysisStale, analysisError, retryAnalysis]);
 
     return (
         <AppContext.Provider value={contextValue}>

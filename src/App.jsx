@@ -25,7 +25,7 @@ import './light-theme.css';
 import { formatTextForClipboard, stripTrailingSpacesPerLine } from './utils/exportFormatting';
 import { corpusAttribution, withCSVMetadata } from './utils/exportMetadata';
 import { shouldUseDitto } from './utils/valueDisplay';
-import { matchesSearchQuery } from './core/searchQuery';
+import { createSearchMatcher } from './core/searchQuery';
 import {
     COLOR_PALETTE,
     DEFAULT_DR_ORDER,
@@ -34,21 +34,14 @@ import {
     forceHebrewInput,
     getLetterDetails,
     getGroupedWordValues,
-    getWordValues,
     isValueVisible,
     isWordVisible,
 } from './core/analysisCore';
-import {
-    EN_TO_HE_LETTER_MAP,
-    EN_TO_HE_PUNCT_LETTER_MAP,
-    EN_TO_HE_SHIFTED_PUNCT_LETTER_MAP,
-    KEYBOARD_CODE_TO_HE_LETTER_MAP,
-    normalizeSearchInput,
-} from './core/searchInput';
+import { hebrewKey, normalizeAnalysisText } from './core/hebrewInput.js';
+import HebrewInput from './components/HebrewInput.jsx';
 import { AppProvider, useAppState, useAppCoreState, useAppDispatch, useAppFilters, useAppClipboard, useAppStats } from './state/appStore';
-import { useHebrewInputSanitizer } from './hooks/useHebrewInputSanitizer';
 import { useAnchoredPopup } from './hooks/useAnchoredPopup.js';
-import { buildWordConnectionIndex, computeConnectedWordsSet, getPinnedClusters } from './core/wordConnections';
+import { buildFrequencyIndex, buildWordConnectionIndex, computeConnectedWordsSet, getPinnedClusters } from './core/wordConnections';
 
 
 import OperatorExplorer from './components/OperatorExplorer.jsx';
@@ -56,10 +49,6 @@ import OperatorExplorer from './components/OperatorExplorer.jsx';
 // -----------------------------------------------------------------------------
 // 2. Constants & Styles
 // -----------------------------------------------------------------------------
-const HEB_MARKS_RE = /[\u034F\u0591-\u05BD\u05BF-\u05C7\uFB1E]/g;
-const INPUT_PUNCT_TO_SPACE_RE = /[^\u05D0-\u05EA\u05DA\u05DD\u05DF\u05E3\u05E5\n ]+/g;
-const INPUT_HEBREW_JOINERS_RE = /([\u05D0-\u05EA\u05DA\u05DD\u05DF\u05E3\u05E5])["'׳״‘’“”]+(?=[\u05D0-\u05EA\u05DA\u05DD\u05DF\u05E3\u05E5])/g;
-const INPUT_MULTI_SPACE_RE = / {2,}/g;
 const DR_ORDER_WITH_ZERO = [0, ...DEFAULT_DR_ORDER];
 const LARGE_INPUT_SANITIZE_THRESHOLD = 80_000;
 const MIN_INPUT_ROWS = 4;
@@ -814,8 +803,8 @@ const ClusterView = memo(({ clusterRefs, unpinOnBackgroundClick, filteredWordsIn
     const scopedWords = useMemo(() => filteredWordsInView.flatMap(group => group.words), [filteredWordsInView]);
     const highlights = useWordHighlights(scopedWords, activeWord, filters);
 
-    const handleSearchChange = useCallback((e) => {
-        dispatch({ type: 'SET_SEARCH_TERM', payload: normalizeSearchInput(e.target.value) });
+    const handleSearchChange = useCallback(value => {
+        dispatch({ type: 'SET_SEARCH_TERM', payload: value });
     }, [dispatch]);
 
 
@@ -827,7 +816,7 @@ const ClusterView = memo(({ clusterRefs, unpinOnBackgroundClick, filteredWordsIn
                 <DigitalRootHeading as="h2" message="קבוצות לפי שורש דיגיטלי" tooltipId="groups-dr-definition" />
             </div>
             <div className="mb-4">
-                <input dir="rtl" type="text" aria-description={t("20+11 מחפש את שני הערכים באותה מילה, בשכבות שנבחרו.")} placeholder={t("חפש מילה או ערך, למשל 20+11")} value={searchTerm} onChange={handleSearchChange} className={`workspace-search-field w-full p-2 border rounded-md text-right ${isDarkMode ? 'bg-gray-700 border-gray-600' : 'border-slate-300'}`} />
+                <HebrewInput kind="groups" type="text" aria-description={t("20+11 מחפש את שני הערכים באותה מילה, בשכבות שנבחרו.")} placeholder={t("חפש מילה או ערך, למשל 20+11")} value={searchTerm} onValueChange={handleSearchChange} className={`workspace-search-field w-full p-2 border rounded-md text-right ${isDarkMode ? 'bg-gray-700 border-gray-600' : 'border-slate-300'}`} />
             </div>
             <VirtualizedGroups groups={filteredWordsInView} clusterRefs={clusterRefs} renderWord={(wordData) => (
                 <WordCard key={wordData.word} wordData={wordData} isAnalysisStale={isAnalysisStale} pinnedWord={pinnedWord}
@@ -850,16 +839,6 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
     const maxTextareaHeightRef = useRef(Number.POSITIVE_INFINITY);
     const [isDragActive, setIsDragActive] = useState(false);
     const [manualHeight, setManualHeight] = useState(null);
-
-    const { sanitizeHebrewInput, sanitizePastedHebrewInput } = useHebrewInputSanitizer({
-        HEB_MARKS_RE,
-        INPUT_HEBREW_JOINERS_RE,
-        INPUT_PUNCT_TO_SPACE_RE,
-        INPUT_MULTI_SPACE_RE,
-        EN_TO_HE_LETTER_MAP,
-        EN_TO_HE_PUNCT_LETTER_MAP,
-        EN_TO_HE_SHIFTED_PUNCT_LETTER_MAP,
-    });
 
     const clearCommitTimer = useCallback(() => {
         if (commitTimerRef.current !== null) {
@@ -907,10 +886,10 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
 
     const commitChanges = useCallback(() => {
         clearCommitTimer();
-        const committedValue = sanitizeHebrewInput(draftRef.current);
+        const committedValue = normalizeAnalysisText(draftRef.current);
         draftRef.current = committedValue;
         onTextChange(committedValue);
-    }, [clearCommitTimer, onTextChange, sanitizeHebrewInput]);
+    }, [clearCommitTimer, onTextChange]);
 
     useEffect(() => {
         const saveDraft = () => {
@@ -926,7 +905,7 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
     }, [commitChanges]);
 
     useEffect(() => {
-        const sanitized = sanitizeHebrewInput(text);
+        const sanitized = normalizeAnalysisText(text);
         const textarea = textareaRef.current;
         if (!textarea) {
             draftRef.current = sanitized;
@@ -952,7 +931,7 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
             const nextEnd = Math.min(selectionEnd, sanitized.length);
             queueSelectionUpdate(() => textarea.setSelectionRange(nextStart, nextEnd));
         }
-    }, [adjustTextareaHeight, queueSelectionUpdate, sanitizeHebrewInput, text]);
+    }, [adjustTextareaHeight, queueSelectionUpdate, text]);
 
     useEffect(() => {
         adjustTextareaHeight();
@@ -974,11 +953,11 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
 
         commitTimerRef.current = setTimeout(() => {
             commitTimerRef.current = null;
-            const committedValue = sanitizeHebrewInput(draftRef.current);
+            const committedValue = normalizeAnalysisText(draftRef.current);
             draftRef.current = committedValue;
             onTextChange(committedValue);
         }, debounceMs);
-    }, [clearCommitTimer, onTextChange, onDraftChange, sanitizeHebrewInput]);
+    }, [clearCommitTimer, onTextChange, onDraftChange]);
 
     const handleChange = useCallback((e) => {
         const rawValue = e.target.value;
@@ -1003,11 +982,11 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
             || (isSimpleInsert && isAllowedInsertedData)
         );
 
-        const nextValue = canSkipFullSanitize ? rawValue : sanitizeHebrewInput(rawValue);
+        const nextValue = canSkipFullSanitize ? rawValue : forceHebrewInput(rawValue);
 
         if (rawValue !== nextValue) {
             const cursorStart = e.target.selectionStart ?? rawValue.length;
-            const nextCursor = sanitizeHebrewInput(rawValue.slice(0, cursorStart)).length;
+            const nextCursor = forceHebrewInput(rawValue.slice(0, cursorStart)).length;
             e.target.value = nextValue;
             queueSelectionUpdate(() => e.target.setSelectionRange(nextCursor, nextCursor));
         }
@@ -1015,7 +994,7 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
         draftRef.current = nextValue;
         adjustTextareaHeight(e.target);
         scheduleCommit(nextValue);
-    }, [adjustTextareaHeight, queueSelectionUpdate, sanitizeHebrewInput, scheduleCommit, onDraftChange]);
+    }, [adjustTextareaHeight, queueSelectionUpdate, scheduleCommit, onDraftChange]);
 
     const handleKeyDown = useCallback((e) => {
         if (isComposingRef.current || e.nativeEvent?.isComposing) return;
@@ -1031,61 +1010,24 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
             return;
         }
 
-        const textarea = textareaRef.current;
-        const currentLength = textarea?.value.length ?? draftRef.current.length;
-        if (currentLength > LARGE_INPUT_SANITIZE_THRESHOLD) {
-            return;
-        }
-
-        if (isMetaCombo || e.altKey || key === 'shift' || key === 'alt' || key === 'control' || key === 'meta') {
-            return;
-        }
-
+        if (isMetaCombo || e.altKey) return;
         clearSelectionUpdate();
+        if (isEnterKey || isSpaceKey || e.key.length !== 1) return;
 
-        if (isEnterKey || isSpaceKey) {
-            return;
-        }
-
-        if (e.key.length !== 1) {
-            return;
-        }
-
-        const mappedFromCode = KEYBOARD_CODE_TO_HE_LETTER_MAP[e.code];
-        const mappedFromKey = (!e.code || e.code === 'Unidentified')
-            ? (EN_TO_HE_LETTER_MAP[e.key.toLowerCase()]
-                || EN_TO_HE_PUNCT_LETTER_MAP[e.key]
-                || EN_TO_HE_SHIFTED_PUNCT_LETTER_MAP[e.key])
-            : null;
-        const mappedLetter = mappedFromCode || mappedFromKey;
-
-        if (mappedLetter) {
-            e.preventDefault();
-            if (!textarea) return;
-
-            const start = textarea.selectionStart ?? 0;
-            const end = textarea.selectionEnd ?? 0;
-            const current = textarea.value;
-            const nextValue = current.slice(0, start) + mappedLetter + current.slice(end);
-
-            textarea.value = nextValue;
-            draftRef.current = nextValue;
-            adjustTextareaHeight(textarea);
-            scheduleCommit(nextValue);
-
-            const nextPos = start + mappedLetter.length;
-            queueSelectionUpdate(() => textarea.setSelectionRange(nextPos, nextPos));
-            return;
-        }
-
-        if (!/^[א-ת]$/i.test(e.key)) {
-            e.preventDefault();
-        }
-    }, [adjustTextareaHeight, clearSelectionUpdate, commitChanges, queueSelectionUpdate, scheduleCommit]);
+        const letter = hebrewKey(e);
+        if (letter === e.key) return;
+        e.preventDefault();
+        if (!letter) return;
+        const textarea = e.currentTarget;
+        textarea.setRangeText(letter, textarea.selectionStart, textarea.selectionEnd, 'end');
+        draftRef.current = textarea.value;
+        adjustTextareaHeight(textarea);
+        scheduleCommit(textarea.value);
+    }, [adjustTextareaHeight, clearSelectionUpdate, commitChanges, scheduleCommit]);
 
     const handlePaste = useCallback((e) => {
         const pasted = e.clipboardData?.getData('text') ?? '';
-        const sanitized = sanitizePastedHebrewInput(pasted);
+        const sanitized = normalizeAnalysisText(pasted);
 
         e.preventDefault();
 
@@ -1104,13 +1046,13 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
 
         const nextPos = start + sanitized.length;
         queueSelectionUpdate(() => textarea.setSelectionRange(nextPos, nextPos));
-    }, [adjustTextareaHeight, queueSelectionUpdate, sanitizePastedHebrewInput, scheduleCommit]);
+    }, [adjustTextareaHeight, queueSelectionUpdate, scheduleCommit]);
 
     const insertTextAtCursor = useCallback((incomingText) => {
         const textarea = textareaRef.current;
         if (!textarea) return;
 
-        const sanitized = sanitizePastedHebrewInput(incomingText);
+        const sanitized = normalizeAnalysisText(incomingText);
         const start = textarea.selectionStart ?? 0;
         const end = textarea.selectionEnd ?? 0;
         const current = textarea.value;
@@ -1123,7 +1065,7 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
 
         const nextPos = start + sanitized.length;
         queueSelectionUpdate(() => textarea.setSelectionRange(nextPos, nextPos));
-    }, [adjustTextareaHeight, queueSelectionUpdate, sanitizePastedHebrewInput, scheduleCommit]);
+    }, [adjustTextareaHeight, queueSelectionUpdate, scheduleCommit]);
 
 
 
@@ -1133,11 +1075,11 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
 
     const handleCompositionEnd = useCallback((e) => {
         isComposingRef.current = false;
-        const finalizedValue = sanitizeHebrewInput(e.currentTarget.value);
+        const finalizedValue = normalizeAnalysisText(e.currentTarget.value);
 
         if (finalizedValue !== e.currentTarget.value) {
             const cursorStart = e.currentTarget.selectionStart ?? e.currentTarget.value.length;
-            const nextCursor = sanitizeHebrewInput(e.currentTarget.value.slice(0, cursorStart)).length;
+            const nextCursor = normalizeAnalysisText(e.currentTarget.value.slice(0, cursorStart)).length;
             e.currentTarget.value = finalizedValue;
             queueSelectionUpdate(() => e.currentTarget.setSelectionRange(nextCursor, nextCursor));
         }
@@ -1145,7 +1087,7 @@ const MainTextInput = memo(({ text, isDarkMode, textSize, onTextChange, onDraftC
         draftRef.current = finalizedValue;
         adjustTextareaHeight(e.currentTarget);
         scheduleCommit(finalizedValue);
-    }, [adjustTextareaHeight, queueSelectionUpdate, sanitizeHebrewInput, scheduleCommit]);
+    }, [adjustTextareaHeight, queueSelectionUpdate, scheduleCommit]);
 
     const handleDragOver = useCallback((e) => {
         e.preventDefault();
@@ -1264,7 +1206,7 @@ const App = () => {
         mode, textSize, copiedId, view, hoveredWord, isPrimesCollapsed, pinnedWord, selectedHotValue,
         hotWordsList, showScrollTop, hotView, detailsView, hotSort,
         expandedRows, primeColor, wordNumberingStart,
-        stats, connectionValues, valueToWordsMap, filters,
+        stats, connectionValues, filters,
         hasExplicitThemeChoice, isPending, corpusSelection, isAnalysisStale, analysisError, retryAnalysis
     } = state;
     const [tanakhPanel, setTanakhPanel] = useState(null);
@@ -1393,34 +1335,20 @@ const App = () => {
         [coreResults, isVisibleWord, view, detailsView],
     );
 
+    const needsFrequencies = view === 'hot-words' && (hotView === 'values' || selectedHotValue !== null);
     const visibleValueToWordsMap = useMemo(() => {
-        if (!valueToWordsMap) return new Map();
-        if (view !== 'hot-words') return new Map();
-        const map = new Map();
-        for (const [value, words] of valueToWordsMap.entries()) {
-            const visible = words.filter((wordData) => (
-                isVisibleWord(wordData)
-                && getWordValues(wordData).some((valueData) => valueData.value === value && isValueVisible(valueData.layer, valueData.isPrime, deferredFilters))
-            ));
-            if (visible.length > 0) map.set(value, visible);
-        }
-        return map;
-    }, [valueToWordsMap, isVisibleWord, view, deferredFilters]);
+        if (!coreResults || !needsFrequencies) return new Map();
+        return buildFrequencyIndex(coreResults.allWords, deferredFilters, selectedDR);
+    }, [coreResults, needsFrequencies, deferredFilters, selectedDR]);
 
     const visibleHotWords = useMemo(() => {
         if (selectedHotValue !== null) return visibleValueToWordsMap.get(selectedHotValue) || [];
         return hotWordsList.filter((wordData) => isWordVisible(wordData, deferredFilters));
     }, [selectedHotValue, visibleValueToWordsMap, hotWordsList, deferredFilters]);
 
-    const hotValuesList = useMemo(() => {
-        if (!visibleValueToWordsMap) return [];
-        const arr = [];
-        for (const [value, visibleWords] of visibleValueToWordsMap.entries()) {
-            const uniqueWordsCount = new Set(visibleWords.map((w) => w.word)).size;
-            arr.push({ value, count: uniqueWordsCount });
-        }
-        return arr;
-    }, [visibleValueToWordsMap]);
+    const hotValuesList = useMemo(() =>
+        Array.from(visibleValueToWordsMap, ([value, words]) => ({ value, count: words.length })),
+        [visibleValueToWordsMap]);
 
     const sortedWordCounts = useMemo(() => {
         if (!coreResults || !coreResults.wordCounts) return [];
@@ -1462,8 +1390,7 @@ const App = () => {
         let filteredWords = allWordsInClusters;
 
         if (searchTerm.trim()) {
-            const normalizedSearch = normalizeSearchInput(searchTerm);
-            filteredWords = filteredWords.filter((wordData) => matchesSearchQuery(wordData, normalizedSearch, deferredFilters));
+            filteredWords = filteredWords.filter(createSearchMatcher(searchTerm, deferredFilters));
         }
 
         const regrouped = {};
@@ -1756,7 +1683,7 @@ const App = () => {
     const unpinOnBackgroundClick = useCallback((e) => { if (e.target === e.currentTarget) { e.stopPropagation(); dispatch({ type: 'UNPIN_WORD' }); } }, [dispatch]);
     const handleDraftChange = useCallback((draft) => dispatch({ type: 'SET_INPUT_DIRTY', payload: draft !== text }), [dispatch, text]);
     const handleTextChange = useCallback((nextText) => {
-        dispatch({ type: 'SET_TEXT', payload: forceHebrewInput(nextText) });
+        dispatch({ type: 'SET_TEXT', payload: nextText });
     }, [dispatch]);
     const handleCorpusSelection = useCallback((selectedText, selection, book) => {
         corpusAnalysisOrigin.current = document.activeElement;

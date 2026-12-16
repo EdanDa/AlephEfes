@@ -18,7 +18,7 @@ export default function PrimeDetails({ summary, filters, isDarkMode }) {
             </table>
         </div>
     );
-    return <DetailStream items={matches} table={table} label="מספר שורה" locate={prime => [prime.line, '']}>
+    return <DetailStream items={matches} table={table} kind="number" label="מספר שורה" locate={prime => [prime.line, '']}>
         {prime => <tr key={prime.line + '-' + prime.value} className={isDarkMode ? 'border-b border-gray-700 hover:bg-gray-700' : 'border-b border-gray-200 hover:bg-emerald-50'}>
             <td className="px-4 py-3 text-center">{prime.line}</td>
             <td className="px-4 py-3 text-center font-bold text-emerald-600 tabular-nums">{prime.value}</td>

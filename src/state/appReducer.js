@@ -13,12 +13,9 @@ const normalizeCoreResults = (results) => {
 
     const allWords = Array.isArray(results.allWords) ? results.allWords : [];
     const primeSummary = Array.isArray(results.primeSummary) ? results.primeSummary : [];
-    const lines = Array.isArray(results.lines)
-        ? results.lines.map((line) => ({
-            ...line,
-            words: Array.isArray(line?.words) ? line.words : [],
-        }))
-        : [];
+    const source = Array.isArray(results.lines) ? results.lines : [];
+    const validLine = line => Array.isArray(line?.words);
+    const lines = source.every(validLine) ? source : source.map(line => validLine(line) ? line : { ...line, words: [] });
 
     return {
         ...results,

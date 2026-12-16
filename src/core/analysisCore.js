@@ -1,3 +1,4 @@
+import { HEB_MARKS_RE, forceHebrewInput } from './hebrewInput.js';
 import { analysisModes, modeStarts } from './analysisModes.js';
 
 const BASE_LETTER_VALUES = Object.freeze({
@@ -9,17 +10,6 @@ const BASE_LETTER_VALUES = Object.freeze({
 const HEB_FINALS = Object.freeze({ 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' });
 const HYPHEN_RE = /[־–—\-]/g;
 const HEB_LETTER_RE = /[\u05D0-\u05EA\u05DA\u05DD\u05DF\u05E3\u05E5]/g;
-const HEB_MARKS_RE = /[\u034F\u0591-\u05BD\u05BF-\u05C7\uFB1E]/g;
-const INPUT_PUNCT_TO_SPACE_RE = /[^\u05D0-\u05EA\u05DA\u05DD\u05DF\u05E3\u05E5\n ]+/g;
-const INPUT_HEBREW_JOINERS_RE = /([\u05D0-\u05EA\u05DA\u05DD\u05DF\u05E3\u05E5])["'׳״‘’“”]+(?=[\u05D0-\u05EA\u05DA\u05DD\u05DF\u05E3\u05E5])/g;
-const INPUT_MULTI_SPACE_RE = / {2,}/g;
-
-const EN_TO_HE_MAP = Object.freeze({
-    q: '/', w: "'", e: 'ק', r: 'ר', t: 'א', y: 'ט', u: 'ו', i: 'ן', o: 'ם', p: 'פ',
-    '[': ']', ']': '[', a: 'ש', s: 'ד', d: 'ג', f: 'כ', g: 'ע', h: 'י', j: 'ח', k: 'ל', l: 'ך',
-    z: 'ז', x: 'ס', c: 'ב', v: 'ה', b: 'נ', n: 'מ', m: 'צ',
-});
-
 const LAYER_COLORS = Object.freeze({
     U: {
         light: 'hsl(210, 70%, 85%)',
@@ -174,6 +164,17 @@ function buildLetterTable(mode) {
     return table;
 }
 
+// Evict in batches so a long list doesn't repeatedly scan the deleted prefix
+// of a full Map to find its oldest key.
+function trimCache(cache, limit) {
+    if (cache.size <= limit) return;
+    const target = Math.floor(limit * 0.9);
+    for (const key of cache.keys()) {
+        cache.delete(key);
+        if (cache.size <= target) break;
+    }
+}
+
 const letterDetailsCache = new Map();
 function getLetterDetails(word, letterTable) {
     const modeKey = letterTable.get('א')?.u;
@@ -187,14 +188,12 @@ function getLetterDetails(word, letterTable) {
         if (rec) details.push({ char: ch, value: rec.u });
     }
     letterDetailsCache.set(key, details);
-    if (letterDetailsCache.size > MAX_LETTER_DETAILS_CACHE_SIZE) {
-        const oldestKey = letterDetailsCache.keys().next().value;
-        if (oldestKey) letterDetailsCache.delete(oldestKey);
-    }
+    trimCache(letterDetailsCache, MAX_LETTER_DETAILS_CACHE_SIZE);
     return details;
 }
 
 function cleanHebrewToken(raw) {
+    if (/^[א-ת]+$/.test(raw)) return raw;
     const s = (raw.normalize ? raw.normalize('NFKD') : raw).replace(HEB_MARKS_RE, '');
     const letters = s.match(HEB_LETTER_RE);
     return letters ? letters.join('') : '';
@@ -204,33 +203,11 @@ function countCalculationLetters(text) {
     return cleanHebrewToken(text).length;
 }
 
-function forceHebrewInput(raw) {
-    const withoutMarks = (raw.normalize ? raw.normalize('NFKD') : raw).replace(HEB_MARKS_RE, '');
-    const mapped = Array.from(withoutMarks)
-        .map((ch) => {
-            const mappedChar = EN_TO_HE_MAP[ch.toLowerCase()];
-            return mappedChar || ch;
-        })
-        .join('');
-    return mapped
-        .replace(/\r/g, '')
-        .replace(INPUT_HEBREW_JOINERS_RE, '$1')
-        .replace(INPUT_PUNCT_TO_SPACE_RE, ' ')
-        .replace(INPUT_MULTI_SPACE_RE, ' ')
-        .replace(/\n[ ]+/g, '\n');
-}
-
 function makeWordComputer(letterTable) {
     const cache = new Map();
     const touchCacheEntry = (key, value) => {
         cache.delete(key);
         cache.set(key, value);
-    };
-
-    const pruneCacheIfNeeded = () => {
-        if (cache.size <= MAX_WORD_CACHE_SIZE) return;
-        const oldestKey = cache.keys().next().value;
-        if (oldestKey) cache.delete(oldestKey);
     };
 
     const computer = (rawWord) => {
@@ -260,7 +237,7 @@ function makeWordComputer(letterTable) {
 
         if (builtWord.length === 0) {
             touchCacheEntry(cleaned, null);
-            pruneCacheIfNeeded();
+            trimCache(cache, MAX_WORD_CACHE_SIZE);
             return null;
         }
 
@@ -278,7 +255,7 @@ function makeWordComputer(letterTable) {
             maxLayer,
         };
         touchCacheEntry(cleaned, res);
-        pruneCacheIfNeeded();
+        trimCache(cache, MAX_WORD_CACHE_SIZE);
         return res;
     };
 
@@ -288,10 +265,40 @@ function makeWordComputer(letterTable) {
 
 const memoizedComputers = Object.fromEntries(analysisModes.map(mode => [mode, makeWordComputer(buildLetterTable(mode))]));
 
-function computeCoreResults(text, mode) {
-    letterDetailsCache.clear();
+export function splitAnalysisLines(text) {
+    return text.split('\n').filter(line => line.trim().length);
+}
 
-    const lines = text.split('\n').filter((line) => line.trim().length);
+// The layer totals are nondecreasing, including when aleph contributes -1.
+// A prime repeated on two or three layers has a single entry in layer order.
+export function appendLinePrimes(summary, line, { totals, isPrimeTotals }) {
+    if (isPrimeTotals.U) summary.push({ line, value: totals.units, layers: ['יחידות'] });
+    if (isPrimeTotals.T) {
+        if (totals.tens === totals.units) summary[summary.length - 1].layers.push('עשרות');
+        else summary.push({ line, value: totals.tens, layers: ['עשרות'] });
+    }
+    if (isPrimeTotals.H) {
+        if (totals.hundreds === totals.tens) summary[summary.length - 1].layers.push('מאות');
+        else summary.push({ line, value: totals.hundreds, layers: ['מאות'] });
+    }
+}
+
+function computeCoreResults(text, mode) {
+    return analyzeDocument(text, mode, 'full');
+}
+
+// The receiver builds the display indexes once. Comparison rows only use
+// the dictionary and grand totals, so they can also skip all line records.
+export function computeTransferSource(text, mode, comparison) {
+    const { lines, allWords, grandTotals, totalWordCount, totalLetterCount } =
+        analyzeDocument(text, mode, comparison ? 'comparison' : 'transfer');
+    return { lines, allWords, grandTotals, totalWordCount, totalLetterCount };
+}
+
+function analyzeDocument(text, mode, profile) {
+    if (profile === 'full') letterDetailsCache.clear();
+
+    const lines = splitAnalysisLines(text);
     const computeWord = memoizedComputers[mode];
     const allWordsMap = new Map();
     const primeSummary = [];
@@ -312,15 +319,15 @@ function computeCoreResults(text, mode) {
         let lineT = 0;
         let lineH = 0;
         let letterCount = 0;
-        const calcWords = [];
+        const calcWords = profile === 'comparison' ? null : [];
         let lineMaxLayer = 'U';
 
         for (const raw of words) {
-            const wd = computeWord(raw);
+            const wd = allWordsMap.get(raw) ?? computeWord(raw);
             if (!wd) continue;
 
             totalWordCount += 1;
-            calcWords.push(wd);
+            calcWords?.push(wd);
             letterCount += wd.word.length;
             lineU += wd.units;
             lineT += wd.tens;
@@ -330,38 +337,21 @@ function computeCoreResults(text, mode) {
             else if (wd.maxLayer === 'T' && lineMaxLayer !== 'H') lineMaxLayer = 'T';
 
             if (!allWordsMap.has(wd.word)) allWordsMap.set(wd.word, wd);
-            wordCounts.set(wd.word, (wordCounts.get(wd.word) || 0) + 1);
+            if (profile === 'full') wordCounts.set(wd.word, (wordCounts.get(wd.word) || 0) + 1);
         }
 
         grandU += lineU;
         totalLetterCount += letterCount;
         grandT += lineT;
         grandH += lineH;
+        if (!calcWords) continue;
         growSieveTo(Math.max(lineU, lineT, lineH));
 
         const isPrimeLineU = isPrimeExpand(lineU);
         const isPrimeLineT = isPrimeExpand(lineT);
         const isPrimeLineH = isPrimeExpand(lineH);
 
-        const linePrimes = {};
-        if (isPrimeLineU) {
-            if (!linePrimes[lineU]) linePrimes[lineU] = [];
-            linePrimes[lineU].push('יחידות');
-        }
-        if (isPrimeLineT) {
-            if (!linePrimes[lineT]) linePrimes[lineT] = [];
-            linePrimes[lineT].push('עשרות');
-        }
-        if (isPrimeLineH) {
-            if (!linePrimes[lineH]) linePrimes[lineH] = [];
-            linePrimes[lineH].push('מאות');
-        }
-
-        for (const [value, layers] of Object.entries(linePrimes)) {
-            primeSummary.push({ line: li + 1, value: Number.parseInt(value, 10), layers });
-        }
-
-        calculatedLines.push({
+        const line = {
             lineText: lines[li],
             words: calcWords,
             letterCount,
@@ -369,11 +359,13 @@ function computeCoreResults(text, mode) {
             totalsDR: getDigitalRoot(lineU),
             isPrimeTotals: { U: isPrimeLineU, T: isPrimeLineT, H: isPrimeLineH },
             lineMaxLayer,
-        });
+        };
+        calculatedLines.push(line);
+        if (profile === 'full') appendLinePrimes(primeSummary, li + 1, line);
     }
 
-    for (const wordData of allWordsMap.values()) {
-        drDistribution[wordData.dr] += 1;
+    if (profile === 'full') {
+        for (const wordData of allWordsMap.values()) drDistribution[wordData.dr]++;
     }
 
     growSieveTo(Math.max(grandU, grandT, grandH));
@@ -439,8 +431,9 @@ function getGroupedWordValues(wordData, filters) {
 }
 
 function isWordVisible(word, filters) {
-    const values = getWordValues(word);
-    return values.some((v) => isValueVisible(v.layer, v.isPrime, filters));
+    return isValueVisible('U', word.isPrimeU, filters)
+        || isValueVisible('T', word.isPrimeT, filters)
+        || isValueVisible('H', word.isPrimeH, filters);
 }
 
 export {
@@ -455,6 +448,7 @@ export {
     computeCoreResults,
     countCalculationLetters,
     forceHebrewInput,
+    getDigitalRoot,
     getLetterDetails,
     getWordValues,
     getGroupedWordValues,

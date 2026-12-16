@@ -1,33 +1,27 @@
-const LAYER_FLAG = Object.freeze({ U: 1, T: 2, H: 4 });
+import { isValueVisible } from './analysisCore.js';
 
-function getWordLayerMasks(wordData) {
-    let primeMask = 0;
-    if (wordData.isPrimeU) primeMask |= LAYER_FLAG.U;
-    if (wordData.isPrimeT) primeMask |= LAYER_FLAG.T;
-    if (wordData.isPrimeH) primeMask |= LAYER_FLAG.H;
-
-    return { availableMask: LAYER_FLAG.U | LAYER_FLAG.T | LAYER_FLAG.H, primeMask };
+export function getVisibleValuesForWord(word, filters) {
+    const values = [];
+    if (isValueVisible('H', word.isPrimeH, filters)) values.push(word.hundreds);
+    if (isValueVisible('T', word.isPrimeT, filters)) values.push(word.tens);
+    if (isValueVisible('U', word.isPrimeU, filters)) values.push(word.units);
+    return values;
 }
 
-function getFilterMask(filters) {
-    let mask = 0;
-    if (filters.H) mask |= LAYER_FLAG.H;
-    if (filters.T) mask |= LAYER_FLAG.T;
-    if (filters.U) mask |= LAYER_FLAG.U;
-    return mask;
-}
-
-export function getVisibleValuesForWord(wordData, filters) {
-    const { availableMask, primeMask } = getWordLayerMasks(wordData);
-    const filterMask = getFilterMask(filters);
-    const visibleMask = filters.Prime ? (primeMask & filterMask) : (availableMask & filterMask);
-    const out = [];
-
-    if ((visibleMask & LAYER_FLAG.H) !== 0) out.push(wordData.hundreds);
-    if ((visibleMask & LAYER_FLAG.T) !== 0) out.push(wordData.tens);
-    if ((visibleMask & LAYER_FLAG.U) !== 0) out.push(wordData.units);
-
-    return out;
+// allWords has one entry per spelling. Repeated layers must count only once.
+export function buildFrequencyIndex(allWords, filters, selectedDR) {
+    const index = new Map();
+    for (const word of allWords) {
+        if (selectedDR != null && word.dr !== selectedDR) continue;
+        const values = getVisibleValuesForWord(word, filters);
+        for (let i = 0; i < values.length; i++) {
+            const value = values[i];
+            if (values.indexOf(value) !== i) continue;
+            if (!index.has(value)) index.set(value, []);
+            index.get(value).push(word);
+        }
+    }
+    return index;
 }
 
 export function buildWordConnectionIndex(words, filters) {
@@ -70,7 +64,16 @@ export function computeConnectedWordsSet(activeWord, visibleValuesByWord, wordsB
 }
 
 export function getConnectionValues(words, filters) {
-    return buildWordConnectionIndex(words, filters).sharedValues;
+    // The overview only needs the first spelling and whether another exists.
+    const first = new Map();
+    const shared = new Set();
+    for (const word of words) {
+        for (const value of getVisibleValuesForWord(word, filters)) {
+            if (!first.has(value)) first.set(value, word.word);
+            else if (first.get(value) !== word.word) shared.add(value);
+        }
+    }
+    return shared;
 }
 
 export function getPinnedClusters(clusters, pinnedWord, filters) {
