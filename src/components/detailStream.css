@@ -1,0 +1,28 @@
+.detail-line-block { display: flow-root; }
+tbody.detail-table-spacer { display: table-row; }
+.detail-stream :is(.detail-jump, .app-line-card, tr) { scroll-margin-top: 5.5rem; }
+.detail-jump {
+    display: flex;
+    direction: var(--ui-direction);
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    flex-wrap: wrap;
+    margin: .75rem 0;
+    font-size: 1rem;
+}
+.detail-jump :is(input, button) {
+    min-height: 44px;
+    border: 1px solid #94a3b88c;
+    border-radius: .6rem;
+    padding: .45rem .8rem;
+    color: inherit;
+    font: inherit;
+}
+.detail-jump input { background: #94a3b818; min-width: 0; width: min(19rem, 70%); }
+.detail-jump input::placeholder { color: inherit; opacity: .75; }
+.detail-jump button { background: #94a3b82b; cursor: pointer; }
+.detail-jump button:hover { background: #94a3b84d; }
+@media (max-width: 640px), (max-width: 1023px) and (pointer: coarse) {
+    .detail-stream :is(.detail-jump, .app-line-card, tr) { scroll-margin-top: .75rem; }
+}

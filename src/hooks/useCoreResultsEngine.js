@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { computeCoreResults } from '../core/analysisCore';
 
-export function useCoreResultsEngine({ deferredText, mode, onResults }) {
+export function useCoreResultsEngine({ deferredText, mode, onResults, immediate = false }) {
     const [jobState, setJobState] = useState(null);
     const [attempt, setAttempt] = useState(0);
     const [engineStats, setEngineStats] = useState({
@@ -97,7 +97,7 @@ export function useCoreResultsEngine({ deferredText, mode, onResults }) {
                 setEngineStats((prev) => ({ ...prev, workerAvailable: false, workerErrorCount: prev.workerErrorCount + 1 }));
                 fallback();
             }
-        }, deferredText.trim() ? Math.min(800, Math.max(120, deferredText.length * 0.4)) : 0);
+        }, !immediate && deferredText.trim() ? Math.min(800, Math.max(120, deferredText.length * 0.4)) : 0);
 
         return () => {
             cancelled = true;
@@ -106,7 +106,7 @@ export function useCoreResultsEngine({ deferredText, mode, onResults }) {
             worker?.removeEventListener('message', handleMessage);
             if (fallbackRef.current === fallback) fallbackRef.current = null;
         };
-    }, [deferredText, mode, attempt, onResults]);
+    }, [deferredText, mode, attempt, onResults, immediate]);
 
     const matches = jobState?.text === deferredText && jobState?.mode === mode && jobState?.attempt === attempt;
     return {

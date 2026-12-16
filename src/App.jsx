@@ -16,6 +16,9 @@ import PrimeColorPicker from './components/PrimeColorPicker';
 import TanakhSearch from './components/TanakhSearch';
 import { passageTitle, songNumbers, songs } from './core/tanakhSongs';
 import WordDetailTable from './components/WordDetailTable';
+import DetailStream from './components/DetailStream.jsx';
+import PrimeDetails from './components/PrimeDetails.jsx';
+import { buildLineDetails, hasVisiblePrimeLayer } from './core/detailRows.js';
 import ResearchWorkspace, { InspectWord } from './components/ResearchWorkspace';
 import './workspace.css';
 import './light-theme.css';
@@ -484,13 +487,20 @@ const VALUE_COLORS = [LAYER_COLORS.U, LAYER_COLORS.T, LAYER_COLORS.H];
 function useWordHighlights(words, activeWord, filters) {
     const index = useMemo(() => buildWordConnectionIndex(words, filters), [words, filters]);
     return useMemo(() => {
-        if (!activeWord || !index.visibleValuesByWord.has(activeWord.word)) return () => null;
+        if (!activeWord || !index.visibleValuesByWord.has(activeWord.word)) return null;
 
         const connected = computeConnectedWordsSet(activeWord, index.visibleValuesByWord, index.wordsByVisibleValue);
-        connected.add(activeWord.word);
-        const values = getGroupedWordValues(activeWord, filters).sort((a, b) => a.value - b.value);
-        const source = { word: activeWord.word, values };
-        return word => connected.has(word) ? source : null;
+        // Rank all visible values first, so a missing match never shifts another value's color.
+        const matches = new Map();
+        getGroupedWordValues(activeWord, filters).sort((a, b) => a.value - b.value)
+            .forEach(({ value, layers }, rank) => {
+                if (index.sharedValues.has(value)) matches.set(value, { rank, layers });
+            });
+        const source = { word: activeWord.word, matches };
+        return {
+            hasMatches: matches.size > 0,
+            forWord: word => word === source.word || connected.has(word) ? source : null,
+        };
     }, [activeWord, filters, index]);
 }
 
@@ -719,25 +729,25 @@ const StatsPanel = memo(({ showFilters, children }) => {
     );
 });
 
-const WordCard = memo(({ wordData, source, hasSelection, isDarkMode, primeColor, dispatch, filters, pinnedWord, isAnalysisStale }) => {
+const WordCard = memo(({ wordData, source, hasMatches, isDarkMode, primeColor, dispatch, filters, pinnedWord, isAnalysisStale }) => {
     useLanguage();
     const isSelf = source?.word === wordData.word;
     const groups = getGroupedWordValues(wordData, filters).map(group => {
-        const rank = source ? source.values.findIndex(entry => entry.value === group.value) : -1;
+        const match = source?.matches.get(group.value);
         const local = `${group.value} (${layerNames(group.layers)})`;
-        const label = rank >= 0 && !isSelf
-            ? `${local} = ${source.word} (${layerNames(source.values[rank].layers)})`
+        const label = match && !isSelf
+            ? `${local} = ${source.word} (${layerNames(match.layers)})`
             : local;
-        return { ...group, rank, label };
+        return { ...group, rank: match?.rank ?? -1, label };
     });
 
-    // A card can match several values. Use its highest match for the background only.
+    // The highest actual match sets the source border and each related card's tint.
     const accent = VALUE_COLORS[Math.max(...groups.map(group => group.rank))];
     const baseBg = isDarkMode ? 'rgba(255,255,255,0.08)' : '#f4f6f9';
     const cardStyle = {
         background: !isSelf && accent ? (isDarkMode ? accent.dark : accent.light) : baseBg,
-        opacity: !hasSelection || source ? 1 : 0.75,
-        border: `2px solid ${isSelf && accent ? accent.dot : 'transparent'}`,
+        opacity: !hasMatches || source ? 1 : 0.75,
+        border: `2px solid ${isSelf ? accent?.dot ?? '#94a3b8' : 'transparent'}`,
         cursor: 'pointer',
     };
 
@@ -802,7 +812,7 @@ const ClusterView = memo(({ clusterRefs, unpinOnBackgroundClick, filteredWordsIn
     const deferredHoveredWord = useDeferredValue(hoveredWord);
     const activeWord = pinnedWord || deferredHoveredWord;
     const scopedWords = useMemo(() => filteredWordsInView.flatMap(group => group.words), [filteredWordsInView]);
-    const highlightFor = useWordHighlights(scopedWords, activeWord, filters);
+    const highlights = useWordHighlights(scopedWords, activeWord, filters);
 
     const handleSearchChange = useCallback((e) => {
         dispatch({ type: 'SET_SEARCH_TERM', payload: normalizeSearchInput(e.target.value) });
@@ -821,7 +831,7 @@ const ClusterView = memo(({ clusterRefs, unpinOnBackgroundClick, filteredWordsIn
             </div>
             <VirtualizedGroups groups={filteredWordsInView} clusterRefs={clusterRefs} renderWord={(wordData) => (
                 <WordCard key={wordData.word} wordData={wordData} isAnalysisStale={isAnalysisStale} pinnedWord={pinnedWord}
-                    source={highlightFor(wordData.word)} hasSelection={Boolean(activeWord)} isDarkMode={isDarkMode}
+                    source={highlights?.forWord(wordData.word)} hasMatches={highlights?.hasMatches} isDarkMode={isDarkMode}
                     primeColor={primeColor} dispatch={dispatch} filters={filters} />
             )} />
         </div>
@@ -1374,18 +1384,14 @@ const App = () => {
     );
 
     const visibleAllWords = useMemo(() => {
-        if (!coreResults) return [];
-        if (view !== 'lines' && view !== 'hot-words') return [];
+        if (!coreResults || view !== 'lines' || detailsView !== 'words') return [];
         return coreResults.allWords.filter(isVisibleWord);
-    }, [coreResults, isVisibleWord, view]);
+    }, [coreResults, isVisibleWord, view, detailsView]);
 
-    const visibleWordsByLine = useMemo(() => {
-        if (!coreResults) return [];
-        if (view !== 'lines') return [];
-        return coreResults.lines.map((line) => line.words.filter(isVisibleWord));
-    }, [coreResults, isVisibleWord, view]);
-    const visibleWordPositionsByLine = useMemo(() => view === 'lines' && coreResults
-        ? coreResults.lines.map((line) => line.words.flatMap((word, index) => isVisibleWord(word) ? [index + 1] : [])) : [], [coreResults, isVisibleWord, view]);
+    const { visibleWordsByLine, visibleWordPositionsByLine, lineIndices, hasMultiWordLines } = useMemo(
+        () => buildLineDetails(view === 'lines' && detailsView === 'lines' && coreResults ? coreResults.lines : [], isVisibleWord),
+        [coreResults, isVisibleWord, view, detailsView],
+    );
 
     const visibleValueToWordsMap = useMemo(() => {
         if (!valueToWordsMap) return new Map();
@@ -1445,7 +1451,7 @@ const App = () => {
         return arr;
     }, [hotView, sortedWordCounts, hotValuesList, hotSort]);
 
-    const hotHighlightFor = useWordHighlights(visibleHotWords, activeWord, deferredFilters);
+    const hotHighlights = useWordHighlights(visibleHotWords, activeWord, deferredFilters);
 
     const filteredWordsInView = useMemo(() => {
         if (view !== 'clusters' || !drClusters) return [];
@@ -1556,8 +1562,7 @@ const App = () => {
         if (coreResults.primeSummary.length > 0) {
             lines.push(t`\n\nסיכום ראשוניים מסכומי השורות\n---------------------------\n`);
             coreResults.primeSummary.forEach(p => {
-                 const layers = p.layers.map(l => l === 'יחידות' ? 'U' : l === 'עשרות' ? 'T' : 'H');
-                 if (layers.some(l => filters[l])) lines.push(t`שורה ${p.line}: ${p.value} (שכבת ${p.layers.map(layer => t(layer)).join(', ')})`);
+                 if (hasVisiblePrimeLayer(p, filters)) lines.push(t`שורה ${p.line}: ${p.value} (שכבת ${p.layers.map(layer => t(layer)).join(', ')})`);
             });
         }
         return lines.filter(Boolean).join('\n');
@@ -1938,26 +1943,14 @@ const App = () => {
                                                 </button>
                                             {!isPrimesCollapsed && (
                                                 <div className="mt-4">
-                                                    <div className="overflow-x-auto max-w-lg mx-auto">
-                                                        <table className="min-w-full"><thead className={isDarkMode ? 'bg-gray-700' : 'bg-gradient-to-l from-slate-100 to-emerald-100'}>
-                                                            <tr><th className="px-4 py-3 text-center">{t("שורה")}</th><th className="px-4 py-3 text-center">{t("ערך ראשוני")}</th><th className="px-4 py-3 text-center">{t("שכבה")}</th></tr>
-                                                        </thead><tbody className={`divide-y ${isDarkMode ? 'divide-gray-700' : 'divide-gray-200'}`}>
-                                                            {coreResults.primeSummary.map((primeInfo, index) => {
-                                                                const layers = primeInfo.layers.map(l => l === 'יחידות' ? 'U' : l === 'עשרות' ? 'T' : 'H');
-                                                                if (!layers.some(l => filters[l])) return null;
-
-                                                                return (
-                                                                <tr key={index} className={`transition-colors ${isDarkMode ? 'hover:bg-gray-700' : 'hover:bg-emerald-50'}`}><td className="px-4 py-3 text-center">{primeInfo.line}</td><td className="px-4 py-3 text-center font-bold text-emerald-600 tabular-nums">{primeInfo.value}</td><td className="px-4 py-3 text-center">{primeInfo.layers.map(layer => t(layer)).join(', ')}</td></tr>
-                                                            )})}
-                                                        </tbody></table>
-                                                    </div>
+                                                    <PrimeDetails summary={coreResults.primeSummary} filters={filters} isDarkMode={isDarkMode} />
                                                 </div>
                                             )}
                                             </div>}
                                         </div>
                                     )}
                                     <div className="research-detail-controls">
-                                        {coreResults.lines.some((line) => line.words.length > 1) && <div className="research-numbering-control">
+                                        {hasMultiWordLines && <div className="research-numbering-control">
                                             <span><BilingualLabel message="מספור מילים בשורה" /></span>
                                             <div role="group" aria-label={t("תחילת מספור המילים")} className="research-numbering-options">
                                                 {[1, 0].map((start) => <button key={start} type="button" aria-pressed={wordNumberingStart === start} onClick={() => dispatch({ type: 'SET_WORD_NUMBERING_START', payload: start })}><BilingualLabel message="מ-{0}" values={[start]} /></button>)}
@@ -1965,23 +1958,24 @@ const App = () => {
                                         </div>}
                                         <button onClick={() => dispatch({ type: 'TOGGLE_ALL_ROWS' })} className="bg-gray-200 dark:bg-gray-700/50 text-slate-600 dark:text-gray-300 px-3 py-1 rounded-md text-sm hover:bg-slate-300 dark:hover:bg-gray-700 transition-colors noselect"><BilingualLabel message={coreResults && Object.keys(expandedRows).length === coreResults.lines.length && Object.values(expandedRows).every(v => v) ? 'קפל הכל' : 'פתח הכל'} /></button>
                                     </div>
-                                    {coreResults.lines.map((lineResult, lineIndex) => {
+                                    <DetailStream items={lineIndices} byLine={visibleWordsByLine} label="מילה או מספר שורה"
+                                        locate={index => [index + 1, coreResults.lines[index].lineText]}>{lineIndex => {
+                                        const lineResult = coreResults.lines[lineIndex];
                                         const isExpanded = !!expandedRows[lineIndex];
-                                        const visibleWords = visibleWordsByLine[lineIndex] || [];
+                                        const visibleWords = visibleWordsByLine[lineIndex];
                                         const showTotalsLine = !isExpanded || lineResult.words.length > 1;
                                         const unitsVisible = isValueVisible('U', lineResult.isPrimeTotals.U, filters);
                                         const tensVisible = isValueVisible('T', lineResult.isPrimeTotals.T, filters);
                                         const hundredsVisible = isValueVisible('H', lineResult.isPrimeTotals.H, filters);
                                         const tensUsesDitto = tensVisible && shouldUseDitto(lineResult.totals.tens, lineResult.totals.units, unitsVisible);
                                         const hundredsUsesDitto = hundredsVisible && shouldUseDitto(lineResult.totals.hundreds, lineResult.totals.tens, tensVisible);
-                                        if (visibleWords.length === 0) return null;
 
                                         return (
                                             <div
                                                 key={lineIndex}
                                                 data-single-word={lineResult.words.length === 1 || undefined}
                                                 className={`app-line-card rounded-xl border transition-shadow ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)] hover:shadow-xl'}`}
-                                                style={isExpanded && lineResult.words.length > 1 ? { contentVisibility: 'auto', containIntrinsicSize: 'auto 560px' } : undefined}
+                                                data-source-line={lineIndex + 1}
                                             >
                                                 <div className="app-line-summary" onClick={event => {
                                                     if (event.target.closest('button')) return;
@@ -2019,7 +2013,7 @@ const App = () => {
                                                 )}
                                             </div>
                                         );
-                                    })}
+                                    }}</DetailStream>
                                 </>
                             ) : (
                                 <div className={`p-4 sm:p-6 rounded-xl border mb-8 ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)]'}`}>
@@ -2111,8 +2105,8 @@ const App = () => {
                                                         wordData={wordData}
                                                         isAnalysisStale={isAnalysisStale}
                                                         pinnedWord={pinnedWord}
-                                                        source={hotHighlightFor(wordData.word)}
-                                                        hasSelection={Boolean(activeWord)}
+                                                        source={hotHighlights?.forWord(wordData.word)}
+                                                        hasMatches={hotHighlights?.hasMatches}
                                                         isDarkMode={isDarkMode}
                                                         primeColor={primeColor}
                                                         dispatch={dispatch}

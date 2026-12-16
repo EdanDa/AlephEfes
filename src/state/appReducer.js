@@ -89,8 +89,18 @@ function appReducer(state, action) {
         case 'SET_INPUT_DIRTY':
             return state.isInputDirty === action.payload ? state : { ...state, isInputDirty: action.payload };
         case 'LOAD_CORPUS_SELECTION': {
-            const next = appReducer(state, { type: 'SET_TEXT', payload: action.payload.text });
-            return { ...next, corpusSelection: action.payload.selection, isInputDirty: false, view: 'lines', detailsView: 'lines' };
+            const { text, selection } = action.payload;
+            const next = appReducer(state, { type: 'SET_TEXT', payload: text });
+            // Unlike editing, this immediately opens the line view. Never mount the
+            // previous document's rows while waiting for the selected passage.
+            return {
+                ...next,
+                coreResults: text === state.text ? state.coreResults : null,
+                corpusSelection: selection,
+                isInputDirty: false,
+                view: 'lines',
+                detailsView: 'lines',
+            };
         }
         case 'CLEAR_CORPUS_SELECTION':
             return state.corpusSelection ? { ...state, corpusSelection: null } : state;

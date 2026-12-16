@@ -556,7 +556,7 @@ html[dir="rtl"] body { direction: rtl; }
 @media (min-width: 641px) and (pointer: fine), (min-width: 1024px) {
   .app-view-tabs .app-view-tab { justify-content: center; gap: .3rem; min-width: 0; padding-inline: .4rem; }
   .app-view-tab-label .bilingual-label::after { content: none; }
-  .app-view-tab svg { flex-shrink: 0; }
+  .app-view-tab svg { flex-shrink: 0; width: 1rem; height: 1rem; }
   .app-view-tab-label { text-align: center; }
 }
 @media (max-width: 700px) {

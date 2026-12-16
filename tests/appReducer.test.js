@@ -61,6 +61,26 @@ test('SET_TEXT keeps previous coreResults while new analysis is pending', () => 
 });
 
 
+test('a corpus selection opens lines without bringing the previous list into the new view', () => {
+    const previous = {
+        ...initialState,
+        text: 'אב\nגד',
+        coreResults: { lines: [{ lineText: 'אב' }, { lineText: 'גד' }] },
+        detailsView: 'words',
+        expandedRows: { 1: true },
+    };
+    const load = { type: 'LOAD_CORPUS_SELECTION', payload: { text: 'בראשית ברא', selection: { scope: 'section' } } };
+    const next = appReducer(previous, load);
+    assert.equal(next.view, 'lines');
+    assert.equal(next.detailsView, 'lines');
+    assert.equal(next.coreResults, null);
+    assert.deepEqual(next.expandedRows, {});
+
+    // Reopening the same passage does not change the input or trigger a new job.
+    const ready = appReducer(next, { type: 'SET_CORE_RESULTS', payload: { lines: [{ lineText: next.text }] } });
+    assert.equal(appReducer(ready, load).coreResults, ready.coreResults);
+});
+
 test('SET_TEXT clears search term in clusters search bar', () => {
     const withSearch = {
         ...initialState,

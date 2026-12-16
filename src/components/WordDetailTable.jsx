@@ -3,6 +3,7 @@ import { COLOR_PALETTE, isValueVisible } from '../core/analysisCore.js';
 import useLanguage from '../i18n/LanguageContext.jsx';
 import { t } from '../i18n/locale.js';
 import { InspectWord } from './ResearchWorkspace.jsx';
+import DetailStream from './DetailStream.jsx';
 
 const layers = [
     { id: 'U', label: 'יחידות', value: 'units', prime: 'isPrimeU' },
@@ -27,36 +28,43 @@ const ValueCell = memo(function ValueCell({ word, layer, filters, primeColor }) 
 export default function WordDetailTable({ words, filters, primeColor, lineIndex, positions, numberingStart }) {
     useLanguage();
     const visibleLayers = layers.filter(layer => filters[layer.id]);
-    return (
+    const isLine = lineIndex != null;
+    const renderTable = body => (
         <div className="detail-table-container">
-            <table role="table" className={`research-detail-table ${positions ? '' : 'app-word-table'}`} style={{ '--metric-span': 12 / (visibleLayers.length + 1) }}>
+            <table role="table" className={`research-detail-table ${isLine ? '' : 'app-word-table'}`} style={{ '--metric-span': 12 / (visibleLayers.length + 1) }}>
                 <thead role="rowgroup"><tr role="row">
                     <th role="columnheader" scope="col" className="app-word-column">{t('מילה')}</th>
                     {visibleLayers.map(layer => <th role="columnheader" scope="col" key={layer.id}>{t(layer.label)}</th>)}
                     <th role="columnheader" scope="col" aria-label={t('שורש דיגיטלי')}>{t('ש"ד')}</th>
                 </tr></thead>
-                <tbody role="rowgroup">{words.map((word, index) => {
-                    const position = positions?.[index];
-                    const number = numberingStart == null ? null : position - 1 + numberingStart;
-                    return (
-                        <tr role="row" key={index}>
-                            <td role="cell" className="detail-word-cell">
-                                <span className="research-detail-word">
-                                    {number != null && <span className="research-detail-position" dir="ltr" aria-label={t`מיקום מילה בשורה: ${number}`}>{number}</span>}
-                                    <InspectWord word={word.word} lineIndex={lineIndex} wordPosition={position}>
-                                        <bdi dir="rtl" lang="he">{word.word}</bdi>
-                                    </InspectWord>
-                                </span>
-                            </td>
-                            {visibleLayers.map(layer => <ValueCell key={layer.id} word={word} layer={layer} filters={filters} primeColor={primeColor} />)}
-                            <td role="cell" className="detail-metric detail-root">
-                                <span className="detail-metric-label" aria-hidden="true" title={t('שורש דיגיטלי')}>{t('ש"ד')}</span>
-                                <bdi dir="ltr">{word.dr}</bdi>
-                            </td>
-                        </tr>
-                    );
-                })}</tbody>
+                {body}
             </table>
         </div>
     );
+    const positionOf = index => positions?.[index] ?? index + 1;
+    const renderRow = (word, index) => {
+        const position = isLine ? positionOf(index) : undefined;
+        const number = numberingStart == null ? null : position - 1 + numberingStart;
+        return (
+            <tr role="row" key={index} data-source-position={position ?? index + 1}>
+                <td role="cell" className="detail-word-cell">
+                    <span className="research-detail-word">
+                        {number != null && <span className="research-detail-position" dir="ltr" aria-label={t`מיקום מילה בשורה: ${number}`}>{number}</span>}
+                        <InspectWord word={word.word} lineIndex={lineIndex} wordPosition={position}>
+                            <bdi dir="rtl" lang="he">{word.word}</bdi>
+                        </InspectWord>
+                    </span>
+                </td>
+                {visibleLayers.map(layer => <ValueCell key={layer.id} word={word} layer={layer} filters={filters} primeColor={primeColor} />)}
+                <td role="cell" className="detail-metric detail-root">
+                    <span className="detail-metric-label" aria-hidden="true" title={t('שורש דיגיטלי')}>{t('ש"ד')}</span>
+                    <bdi dir="ltr">{word.dr}</bdi>
+                </td>
+            </tr>
+        );
+    };
+    return <DetailStream items={words} table={renderTable} threshold={512}
+        label="מילה או מיקום" locate={(word, i) => [positionOf(i) + (numberingStart ?? 1) - 1, word.word]}>
+        {renderRow}
+    </DetailStream>;
 }

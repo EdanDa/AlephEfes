@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { computeCoreResults } from '../src/core/analysisCore.js';
 import { getVisibleValuesForWord, buildWordConnectionIndex, computeConnectedWordsSet, getConnectionValues } from '../src/core/wordConnections.js';
 
 const wordA = {
@@ -48,6 +49,19 @@ test('buildWordConnectionIndex builds lookup maps for visible values', () => {
 
     assert.deepEqual(wordsByVisibleValue.get(14), ['אב', 'גד']);
     assert.deepEqual(wordsByVisibleValue.get(5), ['אב']);
+});
+
+test('shared values require another spelling within the current scope and visible layers', () => {
+    const filters = { U: true, T: true, H: true, Prime: false };
+    const { allWords } = computeCoreResults('תמר שמש פרץ תמר', 'aleph-minus-one');
+    const [tamar, sun] = allWords;
+    const shared = (words, overrides) => buildWordConnectionIndex(words, { ...filters, ...overrides }).sharedValues;
+    assert.deepEqual(shared(allWords), new Set([49, 220]));
+    assert.deepEqual(shared(allWords, { T: false }), new Set([49, 220]));
+    assert.deepEqual(shared([tamar, sun], { T: false }), new Set([49]));
+    assert.deepEqual(shared([tamar, sun], { Prime: true }), new Set());
+    assert.deepEqual(shared([sun, sun]), new Set());
+    assert.deepEqual(shared([tamar]), new Set());
 });
 
 test('computeConnectedWordsSet returns words sharing visible values with active word', () => {

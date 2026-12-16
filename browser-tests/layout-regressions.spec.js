@@ -145,13 +145,12 @@ for (const [width, lang, theme] of [[320, 'en', 'light'], [390, 'he', 'dark'], [
         expect(number.y + number.height).toBeLessThanOrEqual(marks.y + 1);
         await word.click();
         await expect(word.locator('[data-layer="U"]')).toHaveAttribute('fill', 'currentColor');
-        await expect(shared.locator('[data-layer="H"]')).toHaveAttribute('fill', 'currentColor');
-        const colors = await shared.locator('.layer-mark').evaluateAll(marks => marks.map(mark => getComputedStyle(mark).fill));
-        expect(colors[0]).toBe(colors[1]);
+        // 105 occurs in two layers of אור, but neither other card has that value.
+        await expect(shared.locator('[fill="none"]')).toHaveCount(2);
         await page.screenshot({ path: testInfo.outputPath('groups.png'), scale: 'css' });
         await legend.getByRole('button', { name: lang === 'he' ? 'עשרות' : 'Tens', exact: true }).click();
         await expect(shared.locator('.layer-mark')).toHaveCount(1);
-        await expect(shared.locator('[data-layer="H"]')).toHaveCSS('fill', colors[0]);
+        await expect(shared.locator('[data-layer="H"]')).toHaveCSS('fill', 'none');
         await reset.click();
         await expect(page.locator('.app-textarea')).toHaveValue('');
     });

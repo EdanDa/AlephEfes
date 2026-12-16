@@ -33,18 +33,23 @@ export function getVisibleValuesForWord(wordData, filters) {
 export function buildWordConnectionIndex(words, filters) {
     const wordsByVisibleValue = new Map();
     const visibleValuesByWord = new Map();
+    const sharedValues = new Set();
 
     words.forEach((wordData) => {
+        // Repeated tokens and equal layers within a card count as one spelling.
+        if (visibleValuesByWord.has(wordData.word)) return;
         const visibleValues = getVisibleValuesForWord(wordData, filters);
         visibleValuesByWord.set(wordData.word, visibleValues);
 
         new Set(visibleValues).forEach((value) => {
             if (!wordsByVisibleValue.has(value)) wordsByVisibleValue.set(value, []);
-            wordsByVisibleValue.get(value).push(wordData.word);
+            const spellings = wordsByVisibleValue.get(value);
+            spellings.push(wordData.word);
+            if (spellings.length === 2) sharedValues.add(value);
         });
     });
 
-    return { wordsByVisibleValue, visibleValuesByWord };
+    return { wordsByVisibleValue, visibleValuesByWord, sharedValues };
 }
 
 export function computeConnectedWordsSet(activeWord, visibleValuesByWord, wordsByVisibleValue) {
@@ -65,22 +70,7 @@ export function computeConnectedWordsSet(activeWord, visibleValuesByWord, wordsB
 }
 
 export function getConnectionValues(words, filters) {
-    const valueToWordSet = new Map();
-
-    words.forEach((wordData) => {
-        const visibleValues = new Set(getVisibleValuesForWord(wordData, filters));
-        visibleValues.forEach((value) => {
-            if (!valueToWordSet.has(value)) valueToWordSet.set(value, new Set());
-            valueToWordSet.get(value).add(wordData.word);
-        });
-    });
-
-    const connectedValues = new Set();
-    valueToWordSet.forEach((wordSet, value) => {
-        if (wordSet.size > 1) connectedValues.add(value);
-    });
-
-    return connectedValues;
+    return buildWordConnectionIndex(words, filters).sharedValues;
 }
 
 export function getPinnedClusters(clusters, pinnedWord, filters) {

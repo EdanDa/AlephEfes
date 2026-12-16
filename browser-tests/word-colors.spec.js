@@ -34,4 +34,55 @@ for (const [width, theme] of [[390, 'light'], [1440, 'dark']]) {
         expect(await fills('תא')).toEqual({ U: first, H: second });
         expect(await fills('ארם')).toEqual({ U: 'none', H: 'none' });
     });
+
+    test(`source marks and border reflect only matches on other cards at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 920 });
+        await page.emulateMedia({ colorScheme: theme });
+        await page.goto('/?lang=he');
+        const button = name => page.getByRole('button', { name, exact: true });
+        const word = name => button('נעץ מילה ' + name);
+        const mark = (name, layer) => word(name).locator(`[data-layer="${layer}"]`);
+        await button('א=-1').click();
+        await page.locator('.app-textarea').fill('תמר שמש פרץ דברות חת');
+        await page.locator('.workspace-virtual-groups').scrollIntoViewIfNeeded();
+        await word('תמר').click();
+        await expect(mark('תמר', 'H')).toHaveCSS('fill', 'none');
+        for (const layer of ['U', 'T']) {
+            const color = await mark('תמר', layer).evaluate(el => getComputedStyle(el).fill);
+            expect(color).not.toBe('none');
+            await expect(mark('שמש', layer)).toHaveCSS('fill', color);
+            await expect(mark('פרץ', layer)).toHaveCSS('fill', color);
+        }
+        const second = await mark('תמר', 'T').evaluate(el => getComputedStyle(el).fill);
+        await expect(mark('שמש', 'H')).toHaveCSS('fill', second);
+        await expect(word('תמר')).toHaveCSS('border-top-color', 'rgb(0, 153, 51)');
+
+        // Only the second value has a counterpart, in a different layer.
+        await word('דברות').click();
+        await expect(mark('דברות', 'U')).toHaveCSS('fill', 'none');
+        await expect(mark('דברות', 'T')).toHaveCSS('fill', second);
+        await expect(mark('דברות', 'H')).toHaveCSS('fill', 'none');
+        await expect(mark('חת', 'H')).toHaveCSS('fill', second);
+
+        await page.locator('.app-results-card .workspace-search-field').fill('תמר');
+        await word('תמר').click();
+        await expect(word('תמר')).toHaveAttribute('aria-pressed', 'true');
+        await expect(word('תמר').locator('[fill="currentColor"]')).toHaveCount(0);
+        await expect(word('תמר')).toHaveCSS('border-top-color', 'rgb(148, 163, 184)');
+    });
 }
+
+test('frequency cards ignore matches outside the selected value list', async ({ page }) => {
+    await page.goto('/?lang=he');
+    const button = name => page.getByRole('button', { name, exact: true });
+    await button('א=-1').click();
+    await page.locator('.app-textarea').fill('יד אם כל ש');
+    await button('שכיחות').click();
+    await button('הצג מילים עם הערך 19').click();
+    const selected = button('נעץ מילה אם');
+    await selected.click();
+    await expect(button('נעץ מילה יד')).toHaveCount(0);
+    await expect(selected.locator('[data-layer="U"]')).toHaveCSS('fill', 'none');
+    await expect(selected.locator('[data-layer="T"]')).toHaveAttribute('fill', 'currentColor');
+    await expect(selected.locator('[data-layer="H"]')).toHaveAttribute('fill', 'currentColor');
+});

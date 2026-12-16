@@ -225,6 +225,40 @@ test('editing text and changing modes reset stale frequency selections', async (
     await ready(page);
 });
 
+test('analyzing a section after a 40,000-line word list only mounts the selected passage', async ({ page }) => {
+    const index = JSON.parse(fs.readFileSync('public/corpus/aleph-efes-tanakh-word-occurrences.json', 'utf8'));
+    const forms = new Set(Object.keys(index.occurrencesByWord));
+    // Pad the corpus vocabulary with distinct Hebrew strings to exercise 40,000 rows.
+    for (const word of forms) {
+        if (forms.size >= 40_000) break;
+        forms.add('תת' + word);
+    }
+    const words = [...forms].sort().slice(0, 40_000);
+    expect(words).toHaveLength(40_000);
+    await open(page, words.join('\n'));
+    await page.locator('#tanakh-search').fill('את לאה');
+    await page.getByRole('button', { name: /בראשית · פרשיה 92 · מילה 82/ }).click();
+    await expect(page.locator('#tanakh-section')).toHaveValue('92');
+
+    // A final count alone would miss the temporary render that froze the browser.
+    await page.locator('.app-analysis-results').evaluate(results => {
+        window.peakLineCards = 0;
+        new MutationObserver(() => {
+            window.peakLineCards = Math.max(window.peakLineCards, results.querySelectorAll('.app-line-card').length);
+        }).observe(results, { childList: true, subtree: true });
+    });
+    await page.getByRole('button', { name: 'נתח את הפרשיה', exact: true }).click();
+    await ready(page);
+    const section = genesis.sections[91];
+    await expect(page.locator('textarea').first()).toHaveValue(section.calculationText);
+    await expect(page.locator('.app-line-text')).toHaveText(section.calculationText);
+    expect(await page.evaluate(() => window.peakLineCards)).toBe(1);
+    const result = await json(page);
+    expect(result.metadata.corpusSelection).toMatchObject({ bookSlug: 'genesis', startSectionOrdinal: 92 });
+    expect(result.lines).toHaveLength(1);
+    expect(result.lines[0].words).toHaveLength(section.wordCount);
+});
+
 for (const scope of ['section', 'range']) {
     test(`source ${scope} and mode survive navigator reopening and page reload`, async ({ page }) => {
         await open(page, '');
