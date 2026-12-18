@@ -22,9 +22,17 @@ To rebuild the Windows executable, run `npm ci`, install PyInstaller and Pillow 
 
 ## What the alphabet fixes
 
-The three mappings start א at 0, 1 or −1. In `aleph-minus-one`, ב is zero and ת is 20, 110 and 200 across the three layers. Digital roots use the absolute value. For a letter of rank `u`, Units is `u`, Tens is `u + 9 × max(u − 10, 0)`, and Hundreds is `Tens + 90 × max(u − 19, 0)`. Add each column across the word. Final letters have the value of their ordinary forms. The corpus preserves their written spellings.
+**The three scales follow ordinary decimal counting.**
 
-This explains several apparent coincidences in advance. Adding א leaves all three sums unchanged in the zero-based mapping. Moving to the one-based mapping raises the Units sum by exactly the word’s length. Rearranging the same letters preserves all nine sums. Two words with different letters can also agree. שמש and תמר both give **52, 250, 430** at zero and **55, 280, 640** at one. Of 118,745 pairs of distinct attested spellings that share all six values at zero and one, 82,457 have different letter multisets. A shared sum becomes more informative when the passage itself supplies a reason to compare those particular words. [All three mappings and 39,650 spellings in the full corpus JSON](public/corpus/aleph-efes-tanakh-corpus.json)
+- **Units (U)** — Count by ones.
+- **Tens (T)** — Count by ones up to ten, then by tens.
+- **Hundreds (H)** — Count by ones up to ten, by tens up to one hundred, then by hundreds.
+
+The mapping determines where the alphabet begins on these scales. Each successive letter occupies the next position. For example, when א starts at −1, ב is zero and ת has values 20, 110 and 200. Positions below zero continue in steps of one on all three scales. Changing the mapping leaves word and letter positions in the text unchanged.
+
+For a letter at position `u`, Units is `u`, Tens is `u + 9 × max(u − 10, 0)`, and Hundreds is `Tens + 90 × max(u − 19, 0)`. Add each column across the word. Digital roots use the absolute value. Final letters have the value of their ordinary forms. The corpus preserves their written spellings.
+
+This explains several apparent coincidences in advance. Adding א leaves all three sums unchanged in the zero-based mapping. Moving to the one-based mapping raises the Units sum by exactly the word’s length. Rearranging the same letters preserves all three sums in every mapping. Two words with different letters can also agree. שמש and תמר both give **52, 250, 430** at zero and **55, 280, 640** at one. Of 118,745 pairs of distinct attested spellings that share all six values at zero and one, 82,457 have different letter multisets. A shared sum becomes more informative when the passage itself supplies a reason to compare those particular words. [The three reference mappings and 39,650 spellings in the full corpus JSON](public/corpus/aleph-efes-tanakh-corpus.json)
 
 ## Genesis and the two lights
 
