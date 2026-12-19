@@ -97,10 +97,10 @@ for (const [width, lang, theme] of [[320, 'en', 'light'], [390, 'he', 'dark'], [
         expect(source.x).toBeGreaterThanOrEqual(search.x + search.width);
         expect(Math.abs(source.y + source.height / 2 - search.y - search.height / 2)).toBeLessThan(2);
         const mode = await editor.locator('.app-mode-toggle').boundingBox();
-        expect(mode.width).toBeCloseTo(source.width, 0);
+        expect(mode.width).toBeGreaterThan(source.width);
         expect(mode.height).toBeCloseTo(source.height, 0);
         const segments = await editor.locator('.app-mode-toggle button').evaluateAll(buttons => buttons.map(el => el.getBoundingClientRect().width));
-        expect(segments).toHaveLength(3);
+        expect(segments).toHaveLength(5);
         for (const width of segments) {
             expect(width).toBeGreaterThanOrEqual(44);
             expect(width).toBeCloseTo(segments[0], 0);
@@ -113,13 +113,17 @@ for (const [width, lang, theme] of [[320, 'en', 'light'], [390, 'he', 'dark'], [
         await expect(page.locator('.app-top-tools .app-text-size-control')).toBeVisible();
         await page.locator('.app-textarea').fill('אור גשג שגג');
         const populatedMode = await editor.locator('.app-mode-toggle').boundingBox();
-        expect(populatedMode.width).toBeCloseTo(source.width, 0);
+        expect(populatedMode.width).toBeCloseTo(mode.width, 0);
         expect(populatedMode.height).toBeCloseTo(source.height, 0);
         const clearBox = await reset.boundingBox();
         expect(populatedMode.x).toBeCloseTo(field.x, 0);
-        expect(clearBox.x).toBeGreaterThanOrEqual(populatedMode.x + populatedMode.width);
+        if (width <= 390) {
+            expect(clearBox.y).toBeGreaterThanOrEqual(populatedMode.y + populatedMode.height);
+        } else {
+            expect(clearBox.x).toBeGreaterThanOrEqual(populatedMode.x + populatedMode.width);
+            expect(Math.abs(clearBox.y + clearBox.height / 2 - populatedMode.y - populatedMode.height / 2)).toBeLessThan(2);
+        }
         expect(clearBox.x + clearBox.width).toBeCloseTo(field.x + field.width, 0);
-        expect(Math.abs(clearBox.y + clearBox.height / 2 - populatedMode.y - populatedMode.height / 2)).toBeLessThan(2);
         await expect(reset).toBeEnabled();
         expect((await reset.boundingBox()).y).toBeLessThan((await page.locator('.app-textarea').boundingBox()).y);
         await page.screenshot({ path: testInfo.outputPath('editor.png'), scale: 'css' });

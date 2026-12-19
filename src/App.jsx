@@ -1,4 +1,5 @@
-import { modeLabel, rtlModeOrder } from './core/analysisModes.js';
+import MappingControls from './components/MappingControls.jsx';
+import { modeLabel, modeStarts } from './core/analysisModes.js';
 import TanakhNavigator from './components/TanakhNavigator.jsx';
 import LetterValues from './components/LetterValues.jsx';
 import PhoneAccess from './components/PhoneAccess.jsx';
@@ -18,7 +19,7 @@ import { passageTitle, songNumbers, songs } from './core/tanakhSongs';
 import WordDetailTable from './components/WordDetailTable';
 import DetailStream from './components/DetailStream.jsx';
 import PrimeDetails from './components/PrimeDetails.jsx';
-import { buildLineDetails, hasVisiblePrimeLayer } from './core/detailRows.js';
+import { buildLineDetails, hasVisiblePrimeLayer, highlightLine, matchingLines } from './core/detailRows.js';
 import ResearchWorkspace, { InspectWord } from './components/ResearchWorkspace';
 import './workspace.css';
 import './light-theme.css';
@@ -1210,6 +1211,9 @@ const App = () => {
         hasExplicitThemeChoice, isPending, corpusSelection, isAnalysisStale, analysisError, retryAnalysis
     } = state;
     const [tanakhPanel, setTanakhPanel] = useState(null);
+    const [lineQuery, setLineQuery] = useState('');
+    const [wholeWord, setWholeWord] = useState(true);
+    useEffect(() => setLineQuery(''), [text, corpusSelection]);
     const [researchVisited, setResearchVisited] = useState(view === 'research');
     const isTanakhOpen = tanakhPanel !== null;
     const openTanakhResult = useCallback(hit => setTanakhPanel(panel => ({ key: (panel?.key ?? 0) + 1, hit })), []);
@@ -1301,7 +1305,7 @@ const App = () => {
     // ... Memos for clusters, hot values, word counts ...
     const drClusters = useMemo(() => {
         if (!coreResults || view !== 'clusters') return {};
-        const activeDrOrder = mode === 'aleph-one' ? DEFAULT_DR_ORDER : DR_ORDER_WITH_ZERO;
+        const activeDrOrder = modeStarts[mode] > 0 ? DEFAULT_DR_ORDER : DR_ORDER_WITH_ZERO;
         const clusters = Object.fromEntries(activeDrOrder.map((dr) => [dr, []]));
         coreResults.allWords.forEach((wd) => {
             if (Object.hasOwn(clusters, wd.dr)) clusters[wd.dr].push(wd);
@@ -1330,10 +1334,17 @@ const App = () => {
         return coreResults.allWords.filter(isVisibleWord);
     }, [coreResults, isVisibleWord, view, detailsView]);
 
-    const { visibleWordsByLine, visibleWordPositionsByLine, lineIndices, hasMultiWordLines } = useMemo(
+    const { visibleWordsByLine, visibleWordPositionsByLine, lineIndices: sourceLines, hasMultiWordLines } = useMemo(
         () => buildLineDetails(view === 'lines' && detailsView === 'lines' && coreResults ? coreResults.lines : [], isVisibleWord),
         [coreResults, isVisibleWord, view, detailsView],
     );
+    const lineIndices = useMemo(() => matchingLines(coreResults?.lines, sourceLines, lineQuery, wholeWord),
+        [coreResults, sourceLines, lineQuery, wholeWord]);
+    const lineMatches = useMemo(() => lineQuery ? new Set(lineIndices) : null, [lineQuery, lineIndices]);
+    const allOpen = view === 'lines' && detailsView === 'lines' && (lineMatches
+        ? lineIndices.length > 0 && lineIndices.every(i => expandedRows[i])
+        : coreResults && Object.keys(expandedRows).length === coreResults.lines.length && Object.values(expandedRows).every(Boolean));
+
 
     const needsFrequencies = view === 'hot-words' && (hotView === 'values' || selectedHotValue !== null);
     const visibleValueToWordsMap = useMemo(() => {
@@ -1401,7 +1412,7 @@ const App = () => {
             }
         });
 
-        const activeDrOrder = mode === 'aleph-one' ? DEFAULT_DR_ORDER : DR_ORDER_WITH_ZERO;
+        const activeDrOrder = modeStarts[mode] > 0 ? DEFAULT_DR_ORDER : DR_ORDER_WITH_ZERO;
         return activeDrOrder
             .map((dr) => ({ dr, words: regrouped[dr] || [] }))
             .filter(({ words }) => words.length > 0);
@@ -1459,6 +1470,7 @@ const App = () => {
 
         lines.push(t("פירוט שורות\n-------------------\n"));
         coreResults.lines.forEach((line, index) => {
+            if (lineMatches && !lineMatches.has(index)) return;
             const visibleWords = visibleWordsByLine[index] || [];
             if (visibleWords.length === 0) return;
 
@@ -1489,11 +1501,12 @@ const App = () => {
         if (coreResults.primeSummary.length > 0) {
             lines.push(t`\n\nסיכום ראשוניים מסכומי השורות\n---------------------------\n`);
             coreResults.primeSummary.forEach(p => {
+                 if (lineMatches && !lineMatches.has(p.line - 1)) return;
                  if (hasVisiblePrimeLayer(p, filters)) lines.push(t`שורה ${p.line}: ${p.value} (שכבת ${p.layers.map(layer => t(layer)).join(', ')})`);
             });
         }
         return lines.filter(Boolean).join('\n');
-    }, [coreResults, stats, mode, connectionValues, letterTable, filters, selectedDR, detailsView, visibleAllWords, visibleWordsByLine]);
+    }, [coreResults, stats, mode, connectionValues, letterTable, filters, selectedDR, detailsView, visibleAllWords, visibleWordsByLine, lineMatches]);
 
     const prepareAllDetailsCSV = useCallback(() => {
         if (detailsView === 'words') {
@@ -1504,6 +1517,7 @@ const App = () => {
         }
         const rows = [];
         coreResults?.lines.forEach((line, index) => {
+            if (lineMatches && !lineMatches.has(index)) return;
             const visibleWords = visibleWordsByLine[index] || [];
             rows.push([
                 mode,
@@ -1517,7 +1531,7 @@ const App = () => {
             ]);
         });
         return toCSV(['mode','line_number','word_count','words','dr_by_word',t('יחידות_לפי_מילה'),t('עשרות_לפי_מילה'),t('מאות_לפי_מילה')], rows);
-    }, [detailsView, visibleAllWords, mode, coreResults, visibleWordsByLine, toCSV]);
+    }, [detailsView, visibleAllWords, mode, coreResults, visibleWordsByLine, toCSV, lineMatches]);
 
     const prepareSummaryText = useCallback(() => {
         if (!coreResults) return "";
@@ -1619,14 +1633,14 @@ const App = () => {
             return JSON.stringify({ mode, detailsView, selectedDR, words: visibleAllWords }, null, 2);
         }
 
-        const lines = (coreResults?.lines || []).map((line, index) => ({
+        const lines = (coreResults?.lines || []).flatMap((line, index) => lineMatches && !lineMatches.has(index) ? [] : [{
             lineNumber: index + 1,
             lineText: line.lineText,
             words: visibleWordsByLine[index] || [],
-        }));
+        }]);
 
-        return JSON.stringify({ mode, detailsView, selectedDR, lines }, null, 2);
-    }, [mode, detailsView, selectedDR, visibleAllWords, coreResults, visibleWordsByLine]);
+        return JSON.stringify({ mode, detailsView, selectedDR, ...(lineQuery && { lineQuery, wholeWord }), lines }, null, 2);
+    }, [mode, detailsView, selectedDR, visibleAllWords, coreResults, visibleWordsByLine, lineMatches, lineQuery, wholeWord]);
     const prepareSummaryJSON = useCallback(() => JSON.stringify({ mode, view, selectedDR, searchTerm, pinnedWord: pinnedWord?.word ?? null, clusters: summaryClusters }, null, 2), [mode, view, selectedDR, searchTerm, pinnedWord, summaryClusters]);
     const prepareHotWordsJSON = useCallback(() => JSON.stringify({ mode, selectedHotValue, words: visibleHotWords }, null, 2), [mode, selectedHotValue, visibleHotWords]);
     const prepareFrequenciesJSON = useCallback(() => JSON.stringify({ mode, hotView, rows: sortedHotViewList }, null, 2), [mode, hotView, sortedHotViewList]);
@@ -1657,7 +1671,7 @@ const App = () => {
         dispatch({ type: 'SET_TEXT', payload: '' });
         dispatch({ type: 'CLEAR_CORPUS_SELECTION' });
     }, [dispatch]);
-    const drOrder = mode === 'aleph-one' ? DEFAULT_DR_ORDER : DR_ORDER_WITH_ZERO;
+    const drOrder = modeStarts[mode] > 0 ? DEFAULT_DR_ORDER : DR_ORDER_WITH_ZERO;
     
     const handleDrillDown = useCallback((dr) => {
         if (!stats || (stats.drDistribution?.[dr] || 0) === 0) return;
@@ -1777,14 +1791,7 @@ const App = () => {
                     <div className={`app-card app-writing-workspace rounded-xl border mb-8 ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-slate-300'}`}>
                         <div className="app-writing-pane">
                             <div className="app-input-toolbar">
-                                <div className={`app-mode-toggle flex items-center p-1 rounded-full justify-self-start w-fit ${isDarkMode ? 'bg-gray-700' : 'bg-gray-200'}`}>
-                                    {rtlModeOrder.map(option => (
-                                        <button type="button" key={option} aria-pressed={mode === option} onClick={() => handleModeChange(option)}
-                                            className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors noselect ${mode === option ? (isDarkMode ? 'bg-blue-500 text-white shadow' : 'bg-white text-blue-600 shadow') : ''}`}>
-                                            <bdo dir="ltr">{modeLabel(option)}</bdo>
-                                        </button>
-                                    ))}
-                                </div>
+                                <MappingControls mode={mode} onChange={handleModeChange} />
                                 <ResetButton label={t('אפס טקסט')} onClick={handleClearText} />
                             </div>
                             <MainTextInput
@@ -1876,6 +1883,15 @@ const App = () => {
                                             </div>}
                                         </div>
                                     )}
+                                    <div className="detail-line-filter">
+                                        <HebrewInput kind="word" type="search" aria-label={t('סינון שורות לפי מילה')} placeholder={t('סינון שורות לפי מילה')}
+                                            value={lineQuery} onValueChange={setLineQuery} onKeyDown={event => {
+                                                if (event.key === 'Escape') setLineQuery('');
+                                            }} />
+                                        <label><input type="checkbox" checked={wholeWord} onChange={e => setWholeWord(e.target.checked)} />{t('מילה שלמה')}</label>
+                                        {lineQuery && <><span role="status">{lineIndices.length ? t`מציג ${lineIndices.length} מתוך ${sourceLines.length} שורות` : t('לא נמצאה התאמה')}</span>
+                                            <button type="button" onClick={() => setLineQuery('')}>{t('נקה סינון')}</button></>}
+                                    </div>
                                     <div className="research-detail-controls">
                                         {hasMultiWordLines && <div className="research-numbering-control">
                                             <span><BilingualLabel message="מספור מילים בשורה" /></span>
@@ -1883,7 +1899,7 @@ const App = () => {
                                                 {[1, 0].map((start) => <button key={start} type="button" aria-pressed={wordNumberingStart === start} onClick={() => dispatch({ type: 'SET_WORD_NUMBERING_START', payload: start })}><BilingualLabel message="מ-{0}" values={[start]} /></button>)}
                                             </div>
                                         </div>}
-                                        <button onClick={() => dispatch({ type: 'TOGGLE_ALL_ROWS' })} className="bg-gray-200 dark:bg-gray-700/50 text-slate-600 dark:text-gray-300 px-3 py-1 rounded-md text-sm hover:bg-slate-300 dark:hover:bg-gray-700 transition-colors noselect"><BilingualLabel message={coreResults && Object.keys(expandedRows).length === coreResults.lines.length && Object.values(expandedRows).every(v => v) ? 'קפל הכל' : 'פתח הכל'} /></button>
+                                        <button disabled={!!lineMatches && !lineIndices.length} onClick={() => dispatch({ type: 'TOGGLE_ALL_ROWS', payload: lineMatches ? lineIndices : undefined })} className="bg-gray-200 dark:bg-gray-700/50 text-slate-600 dark:text-gray-300 px-3 py-1 rounded-md text-sm hover:bg-slate-300 dark:hover:bg-gray-700 transition-colors noselect"><BilingualLabel message={allOpen ? 'קפל הכל' : 'פתח הכל'} /></button>
                                     </div>
                                     <DetailStream items={lineIndices} byLine={visibleWordsByLine} label="מילה או מספר שורה"
                                         locate={index => [index + 1, coreResults.lines[index].lineText]}>{lineIndex => {
@@ -1920,7 +1936,7 @@ const App = () => {
                                                         </button></h2>
                                                         <span id={'line-counts-' + lineIndex} className="app-line-counts">{lineCounts(lineResult)}</span>
                                                     </div>
-                                                    <p dir="rtl" lang="he" className="app-line-text selectable">{lineResult.lineText}</p>
+                                                    <p dir="rtl" lang="he" className="app-line-text selectable">{highlightLine(lineResult.lineText, lineQuery, wholeWord, (raw, start) => <mark key={start}>{raw}</mark>)}</p>
                                                     {showTotalsLine && <div className="app-line-totals" role="group" aria-label={t("סה\"כ שורה:")}><span aria-hidden="true" className="app-line-totals-label">{t("סה\"כ שורה:")}</span>
                                                         {unitsVisible && <LineTotal label="יחידות" value={lineResult.totals.units} prime={lineResult.isPrimeTotals.U} primeColor={primeColor} />}
                                                         {tensVisible && <LineTotal label="עשרות" value={lineResult.totals.tens} repeat={tensUsesDitto} prime={lineResult.isPrimeTotals.T} primeColor={primeColor} />}

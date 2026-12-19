@@ -1,9 +1,18 @@
-import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 const VirtualizedList = memo(
-    ({ items, itemHeight, listHeight, renderItem, getKey, overscan = 4, className = 'noselect', containerStyle = {} }) => {
+    ({ items, itemHeight, listHeight, renderItem, getKey, scrollToIndex, overscan = 4, className = 'noselect', containerStyle = {} }) => {
         const [scrollTop, setScrollTop] = useState(0);
         const rafId = useRef(null);
+        const viewport = useRef(null);
+        useLayoutEffect(() => {
+            if (!Number.isInteger(scrollToIndex) || scrollToIndex < 0) return;
+            const el = viewport.current, top = scrollToIndex * itemHeight;
+            if (top < el.scrollTop || top + itemHeight > el.scrollTop + listHeight) {
+                el.scrollTop = Math.max(0, top - (listHeight - itemHeight) / 2);
+                setScrollTop(el.scrollTop);
+            }
+        }, [scrollToIndex, itemHeight, listHeight]);
 
         const handleScroll = (e) => {
             const y = e.currentTarget.scrollTop;
@@ -27,6 +36,7 @@ const VirtualizedList = memo(
 
         return (
             <div
+                ref={viewport}
                 onScroll={handleScroll}
                 className={className}
                 style={{ height: listHeight, overflowY: 'auto', position: 'relative', ...containerStyle }}

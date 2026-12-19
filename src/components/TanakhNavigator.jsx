@@ -1,6 +1,6 @@
 import { t } from '../i18n/locale.js';
 import useLanguage, { BilingualLabel } from '../i18n/LanguageContext.jsx';
-import { Fragment, memo, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, memo, useEffect, useMemo, useRef, useState } from 'react';
 
 import { corpusUrl, loadCorpusManifest, loadVerifiedCorpusFile } from '../core/corpusData.js';
 import { createTanakhSelection, ketivReadingText, tanakhActionLabel, tanakhSelectionLabel } from '../core/tanakhSelection.js';
@@ -10,6 +10,8 @@ import { passageTitle, passageAction, songs, songNumbers } from '../core/tanakhS
 import SongLabel from './SongLabel.jsx';
 import CatalogPicker from './CatalogPicker.jsx';
 import { locatorText } from '../core/researchModel.js';
+
+const SequenceExplorer = lazy(() => import('./SequenceExplorer.jsx'));
 
 const SELECTION_SCOPES = Object.freeze([
     { id: 'book', label: 'כל הספר' },
@@ -38,6 +40,8 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
     const [selectionScope, setSelectionScope] = useState('book');
     const [rangeStart, setRangeStart] = useState(1);
     const [rangeEnd, setRangeEnd] = useState(1);
+    const [sequenceOpen, setSequenceOpen] = useState(false);
+    const [sequenceBase, setSequenceBase] = useState(0);
     const [status, setStatus] = useState('manifest');
     const [error, setError] = useState(null);
     const [manifestAttempt, setManifestAttempt] = useState(0);
@@ -345,6 +349,19 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
                                 </button>
                             </div>
                         </div>
+                        <div className="tanakh-sequence">
+                            <button type="button" className="tanakh-sequence-toggle" aria-expanded={sequenceOpen}
+                                aria-controls="sequence-explorer" onClick={() => setSequenceOpen(!sequenceOpen)}>
+                                <BilingualLabel message="קשרים ברצף · תשע קואורדינטות" />
+                                <span aria-hidden="true">{sequenceOpen ? '−' : '+'}</span>
+                            </button>
+                            <div id="sequence-explorer">
+                                {sequenceOpen && <Suspense fallback={<p role="status">{t('טוען קטעים…')}</p>}>
+                                    <SequenceExplorer selection={activeSelection} book={selectedBook} manifest={manifest}
+                                        base={sequenceBase} onBase={setSequenceBase} />
+                                </Suspense>}
+                            </div>
+                        </div>
                     </div>
                 )}
 
@@ -359,7 +376,7 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
                                     href={corpusUrl(manifest.downloads.fullCorpusJson)}
                                     download="aleph-efes-tanakh-corpus.json"
                                     className="tanakh-download inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2"
-                                ><BilingualLabel message="הורד קורפוס מלא · שלושת המיפויים · JSON" /></a>
+                                ><BilingualLabel message="הורד קורפוס מלא · שלושת מיפויי הייחוס · JSON" /></a>
                             )}
                         </div>
                     </details>

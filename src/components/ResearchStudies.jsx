@@ -1,4 +1,4 @@
-import { analysisModes, modeLabel } from '../core/analysisModes.js';
+import { referenceModes, modeLabel } from '../core/analysisModes.js';
 import { Fragment, useEffect, useState } from 'react';
 import { computeCoreResults } from '../core/analysisCore.js';
 import { loadResearchBook } from '../core/corpusResearch.js';
@@ -37,9 +37,9 @@ function Evidence({ study }) {
 
 function Values({ forms }) {
     const words = forms.join(' ');
-    const mappings = analysisModes.map(mode => computeCoreResults(words, mode).lines[0].words);
+    const mappings = referenceModes.map(mode => computeCoreResults(words, mode).lines[0].words);
     return <table className="study-values"><caption>{t('ערכי הכתיב לפי הסדר: יחידות, עשרות, מאות')}</caption>
-        <thead><tr><th scope="col">{t('כתיב')}</th>{analysisModes.map(mode => <th scope="col" key={mode}><bdo dir="ltr">{modeLabel(mode)}</bdo></th>)}</tr></thead>
+        <thead><tr><th scope="col">{t('כתיב')}</th>{referenceModes.map(mode => <th scope="col" key={mode}><bdo dir="ltr">{modeLabel(mode)}</bdo></th>)}</tr></thead>
         <tbody>{forms.map((word, index) => <tr key={word}><th scope="row" lang="he">{word}</th>{mappings.map((rows, mode) => {
             const { units, tens, hundreds } = rows[index];
             return <td key={mode}><bdi dir="ltr">{units} · {tens} · {hundreds}</bdi></td>;

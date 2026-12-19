@@ -1,3 +1,4 @@
+import { isAnalysisMode } from '../core/analysisModes.js';
 import { normalizeSearchInput } from '../core/searchInput.js';
 
 const createFallbackGrandTotals = () => ({
@@ -123,7 +124,7 @@ function appReducer(state, action) {
                 copiedId: null,
             };
         case 'SET_MODE':
-            if (state.mode === action.payload) return state;
+            if (!isAnalysisMode(action.payload) || state.mode === action.payload) return state;
             return { ...state, mode: action.payload, pinnedWord: null, hoveredWord: null, coreResults: null, selectedDR: null, searchTerm: '', selectedHotValue: null, hotWordsList: [], expandedRows: {}, copiedId: null };
         case 'SET_TEXT_SIZE':
             return { ...state, textSize: action.payload };
@@ -172,6 +173,15 @@ function appReducer(state, action) {
         case 'TOGGLE_ROW_EXPAND':
             return { ...state, expandedRows: { ...state.expandedRows, [action.payload]: !state.expandedRows[action.payload] } };
         case 'TOGGLE_ALL_ROWS': {
+            if (Array.isArray(action.payload)) {
+                const open = !action.payload.every(index => state.expandedRows[index]);
+                const expandedRows = { ...state.expandedRows };
+                for (const index of action.payload) {
+                    if (open) expandedRows[index] = true;
+                    else delete expandedRows[index];
+                }
+                return { ...state, expandedRows };
+            }
             const areAllExpanded =
                 state.coreResults &&
                 Object.keys(state.expandedRows).length === state.coreResults.lines.length &&

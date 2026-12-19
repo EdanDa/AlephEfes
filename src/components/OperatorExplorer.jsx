@@ -1,4 +1,4 @@
-import { analysisModes, modeLabel } from '../core/analysisModes.js';
+import { analysisModes, modeLabel, referenceModes } from '../core/analysisModes.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadCorpusManifest } from '../core/corpusData.js';
 import { searchOperators } from '../core/operatorSearch.js';
@@ -120,7 +120,7 @@ export default function OperatorExplorer({ open, state }) {
         try {
             const request = { ...query, word: query.domain === 'unit' ? '' : query.word.trim(), bookName: books.find((book) => book.slug === query.scope)?.name };
             const found = [];
-            const modes = query.mode === 'all' ? analysisModes : query.mode === 'both' ? ['aleph-zero', 'aleph-one'] : [query.mode];
+            const modes = query.mode === 'all' ? referenceModes : query.mode === 'both' ? ['aleph-zero', 'aleph-one'] : [query.mode];
             for (const mode of modes) {
                 found.push(await searchOperators({ ...request, mode }, state.text, state.corpusSelection, controller.signal));
                 if (controller.signal.aborted) return;
@@ -157,7 +157,7 @@ export default function OperatorExplorer({ open, state }) {
                     <label>{t('מצב חישוב')}<select value={query.mode} onChange={e => update({ mode: e.target.value })}>
                         {analysisModes.map(mode => <option key={mode} value={mode} dir="ltr">{modeLabel(mode)}</option>)}
                         <option value="both" dir="ltr">א=0 / א=1</option>
-                        <option value="all">{t('שלושת המיפויים')}</option>
+                        <option value="all">{t('שלושת מיפויי הייחוס')}</option>
                     </select></label>
                     {query.domain !== 'unit' && <label>{t('כתיב מדויק (רשות)')}<HebrewInput kind="phrase" lang="he" value={query.word} pattern="[א-ת]+ *"
                         onValueChange={word => update({ word })} /></label>}

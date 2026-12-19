@@ -1,3 +1,5 @@
+import { analysisTokens } from './analysisCore.js';
+
 // Group adjacent rows for measurement. A long passage should not force its
 // neighbours' word tables into the DOM when "expand all" is active.
 export function detailBlocks(count, byLine, indices) {
@@ -44,6 +46,27 @@ export function buildLineDetails(lines, isVisible) {
 }
 
 const layerKeys = { יחידות: 'U', עשרות: 'T', מאות: 'H' };
+
+const matchesWord = (word, query, wholeWord) => wholeWord ? word === query : word.includes(query);
+
+export function matchingLines(lines, indices, query, wholeWord) {
+    if (!query) return indices;
+    return indices.filter(i => lines[i].words.some(({ word }) => matchesWord(word, query, wholeWord)));
+}
+
+export function highlightLine(text, query, wholeWord, mark) {
+    if (!query) return text;
+    const parts = [];
+    let cursor = 0;
+    for (const { start, end, word } of analysisTokens(text)) {
+        if (!matchesWord(word, query, wholeWord)) continue;
+        if (cursor < start) parts.push(text.slice(cursor, start));
+        parts.push(mark(text.slice(start, end), start));
+        cursor = end;
+    }
+    if (cursor < text.length) parts.push(text.slice(cursor));
+    return parts;
+}
 
 export function hasVisiblePrimeLayer(prime, filters) {
     return prime.layers.some(layer => filters[layerKeys[layer]]);

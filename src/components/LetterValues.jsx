@@ -1,32 +1,23 @@
-import { MINUS_MODE, modeLabel, rtlModeOrder } from '../core/analysisModes.js';
+import { adjacentModes, modeLabel, modeStarts } from '../core/analysisModes.js';
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BASE_LETTER_VALUES, HEB_FINALS, LAYER_COLORS, buildLetterTable } from '../core/analysisCore.js';
+import { BASE_LETTER_VALUES, HEB_FINALS, LAYER_COLORS, buildLetterTable, scaleValues } from '../core/analysisCore.js';
 import useLanguage, { BilingualLabel } from '../i18n/LanguageContext.jsx';
 import { t } from '../i18n/locale.js';
 import diagramStyles from './letterDiagram.css?inline';
 
 const letters = Object.keys(BASE_LETTER_VALUES);
-const mappings = new Map(rtlModeOrder.map(mode => [mode, buildLetterTable(mode)]));
 const finalForms = Object.fromEntries(Object.entries(HEB_FINALS).map(([final, letter]) => [letter, final]));
 const layers = [['u', 'יחידות'], ['t', 'עשרות'], ['h', 'מאות']];
-// On the Hebrew ruler the values increase from right to left. Each letter
-// sits on its zero-based position with its other readings one tick either side.
-const origins = [...rtlModeOrder].reverse();
 const sides = ['opening', 'middle', 'closing'];
 const positions = ['מימין', 'במרכז', 'משמאל'];
-const boundaries = [
-    mappings.get(MINUS_MODE).get(letters[0]),
-    ...letters.map(letter => mappings.get('aleph-zero').get(letter)),
-    mappings.get('aleph-one').get(letters.at(-1)),
-];
 const frameShell = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script src="./reading-preferences.js" defer></script></head><body></body></html>';
 
 function letterLabel(letter) {
     return finalForms[letter] ? letter + ' / ' + finalForms[letter] : letter;
 }
 
-function trackY(n, index) {
+function trackY(boundaries, n, index) {
     const values = layers.map(([key]) => boundaries[n][key]);
     const first = values.indexOf(values[index]);
     return 98 + first * 42 + (index - first) * 4;
@@ -38,23 +29,23 @@ function Marker({ x, y, side }) {
         : <circle className="endpoint" cx={x} cy={y} r="3.6" />;
 }
 
-function BoundaryStrip({ width, selected, select, mode }) {
+function BoundaryStrip({ width, selected, select, mode, origins, boundaries }) {
     const end = boundaries.length - 1;
     const step = (width - 56) / end;
     const x = n => width - 18 - n * step;
-    const height = trackY(end, 2) + 12;
+    const height = trackY(boundaries, end, 2) + 12;
     const inset = step / 32 + 'rem';
     return <div className="strip" style={{ width: width / 16 + 'rem', '--inset': inset }}>
         <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-            <rect className="highlight" x={x(selected + 2) - 10} y="62" width={2 * step + 20} height={trackY(selected + 2, 2) - 54} rx="7" />
+            <rect className="highlight" x={x(selected + 2) - 10} y="62" width={2 * step + 20} height={trackY(boundaries, selected + 2, 2) - 54} rx="7" />
             <path className="ruler" d={`M ${x(0)} 66 H ${x(end)}`} />
             {boundaries.map((_, n) => <line key={n} className={sides[n - selected] ? 'guide selected' : 'guide'}
-                x1={x(n)} x2={x(n)} y1="66" y2={trackY(n, 2) + 4} />)}
+                x1={x(n)} x2={x(n)} y1="66" y2={trackY(boundaries, n, 2) + 4} />)}
             {layers.map(([key], layer) => {
-                let path = `M ${x(0)} ${trackY(0, layer)}`;
+                let path = `M ${x(0)} ${trackY(boundaries, 0, layer)}`;
                 for (let n = 1; n <= end; n++) {
                     const mid = x(n) + step / 2;
-                    path += ` C ${mid} ${trackY(n - 1, layer)} ${mid} ${trackY(n, layer)} ${x(n)} ${trackY(n, layer)}`;
+                    path += ` C ${mid} ${trackY(boundaries, n - 1, layer)} ${mid} ${trackY(boundaries, n, layer)} ${x(n)} ${trackY(boundaries, n, layer)}`;
                 }
                 return <path key={key} className={'track ink-' + key} d={path} />;
             })}
@@ -69,11 +60,11 @@ function BoundaryStrip({ width, selected, select, mode }) {
                         const same = layers.filter(([other]) => boundaries[n][other] === value);
                         const first = same[0][0] === key;
                         return <g key={key}>
-                            <circle className={'vertex ink-' + key} cx={x(n)} cy={trackY(n, layer)} r="2" />
+                            <circle className={'vertex ink-' + key} cx={x(n)} cy={trackY(boundaries, n, layer)} r="2" />
                             {first && <>
-                                <text x={x(n)} y={trackY(n, layer) - 8}>{value}</text>
-                                {side && <Marker x={x(n)} y={trackY(n, layer) + (same.length - 1) * 2} side={side} />}
-                                {n === end && <text className="track-id" x={x(n) - 22} y={trackY(n, layer) + 4}>{same.map(([k]) => k.toUpperCase()).join('/')}</text>}
+                                <text x={x(n)} y={trackY(boundaries, n, layer) - 8}>{value}</text>
+                                {side && <Marker x={x(n)} y={trackY(boundaries, n, layer) + (same.length - 1) * 2} side={side} />}
+                                {n === end && <text className="track-id" x={x(n) - 22} y={trackY(boundaries, n, layer) + 4}>{same.map(([k]) => k.toUpperCase()).join('/')}</text>}
                             </>}
                         </g>;
                     })}
@@ -90,11 +81,13 @@ function BoundaryStrip({ width, selected, select, mode }) {
 }
 
 function Diagram({ frame, dark, scale, language, mode }) {
+    const origins = adjacentModes(mode);
+    const boundaries = Array.from({ length: letters.length + 2 }, (_, i) => scaleValues(modeStarts[origins[0]] + i));
     const host = useRef(null);
     const scroller = useRef(null);
     const [selected, select] = useState(0);
     const [width, setWidth] = useState(0);
-    const minCell = Math.max(30 * scale, matchMedia('(pointer: coarse)').matches ? 44 : 30);
+    const minCell = Math.max((boundaries.at(-1).h >= 1000 ? 42 : 30) * scale, matchMedia('(pointer: coarse)').matches ? 44 : 30);
     const plotWidth = Math.max(width, 56 + (boundaries.length - 1) * minCell);
     useLayoutEffect(() => {
         const doc = frame.contentDocument;
@@ -158,7 +151,7 @@ function Diagram({ frame, dark, scale, language, mode }) {
                 const cell = event.target.closest('button[data-cell]');
                 if (cell) revealCell(cell);
             }}>
-                <BoundaryStrip {...{ width: plotWidth, selected, select, mode }} />
+                <BoundaryStrip {...{ width: plotWidth, selected, select, mode, origins, boundaries }} />
             </div>
             {width > 0 && width < plotWidth && <p className="scroll-hint"><BilingualLabel message="גללו לצדדים כדי לראות את כל האותיות." /></p>}
             <div className="reading" aria-live="polite" aria-atomic="true">
@@ -174,13 +167,15 @@ function Diagram({ frame, dark, scale, language, mode }) {
 
 export default function LetterValues({ dark, scale, mode }) {
     const language = useLanguage();
+    const origins = adjacentModes(mode).reverse();
+    const mappings = new Map(origins.map(origin => [origin, buildLetterTable(origin)]));
     const [frame, setFrame] = useState(null);
     return <>
         <h2 id="letter-reference-title" className="app-value-table-title">{t('ערכי האותיות')}</h2>
         <iframe className="app-letter-diagram" title={t('מפת גבולות האותיות')} srcDoc={frameShell} onLoad={event => setFrame(event.currentTarget)} />
         {frame?.contentDocument?.body && createPortal(<Diagram {...{ frame, dark, scale, language, mode }} />, frame.contentDocument.body)}
         <div className="app-value-tables">
-            {rtlModeOrder.map(origin => <details key={origin}>
+            {origins.map(origin => <details key={origin}>
                 <summary>{t('טבלת ערכים')} <bdo dir="ltr">{modeLabel(origin)}</bdo></summary>
                 <table aria-label={t('טבלת ערכים') + ' ' + modeLabel(origin)}>
                     <thead><tr><th scope="col">{t('אות')}</th>{layers.map(([key, label]) => <th key={key} scope="col" aria-label={t(label)}><span className="value-layer-name">{t(label)}</span><abbr title={t(label)}>{key.toUpperCase()}</abbr></th>)}</tr></thead>

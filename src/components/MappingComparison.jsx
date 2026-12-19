@@ -1,5 +1,5 @@
 import HebrewInput from './HebrewInput.jsx';
-import { analysisModes, modeLabel } from '../core/analysisModes.js';
+import { adjacentModes, modeLabel, referenceModes } from '../core/analysisModes.js';
 import { useMemo, useState } from 'react';
 import { useCoreResultsEngine } from '../hooks/useCoreResultsEngine.js';
 import { t } from '../i18n/locale.js';
@@ -10,7 +10,7 @@ const layers = [['יחידות', 'units'], ['עשרות', 'tens'], ['מאות', 
 function ComparisonRows({ label, readings }) {
     return <tbody>
         <tr><th colSpan={5} scope="rowgroup">{label}</th></tr>
-        {analysisModes.map(mode => <tr key={mode}>
+        {Object.keys(readings).map(mode => <tr key={mode}>
             <th scope="row"><bdo dir="ltr">{modeLabel(mode)}</bdo></th>
             {layers.map(([, key]) => <td key={key}><bdi dir="ltr">{readings[mode][key]}</bdi></td>)}
         </tr>)}
@@ -22,7 +22,8 @@ export default function MappingComparison({ state }) {
     const [second, setSecond] = useState(null);
     const [filter, setFilter] = useState('');
     const [page, setPage] = useState(0);
-    const [a, b] = analysisModes.filter(mode => mode !== state.mode);
+    const modes = referenceModes.includes(state.mode) ? referenceModes : adjacentModes(state.mode);
+    const [a, b] = modes.filter(mode => mode !== state.mode);
     const left = useCoreResultsEngine({ deferredText: state.text, mode: a, onResults: setFirst, comparison: true });
     const right = useCoreResultsEngine({ deferredText: state.text, mode: b, onResults: setSecond, comparison: true });
     const failed = [left, right].find(job => job.error);
@@ -34,7 +35,7 @@ export default function MappingComparison({ state }) {
     if (failed) return <p role="alert">{t('החישוב נכשל.')} <button onClick={failed.retry}>{t('נסה שוב')}</button></p>;
     if (left.isPending || right.isPending || state.isAnalysisStale || !first || !second || !active) return <p role="status">{t('מחשב את ההשוואה…')}</p>;
     const results = { [state.mode]: active, [a]: first, [b]: second };
-    const readings = select => Object.fromEntries(analysisModes.map(mode => [mode, select(results[mode])]));
+    const readings = select => Object.fromEntries(modes.map(mode => [mode, select(results[mode])]));
     return <div className="mapping-comparison">
         <HebrewInput kind="word" aria-label={t('סינון לפי כתיב')} placeholder={t('סינון לפי כתיב')} value={filter}
             onValueChange={value => { setFilter(value); setPage(0); }} />

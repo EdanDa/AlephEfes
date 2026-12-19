@@ -26,6 +26,12 @@ test('40,000 lines stay bounded through expansion, direct navigation, prime tota
     const jump = page.getByRole('searchbox', { name: 'מילה או מספר שורה' });
     expect(await cards.count()).toBeLessThan(150);
     await expect(cards.first().locator('.app-line-text')).toHaveText(words[0]);
+    const filter = page.getByRole('searchbox', { name: 'סינון שורות לפי מילה' });
+    await filter.fill(words.at(-1));
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toHaveAttribute('data-source-line', '40000');
+    await expect(cards.locator('mark')).toHaveText(words.at(-1));
+    await filter.press('Escape');
     await jumpTo(jump, 19901);
     const middle = page.locator('[data-source-line="19901"]');
     await expect(middle).toBeInViewport();

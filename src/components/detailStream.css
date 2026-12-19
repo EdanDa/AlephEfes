@@ -26,3 +26,7 @@ tbody.detail-table-spacer { display: table-row; }
 @media (max-width: 640px), (max-width: 1023px) and (pointer: coarse) {
     .detail-stream :is(.detail-jump, .app-line-card, tr) { scroll-margin-top: .75rem; }
 }
+.detail-line-filter { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem 1rem; margin-block-end:1rem; direction:var(--ui-direction); font-size:.9rem; }
+.detail-line-filter input[type=search] { width:min(100%,24rem); min-width:0; min-height:44px; padding:.5rem .8rem; border:1px solid #8191a6; border-radius:.6rem; background:transparent; color:inherit; font-size:1rem; }
+.detail-line-filter label { display:flex; align-items:center; gap:.45rem; min-height:44px; cursor:pointer; }
+.detail-line-filter button { min-height:44px; text-decoration:underline; }

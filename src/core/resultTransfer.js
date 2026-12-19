@@ -1,4 +1,4 @@
-import { appendLinePrimes, getDigitalRoot, splitAnalysisLines } from './analysisCore.js';
+import { MAX_LETTER_VALUE, appendLinePrimes, getDigitalRoot, splitAnalysisLines } from './analysisCore.js';
 
 // Each row stores U, T, H and the three prime flags plus the highest layer.
 // Only these newly allocated arrays are transferred. Cached words stay usable.
@@ -9,8 +9,13 @@ const flags = (u, t, h, layer) =>
 
 export function packResults(results, comparison = false) {
     const { allWords, lines, totalLetterCount, totalWordCount, grandTotals } = results;
-    // 400 is the largest per-letter value. Never truncate a long line or word.
-    const Column = totalLetterCount * 400 > 0x7fffffff ? Float64Array : Int32Array;
+    // Only individual words and line totals enter these arrays. Large documents
+    // can still use 32 bits. For every origin, units <= tens <= hundreds.
+    const wide = totalLetterCount * MAX_LETTER_VALUE > 0x7fffffff && (
+        allWords.some(word => word.units < -0x80000000 || word.hundreds > 0x7fffffff) ||
+        (!comparison && lines.some(({ totals }) => totals.units < -0x80000000 || totals.hundreds > 0x7fffffff))
+    );
+    const Column = wide ? Float64Array : Int32Array;
     const words = new Column(allWords.length * WIDTH);
     const ids = new Map();
     for (let i = 0; i < allWords.length; i++) {

@@ -1,5 +1,5 @@
 import { HEB_MARKS_RE, forceHebrewInput } from './hebrewInput.js';
-import { analysisModes, modeStarts } from './analysisModes.js';
+import { isAnalysisMode, MAX_ORIGIN, MINUS_MODE, modeStarts } from './analysisModes.js';
 
 const BASE_LETTER_VALUES = Object.freeze({
     'א': 1, 'ב': 2, 'ג': 3, 'ד': 4, 'ה': 5, 'ו': 6, 'ז': 7, 'ח': 8, 'ט': 9, 'י': 10,
@@ -8,7 +8,7 @@ const BASE_LETTER_VALUES = Object.freeze({
 });
 
 const HEB_FINALS = Object.freeze({ 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' });
-const HYPHEN_RE = /[־–—\-]/g;
+const ANALYSIS_TOKEN = /[^\s־–—-]+/gu;
 const HEB_LETTER_RE = /[\u05D0-\u05EA\u05DA\u05DD\u05DF\u05E3\u05E5]/g;
 const LAYER_COLORS = Object.freeze({
     U: {
@@ -148,14 +148,20 @@ function topConnectionLayer(source, target) {
     return strongestLayer(sourceLayers);
 }
 
+export function scaleValues(u) {
+    const t = u <= 10 ? u : 10 * (u - 9);
+    return { u, t, h: u <= 19 ? t : 100 * (u - 18) };
+}
+
+export const MAX_LETTER_VALUE = scaleValues(MAX_ORIGIN + Object.keys(BASE_LETTER_VALUES).length - 1).h;
+
 function buildLetterTable(mode) {
+    if (!isAnalysisMode(mode)) throw new RangeError('Invalid alphabet mapping');
     const table = new Map();
     const letters = Object.keys(BASE_LETTER_VALUES);
     for (const ch of letters) {
         const u = BASE_LETTER_VALUES[ch] - 1 + modeStarts[mode];
-        const t = u <= 10 ? u : 10 * (u - 9);
-        const h = u <= 19 ? t : 100 * (u - 18);
-        table.set(ch, { u, t, h });
+        table.set(ch, scaleValues(u));
     }
     for (const [finalForm, baseCh] of Object.entries(HEB_FINALS)) {
         const rec = table.get(baseCh);
@@ -263,13 +269,28 @@ function makeWordComputer(letterTable) {
     return computer;
 }
 
-const memoizedComputers = Object.fromEntries(analysisModes.map(mode => [mode, makeWordComputer(buildLetterTable(mode))]));
+// Retain only a few dictionaries when exploring all 41 origins.
+const recentComputers = new Map();
+function computerFor(mode) {
+    const compute = recentComputers.get(mode) ?? makeWordComputer(buildLetterTable(mode));
+    recentComputers.delete(mode);
+    recentComputers.set(mode, compute);
+    if (recentComputers.size > 4) recentComputers.delete(recentComputers.keys().next().value);
+    return compute;
+}
 
 export function splitAnalysisLines(text) {
     return text.split('\n').filter(line => line.trim().length);
 }
 
-// The layer totals are nondecreasing, including when aleph contributes -1.
+// Keep the source text intact when displaying matches, including marks and maqaf.
+export function* analysisTokens(text) {
+    for (const match of text.matchAll(ANALYSIS_TOKEN)) {
+        yield { start: match.index, end: match.index + match[0].length, word: cleanHebrewToken(match[0]) };
+    }
+}
+
+// The layer totals are nondecreasing, including for negative origins.
 // A prime repeated on two or three layers has a single entry in layer order.
 export function appendLinePrimes(summary, line, { totals, isPrimeTotals }) {
     if (isPrimeTotals.U) summary.push({ line, value: totals.units, layers: ['יחידות'] });
@@ -281,6 +302,17 @@ export function appendLinePrimes(summary, line, { totals, isPrimeTotals }) {
         if (totals.hundreds === totals.tens) summary[summary.length - 1].layers.push('מאות');
         else summary.push({ line, value: totals.hundreds, layers: ['מאות'] });
     }
+}
+
+export function minusWordValues(form) {
+    const word = computerFor(MINUS_MODE)(form);
+    return { Um1: word.units, Tm1: word.tens, Hm1: word.hundreds };
+}
+
+export function dualWordValues(form) {
+    const zero = computerFor('aleph-zero')(form);
+    const one = computerFor('aleph-one')(form);
+    return { U0: zero.units, T0: zero.tens, H0: zero.hundreds, U1: one.units, T1: one.tens, H1: one.hundreds };
 }
 
 function computeCoreResults(text, mode) {
@@ -299,7 +331,7 @@ function analyzeDocument(text, mode, profile) {
     if (profile === 'full') letterDetailsCache.clear();
 
     const lines = splitAnalysisLines(text);
-    const computeWord = memoizedComputers[mode];
+    const computeWord = computerFor(mode);
     const allWordsMap = new Map();
     const primeSummary = [];
     const calculatedLines = [];
@@ -313,8 +345,7 @@ function analyzeDocument(text, mode, profile) {
     let totalLetterCount = 0;
 
     for (let li = 0; li < lines.length; li += 1) {
-        const lineWithSpacesForHyphens = lines[li].replace(HYPHEN_RE, ' ');
-        const words = lineWithSpacesForHyphens.split(/\s+/).filter(Boolean);
+        const words = lines[li].match(ANALYSIS_TOKEN) || [];
         let lineU = 0;
         let lineT = 0;
         let lineH = 0;

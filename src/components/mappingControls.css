@@ -1,0 +1,78 @@
+.mapping-controls {
+  --mapping-fill: #e5e7eb;
+  --mapping-active: #fff;
+  --mapping-ink: #1d4ed8;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px;
+  width: min(100%, 19.75rem);
+  min-width: 0;
+  gap: .4rem;
+  align-items: center;
+  justify-self: start;
+}
+.app-shell[data-theme="dark"] .mapping-controls {
+  --mapping-fill: #374151;
+  --mapping-active: #2563eb;
+  --mapping-ink: #fff;
+}
+.app-input-toolbar .mapping-controls .app-mode-toggle {
+  box-sizing: border-box;
+  display: grid;
+  direction: rtl;
+  grid-template-columns: repeat(5, minmax(0,1fr));
+  grid-column: 1;
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  background: var(--mapping-fill);
+  border: 1px solid #94a3b855;
+  border-radius: 999px;
+}
+.app-input-toolbar .mapping-controls button {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  border-radius: 999px;
+  font-size: .875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.app-input-toolbar .mapping-controls .app-mode-toggle button[aria-pressed="true"],
+.mapping-controls .mapping-expand[data-custom] {
+  background: var(--mapping-active);
+  color: var(--mapping-ink);
+  box-shadow: 0 1px 4px #0f172a30;
+}
+.app-input-toolbar .mapping-controls :is(.mapping-expand, .mapping-slider button) {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  border: 1px solid #94a3b877;
+}
+.mapping-controls button:enabled:hover { box-shadow: inset 0 0 0 2px #60a5fa99; }
+.mapping-controls .mapping-expand[aria-expanded=true] { outline: 2px solid #3b82f6; outline-offset: -2px; }
+.mapping-controls .mapping-expand[data-custom] { padding-inline: .35rem; }
+#mapping-range {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: .3rem;
+  padding: .55rem .65rem;
+  border: 1px solid #94a3b866;
+  border-radius: .8rem;
+  font-size: .875rem;
+  background: #94a3b80e;
+  direction: var(--ui-direction);
+}
+#mapping-range output { font-weight: bold; font-variant-numeric: tabular-nums; }
+.mapping-slider, .mapping-limits { display: flex; direction: ltr; align-items: center; justify-content: space-between; }
+.mapping-slider { gap: .55rem; grid-column: 1 / -1; }
+.mapping-slider > div { flex: 1; min-width: 0; }
+.mapping-slider input { direction: ltr; display: block; margin: 0; width: 100%; min-width: 0; height: 29px; cursor: pointer; accent-color: #3b82f6; }
+.mapping-limits { font-size: .75rem; }
+#mapping-range button { font-size: 1.25rem; }
+#mapping-range button:disabled { opacity: .45; }
