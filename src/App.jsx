@@ -243,7 +243,7 @@ const GlobalStyles = () => (
             .app-frequency-table-header,
             .app-frequency-table-row {
                 display: grid;
-                grid-template-columns: 3.5rem 4rem minmax(0, 1fr);
+                grid-template-columns: min(38%, 3.75 * var(--reading-font, 1rem)) 4rem minmax(0, 1fr);
                 align-items: center;
                 column-gap: 0.5rem;
             }
@@ -257,7 +257,7 @@ const GlobalStyles = () => (
                 min-height: 2.75rem;
             }
             .app-frequency-table-row > * {
-                padding-inline: 0.25rem;
+                padding: 0.25rem;
             }
             .app-drilldown-header,
             .app-drilldown-actions {
@@ -2060,7 +2060,7 @@ const App = () => {
                                                 getKey={(item) => item.value}
                                                 renderItem={({ value, count }) => (
                                                     <button type="button" disabled={isAnalysisStale} aria-label={t`הצג מילים עם הערך ${value}`} className="app-frequency-table-row w-full flex items-center text-right hover:bg-gradient-to-l from-slate-100 to-indigo-100 dark:hover:bg-gray-700/50 cursor-pointer border-b border-gray-200 dark:border-gray-700/50 noselect" style={{ height: valueRowHeight }} onClick={() => dispatch({ type: 'SET_SELECTED_HOT_VALUE', payload: { value, list: visibleValueToWordsMap.get(value) || [] } })}>
-                                                        <div className="w-1/4 p-2 font-bold text-lg text-blue-700 dark:text-blue-300">{value}</div>
+                                                        <div className="w-1/4 p-2 font-bold text-lg text-blue-700 dark:text-blue-300"><bdi dir="ltr">{value}</bdi></div>
                                                         <div className="w-1/4 p-2 text-center text-gray-900 dark:text-gray-100">{count}</div>
                                                         <div className="w-1/2 p-2 text-sm text-gray-700 dark:text-gray-300 truncate">{[...new Set((visibleValueToWordsMap.get(value) || []).map(w => w.word))].join(', ')}</div>
                                                     </button>
@@ -2070,7 +2070,7 @@ const App = () => {
                                     ) : (
                                         <div>
                                             <div className="app-drilldown-header flex justify-between items-center mb-4 noselect gap-3 flex-wrap">
-                                                <h3 className="text-xl font-bold">{t("מילים עם הערך ")}{selectedHotValue}</h3>
+                                                <h3 className="text-xl font-bold">{t("מילים עם הערך ")}<bdi dir="ltr">{selectedHotValue}</bdi></h3>
                                                 <div className="app-drilldown-actions flex items-center gap-2">
                                                     {pinnedWord && (
                                                         <div className={`text-sm px-3 py-1 rounded-full border ${isDarkMode ? 'bg-amber-900/40 border-amber-700 text-amber-200' : 'bg-amber-50 border-amber-300 text-amber-800'}`}>{t("מילה נעוצה: ")}{pinnedWord.word}

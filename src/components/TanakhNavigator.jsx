@@ -245,8 +245,8 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
                                 aria-pressed={selectedBook?.slug === book.slug}
                                 className={`px-3 py-2 rounded-lg border text-sm font-semibold transition-colors ${selectedBook?.slug === book.slug ? 'bg-blue-600 border-blue-600 text-white' : (isDarkMode ? 'border-gray-600 hover:bg-gray-700' : 'border-slate-300 bg-white hover:bg-slate-100')}`}
                             >
-                                {t(book.name)}
-                                <span className="opacity-70 mr-1">({book.sections})</span>
+                                {t(book.name)}{' '}
+                                <span className="opacity-70">({book.sections})</span>
                             </button>
                         ))}
                     </div>

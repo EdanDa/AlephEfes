@@ -29,13 +29,13 @@ function Marker({ x, y, side }) {
         : <circle className="endpoint" cx={x} cy={y} r="3.6" />;
 }
 
-function BoundaryStrip({ width, selected, select, mode, origins, boundaries }) {
+function BoundaryStrip({ width, left, right, selected, select, mode, origins, boundaries }) {
     const end = boundaries.length - 1;
-    const step = (width - 56) / end;
-    const x = n => width - 18 - n * step;
+    const step = (width - left - right) / end;
+    const x = n => width - right - n * step;
     const height = trackY(boundaries, end, 2) + 12;
-    const inset = step / 32 + 'rem';
-    return <div className="strip" style={{ width: width / 16 + 'rem', '--inset': inset }}>
+    const cellInsets = { left: (left + step / 2) / 16 + 'rem', right: (right + step / 2) / 16 + 'rem' };
+    return <div className="strip" style={{ width: width / 16 + 'rem' }}>
         <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
             <rect className="highlight" x={x(selected + 2) - 10} y="62" width={2 * step + 20} height={trackY(boundaries, selected + 2, 2) - 54} rx="7" />
             <path className="ruler" d={`M ${x(0)} 66 H ${x(end)}`} />
@@ -64,14 +64,14 @@ function BoundaryStrip({ width, selected, select, mode, origins, boundaries }) {
                             {first && <>
                                 <text x={x(n)} y={trackY(boundaries, n, layer) - 8}>{value}</text>
                                 {side && <Marker x={x(n)} y={trackY(boundaries, n, layer) + (same.length - 1) * 2} side={side} />}
-                                {n === end && <text className="track-id" x={x(n) - 22} y={trackY(boundaries, n, layer) + 4}>{same.map(([k]) => k.toUpperCase()).join('/')}</text>}
+                                {n === end && <text className="track-id" x={x(n) - right} y={trackY(boundaries, n, layer) + 4}>{same.map(([k]) => k.toUpperCase()).join('/')}</text>}
                             </>}
                         </g>;
                     })}
                 </g>;
             })}
         </svg>
-        <div className="cells" dir="rtl">
+        <div className="cells" dir="rtl" style={cellInsets}>
             {letters.map((letter, n) => <button key={letter} type="button" data-cell={n} aria-pressed={selected === n} tabIndex={selected === n ? 0 : -1}
                 aria-label={letterLabel(letter)} onPointerMove={event => {
                     if (event.pointerType === 'mouse' && selected !== n) select(n);
@@ -88,7 +88,10 @@ function Diagram({ frame, dark, scale, language, mode }) {
     const [selected, select] = useState(0);
     const [width, setWidth] = useState(0);
     const minCell = Math.max((boundaries.at(-1).h >= 1000 ? 42 : 30) * scale, matchMedia('(pointer: coarse)').matches ? 44 : 30);
-    const plotWidth = Math.max(width, 56 + (boundaries.length - 1) * minCell);
+    // The last boundary can share one label across all three tracks (U/T/H).
+    const right = Math.ceil(18 * scale);
+    const left = right + Math.ceil((boundaries.at(-1).h === boundaries.at(-1).t ? 36 : 18) * scale);
+    const plotWidth = Math.max(width, left + right + (boundaries.length - 1) * minCell);
     useLayoutEffect(() => {
         const doc = frame.contentDocument;
         doc.documentElement.lang = language;
@@ -151,7 +154,7 @@ function Diagram({ frame, dark, scale, language, mode }) {
                 const cell = event.target.closest('button[data-cell]');
                 if (cell) revealCell(cell);
             }}>
-                <BoundaryStrip {...{ width: plotWidth, selected, select, mode, origins, boundaries }} />
+                <BoundaryStrip {...{ width: plotWidth, left, right, selected, select, mode, origins, boundaries }} />
             </div>
             {width > 0 && width < plotWidth && <p className="scroll-hint"><BilingualLabel message="גללו לצדדים כדי לראות את כל האותיות." /></p>}
             <div className="reading" aria-live="polite" aria-atomic="true">

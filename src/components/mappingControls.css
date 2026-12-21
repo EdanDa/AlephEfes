@@ -3,7 +3,7 @@
   --mapping-active: #fff;
   --mapping-ink: #1d4ed8;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 46px;
+  grid-template-columns: minmax(0, 1fr) 4rem;
   width: min(100%, 19.75rem);
   min-width: 0;
   gap: .4rem;
@@ -54,7 +54,14 @@
 }
 .mapping-controls button:enabled:hover { box-shadow: inset 0 0 0 2px #60a5fa99; }
 .mapping-controls .mapping-expand[aria-expanded=true] { outline: 2px solid #3b82f6; outline-offset: -2px; }
-.mapping-controls .mapping-expand[data-custom] { padding-inline: .35rem; }
+.mapping-controls .mapping-expand { font-variant-numeric: tabular-nums; }
+/* Reserve room for א=-22 without squeezing the five shortcuts on small phones. */
+@container (max-width: 18.5rem) {
+  .mapping-controls {
+    grid-template-columns: minmax(0, 1fr) 3.375rem;
+    column-gap: .25rem;
+  }
+}
 #mapping-range {
   grid-column: 1 / -1;
   display: grid;
