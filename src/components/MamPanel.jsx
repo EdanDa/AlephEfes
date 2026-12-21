@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadVerifiedCorpusFile } from '../core/corpusData.js';
 import { matchesMamSection, parseMamFindings, selectionFindings } from '../core/mamMap.js';
 import useMamFile from '../hooks/useMamFile.js';
-import useLanguage from '../i18n/LanguageContext.jsx';
+import useLanguage, { BilingualLabel } from '../i18n/LanguageContext.jsx';
 import { t } from '../i18n/locale.js';
 import './mamPanel.css';
 
@@ -168,7 +168,10 @@ export default function MamPanel({ manifest, selection, initialKey, published, o
     return <div className="mam-panel">
         <button type="button" className="mam-toggle" aria-controls="mam-local" aria-expanded={open}
             onClick={() => setOpen(!open)}>
-            <span>{t('ממצאים בטקסט · MAM')}{selected && <small> {t`בבחירה (${selected.length})`}</small>}</span>
+            <span className="mam-toggle-label">
+                <BilingualLabel message="ממצאים בטקסט · MAM" />
+                {selected && <small><BilingualLabel message="בבחירה ({0})" values={[selected.length]} /></small>}
+            </span>
             <span aria-hidden="true">{open ? '−' : '+'}</span>
         </button>
         <div id="mam-local" hidden={!open}>

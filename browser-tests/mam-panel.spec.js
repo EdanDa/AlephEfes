@@ -170,3 +170,27 @@ test('a link outside its published anchor cannot open a section', async ({ page 
     await page.waitForLoadState('networkidle');
     await expect(page.locator('.mam-panel')).toHaveCount(0);
 });
+
+test('a wrapped findings label holds its height across languages', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto('/?lang=he');
+    await page.getByRole('button', { name: 'פתח תנ״ך', exact: true }).click();
+    const toggle = page.locator('.mam-toggle');
+    await expect(toggle).toBeVisible();
+    // Exercise the wrap threshold even when local fonts differ from the CI image.
+    await page.addStyleTag({ content: '.mam-toggle { font-family: Arial, sans-serif !important; font-size: 16px !important; }' });
+    const heights = () => toggle.evaluate(button => {
+        const sizes = [];
+        for (let width = 160; width <= 265; width += 5) {
+            button.style.width = width + 'px';
+            sizes.push(button.getBoundingClientRect().height);
+        }
+        button.style.removeProperty('width');
+        return sizes;
+    });
+    const before = await heights();
+    await page.locator('.app-language-switch').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(toggle).toContainText('Textual findings');
+    expect(await heights()).toEqual(before);
+});

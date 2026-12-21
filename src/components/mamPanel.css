@@ -1,7 +1,7 @@
 .mam-panel { grid-column: 1/-1; min-width: 0; overflow-wrap: anywhere; }
 .mam-toggle { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; min-height: 46px; border: 1px solid #64748b80; border-radius: .7rem; padding: .6rem 1rem; font-weight: 700; }
 .mam-toggle[aria-expanded=true] { background: #3b82f61a; border-color: #3b82f6; }
-.mam-toggle small { display: inline-block; margin-inline-start: .5rem; }
+.mam-toggle-label { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .5rem; min-width: 0; }
 .mam-panel .mam-actions[hidden] { display: none; }
 .mam-edition, .mam-heading { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .75rem; }
 .mam-edition { margin-top: .5rem; }
