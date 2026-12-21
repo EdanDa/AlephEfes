@@ -25,7 +25,7 @@ Both words have four letters. Moving the origin by one adds four to each value, 
 
 ## From a passage to the corpus
 
-The [Research tab](https://aleph-efes.vercel.app/?research=1) opens on **318 readings** in Hebrew. Search a spelling, filter by book and MAM section, or select comparisons across sections. Each reading links to the text at a specific word. Select **Testing tools** to run a formula against your text or the corpus.
+The [Research tab](https://aleph-efes.vercel.app/?research=1) opens on **321 readings** in Hebrew. Search a spelling, filter by book and MAM section, or select comparisons across sections. Each reading links to the text at a specific word. Select **Testing tools** to run a formula against your text or the corpus.
 
 | Passage | What to inspect |
 |:---|:---|
@@ -49,6 +49,33 @@ When does the first spelling recur **between** the two positions at a distance e
 A [comparison in Chronicles](https://aleph-efes.vercel.app/?mam=WISDOM254.chronicles-0424.10) changes the scale. Sections 420–422 and 423–424 each contain 254 words. Counting from the start of the second group, שלמה occurs at position 47 and again at position 90, with 164 words remaining. The three measures correspond to Units, Tens and Hundreds for שלמה at zero.
 
 Run `node --test tests/mamReturns.test.js` to [reproduce the pairs and compare all 7,405 pairs of adjacent groups of equal length](tests/mamReturns.test.js) within books.
+
+### What the queen saw and heard
+
+In [Kings 67](https://aleph-efes.vercel.app/?mam=HALF19.kings-0067.96) the queen's words begin this comparison at word 96. In [Chronicles 424](https://aleph-efes.vercel.app/?mam=HALF19.chronicles-0424.91) they begin at word 91. In both accounts, the first letter of עד is letter 355 of the section.
+
+| Letters | Kings | Chronicles |
+|---:|---:|---:|
+| 355–385 | עד אשר באתי ותראינה עיני והנה לא הגד לי | עד אשר באתי ותראינה עיני והנה לא הגד לי |
+| 386–404 | החצי הוספת חכמה וטוב אל | חצי מרבית חכמתך יספת על |
+| 405–427 | השמועה אשר שמעתי אשרי אנשיך | השמועה אשר שמעתי אשרי אנשיך |
+
+The five words in the middle change. Their lengths are 4, 5, 4, 4, 2 in Kings and 3, 5, 5, 4, 2 in Chronicles. Both total 19 letters.
+
+The comparison below uses only spelling and section boundaries. Each link opens the first word of a maximal run of at least five identical words in different books. Letter positions must match and word positions must differ. The two matches in the queen's speech are the only two in the same pair of sections at this threshold.
+
+| First letter | First passage · word | Second passage · word | Words |
+|---:|:---|:---|---:|
+| 20 | [Jeremiah 160 · 5](https://aleph-efes.vercel.app/?mam=ALIGN355.jeremiah-0160.5) | [The Twelve 126 · 6](https://aleph-efes.vercel.app/?mam=ALIGN355.twelve-0126.6) | 5 |
+| 26 | [Jeremiah 162 · 8](https://aleph-efes.vercel.app/?mam=ALIGN355.jeremiah-0162.8) | [Kings 186 · 7](https://aleph-efes.vercel.app/?mam=ALIGN355.kings-0186.7) | 6 |
+| 31 | [Chronicles 494 · 9](https://aleph-efes.vercel.app/?mam=ALIGN355.chronicles-0494.9) | [Kings 194 · 8](https://aleph-efes.vercel.app/?mam=ALIGN355.kings-0194.8) | 5 |
+| 71 | [Jeremiah 278 · 18](https://aleph-efes.vercel.app/?mam=ALIGN355.jeremiah-0278.18) | [Kings 197 · 19](https://aleph-efes.vercel.app/?mam=ALIGN355.kings-0197.19) | 6 |
+| 71 | [Jeremiah 278 · 18](https://aleph-efes.vercel.app/?mam=ALIGN355.jeremiah-0278.18) | [Kings 198 · 17](https://aleph-efes.vercel.app/?mam=ALIGN355.kings-0198.17) | 7 |
+| 80 | [Chronicles 110 · 24](https://aleph-efes.vercel.app/?mam=ALIGN355.chronicles-0110.24) | [Samuel 378 · 23](https://aleph-efes.vercel.app/?mam=ALIGN355.samuel-0378.23) | 5 |
+| 89 | [Chronicles 43 · 19](https://aleph-efes.vercel.app/?mam=ALIGN355.chronicles-0043.19) | [Samuel 209 · 18](https://aleph-efes.vercel.app/?mam=ALIGN355.samuel-0209.18) | 6 |
+| 355 | [Chronicles 424 · 91](https://aleph-efes.vercel.app/?mam=ALIGN355.chronicles-0424.91) | [Kings 67 · 96](https://aleph-efes.vercel.app/?mam=ALIGN355.kings-0067.96) | 9 |
+| 405 | [Chronicles 424 · 105](https://aleph-efes.vercel.app/?mam=ALIGN355.chronicles-0424.105) | [Kings 67 · 110](https://aleph-efes.vercel.app/?mam=ALIGN355.kings-0067.110) | 5 |
+| 663 | [Exodus 193 · 175](https://aleph-efes.vercel.app/?mam=ALIGN355.exodus-0193.175) | [Numbers 159 · 164](https://aleph-efes.vercel.app/?mam=ALIGN355.numbers-0159.164) | 5 |
 
 ### What stays in place across two accounts?
 

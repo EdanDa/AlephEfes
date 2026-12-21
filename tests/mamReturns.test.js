@@ -111,3 +111,61 @@ test('all equal adjacent runs of sections and the three measures of the shared w
     assert.deepEqual(both,[['chronicles-0420','chronicles-0423','chronicles-0424',true,0,'שלמה',47,90,254]]);
     assert.equal(sections.get('chronicles-0424')[163],'שלמה');
 });
+
+test('Solomon and the queen in both accounts, with independent word and letter positions', () => {
+    const k = sections.get('kings-0067');
+    const c = sections.get('chronicles-0424');
+    for (const [words, shift] of [[k, 5], [c, 0]]) {
+        assert.equal(words.slice(4, 6).join(' '), 'שמע שלמה');
+        assert.equal(words.slice(51 + shift, 53 + shift).join(' '), 'חכמת שלמה');
+        assert.equal(words.slice(6, 10).join('').length, 16);
+        assert.equal(words.join('').slice(37, 43), 'בחידות');
+        assert.equal(words.slice(90 + shift, 109 + shift).join(''), words.join('').slice(354, 427));
+        assert.equal(words.slice(99 + shift, 104 + shift).join('').length, 19);
+    }
+    assert.equal(zero('שמע', 'u'), 53 - 6);
+    assert.equal(zero('שלמה', 'u'), 53 - 6);
+    assert.equal(zero(c.slice(6, 10).join(''), 'u'), c.length - 53);
+    assert.equal(zero('שלמה', 't'), c.length - 53);
+    assert.equal(k.join('').slice(385, 404), 'החציהוספתחכמהוטובאל');
+    assert.equal(c.join('').slice(385, 404), 'חצימרביתחכמתךיספתעל');
+});
+
+test('all cross-book runs of at least five shared words that start at the same letter but different words', () => {
+    // Join matching five-word windows. Only the first window in a longer match starts a run.
+    const seen = new Map();
+    const runs = [];
+    for (const [book, units] of books.entries()) {
+        for (const [id, words] of units) {
+            let letter = 1;
+            for (let i = 0; i + 5 <= words.length; letter += words[i++].length) {
+                const key = letter + ' ' + words.slice(i, i + 5).join(' ');
+                const prior = seen.get(key) ?? [];
+                for (const [other, oldId, j] of prior) {
+                    if (other === book || i === j) continue;
+                    const earlier = sections.get(oldId);
+                    if (i && j && words[i - 1] === earlier[j - 1]) continue;
+                    let n = 5;
+                    while (i + n < words.length && words[i + n] === earlier[j + n]) n++;
+                    runs.push({ id, oldId, i, j, n, letter });
+                }
+                prior.push([book, id, i]);
+                seen.set(key, prior);
+            }
+        }
+    }
+    assert.equal(runs.length, 10);
+    assert.equal(new Set(runs.map(r => r.id + '/' + r.oldId)).size, 9);
+    assert.equal(Math.max(...runs.map(r => r.n)), 9);
+    assert.deepEqual(runs.filter(r => r.id === 'chronicles-0424' && r.oldId === 'kings-0067')
+        .map(r => [r.i + 1, r.j + 1, r.letter, r.n]), [[91, 96, 355, 9], [105, 110, 405, 5]]);
+    const endpoints = new Set();
+    for (const { id, oldId, i, j, n } of runs) {
+        for (const [slug, p] of [[id, i], [oldId, j]]) {
+            endpoints.add(slug + '.' + (p + 1));
+            endpoints.add(slug + '.' + (p + n));
+        }
+    }
+    const card = read('src/data/mamFindings.json').items.find(c => c.key === 'ALIGN355');
+    assert.deepEqual(new Set(card.anchors.flatMap(a => a.passages.map(p => a.id + '.' + p.n))), endpoints);
+});

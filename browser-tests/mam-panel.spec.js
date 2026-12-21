@@ -9,7 +9,7 @@ test('Research opens on the findings and preserves the calculator and the select
     const panel = page.locator('.mam-panel');
     await expect(panel).toBeVisible();
     await expect(panel.locator('input[type=file]')).toHaveCount(0);
-    await expect(panel.locator('.mam-list button')).toHaveCount(318);
+    await expect(panel.locator('.mam-list button')).toHaveCount(321);
     await panel.getByRole('searchbox').fill('בית לדוד ובית עבד אדם');
     await expect(panel.locator('h3')).toHaveText('בית לדוד ובית עבד אדם');
     await button(panel, 'שמואל 226').click();
