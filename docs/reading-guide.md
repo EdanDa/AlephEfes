@@ -8,7 +8,7 @@ The word and letter indexes both begin with the middle word or words. In a secti
 
 ## Calculator and tools
 
-Paste Hebrew text or open a Tanakh book, section or range. The five shortcuts set א to −2, −1, 0, 1 or 2. Open **±20** beside them to try any integer from −20 to 20. The slider sets the starting value of א directly. Release it to recalculate the text. **Details** shows each word’s units, tens, hundreds and digital root. **Inspect word** finds its occurrences.
+Paste Hebrew text or open a Tanakh book, section or range. The five shortcuts set א to −2, −1, 0, 1 or 2. Open **±22** beside them to try any integer from −22 to 22. The slider sets the starting value of א directly. Release it to recalculate the text. **Details** shows each word’s units, tens, hundreds and digital root. **Inspect word** finds its occurrences.
 
 Choose **Collections** in the reader and type a title or chapter number. The list includes the Psalms, the five chapters of Lamentations, and named passages such as the Song of Deborah and the twenty-eight times in Ecclesiastes 3:2–8. Psalm 119 opens with its 22 stanzas. Psalms 114–115 open together because they occupy one MAM section. Selecting **Analyze** opens the Lines view with one line for each original MAM section.
 

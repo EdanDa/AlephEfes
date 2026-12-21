@@ -14,7 +14,7 @@ export default function MappingControls({ mode, onChange }) {
         </div>
         <button type="button" className="mapping-expand" aria-label={t('הזזת המיפוי')} title={t('הזזת המיפוי')}
             aria-expanded={open} aria-controls="mapping-range" data-custom={custom || undefined} onClick={() => setOpen(!open)}>
-            <bdo dir="ltr">{custom ? modeLabel(mode) : '±20'}</bdo>
+            <bdo dir="ltr">{custom ? modeLabel(mode) : `±${MAX_ORIGIN}`}</bdo>
         </button>
         {open && <OriginSlider origin={origin} onChange={onChange} />}
     </div>;

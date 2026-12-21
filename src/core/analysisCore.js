@@ -269,7 +269,7 @@ function makeWordComputer(letterTable) {
     return computer;
 }
 
-// Retain only a few dictionaries when exploring all 41 origins.
+// Retain only a few dictionaries when exploring different origins.
 const recentComputers = new Map();
 function computerFor(mode) {
     const compute = recentComputers.get(mode) ?? makeWordComputer(buildLetterTable(mode));

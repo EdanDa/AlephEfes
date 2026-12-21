@@ -1,7 +1,7 @@
 // The starting value is independent of the numbering used to display positions.
 export const MINUS_MODE = 'aleph-minus-one';
-export const MIN_ORIGIN = -20;
-export const MAX_ORIGIN = 20;
+export const MAX_ORIGIN = 22;
+export const MIN_ORIGIN = -MAX_ORIGIN;
 
 // Keep the published corpus schema and previously saved mode IDs stable.
 export const referenceModes = Object.freeze(['aleph-zero', 'aleph-one', MINUS_MODE]);

@@ -7,8 +7,8 @@ import { packResults } from '../src/core/resultTransfer.js';
 test('the five shortcuts and every integer origin use the same three decimal scales', () => {
     assert.deepEqual(rtlModeOrder.map(mode => modeStarts[mode]), [2, 1, 0, -1, -2]);
     assert.deepEqual(referenceModes, ['aleph-zero', 'aleph-one', 'aleph-minus-one']);
-    assert.equal(new Set(analysisModes).size, 41);
-    for (let start = -20; start <= 20; start++) {
+    assert.equal(new Set(analysisModes).size, 45);
+    for (let start = -22; start <= 22; start++) {
         const mode = modeForOrigin(start);
         assert.equal(isAnalysisMode(mode), true);
         assert.equal(modeStarts[mode], start);
@@ -25,13 +25,13 @@ test('the five shortcuts and every integer origin use the same three decimal sca
         assert.deepEqual(table.get('ץ'), table.get('צ'));
         assert.equal(computeCoreResults('את', mode).grandTotals.units, 2 * start + 21);
     }
-    for (const invalid of [-21, 21, 1.2, Infinity, NaN, '0']) assert.throws(() => modeForOrigin(invalid), RangeError);
-    for (const invalid of [null, ['aleph-one'], 'aleph-21', 'aleph-minus-21', 'constructor']) assert.equal(isAnalysisMode(invalid), false);
+    for (const invalid of [-23, 23, 1.2, Infinity, NaN, '0']) assert.throws(() => modeForOrigin(invalid), RangeError);
+    for (const invalid of [null, ['aleph-one'], 'aleph-23', 'aleph-minus-23', 'constructor']) assert.equal(isAnalysisMode(invalid), false);
 });
 
 test('shifted Hundreds can exceed signed 32-bit totals in worker packets', () => {
-    assert.equal(MAX_LETTER_VALUE, 2300);
-    const result = computeCoreResults('ת', modeForOrigin(20));
+    assert.equal(MAX_LETTER_VALUE, 2500);
+    const result = computeCoreResults('ת', modeForOrigin(22));
     const size = Math.floor(0x7fffffff / MAX_LETTER_VALUE) + 1;
     result.totalLetterCount = size;
     assert.ok(packResults(result).packet.words instanceof Int32Array);
