@@ -1211,6 +1211,15 @@ const App = () => {
         hasExplicitThemeChoice, isPending, corpusSelection, isAnalysisStale, analysisError, retryAnalysis
     } = state;
     const [tanakhPanel, setTanakhPanel] = useState(null);
+    useEffect(() => {
+        const address = new URLSearchParams(window.location.search).get('mam');
+        if (!address) return;
+        let cancelled = false;
+        import('./core/mamLink.js').then(m => m.resolveMamLink(address)).then(hit => {
+            if (!cancelled && hit) setTanakhPanel(current => current ?? { key: 0, hit });
+        }).catch(() => { /* Keep the calculator usable when a shared edition is unavailable. */ });
+        return () => { cancelled = true; };
+    }, []);
     const [lineQuery, setLineQuery] = useState('');
     const [wholeWord, setWholeWord] = useState(true);
     useEffect(() => setLineQuery(''), [text, corpusSelection]);

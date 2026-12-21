@@ -1,0 +1,59 @@
+.mam-panel { grid-column: 1/-1; min-width: 0; overflow-wrap: anywhere; }
+.mam-toggle { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; min-height: 46px; border: 1px solid #64748b80; border-radius: .7rem; padding: .6rem 1rem; font-weight: 700; }
+.mam-toggle[aria-expanded=true] { background: #3b82f61a; border-color: #3b82f6; }
+.mam-toggle small { display: inline-block; margin-inline-start: .5rem; }
+.mam-panel .mam-actions[hidden] { display: none; }
+.mam-edition, .mam-heading { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .75rem; }
+.mam-edition { margin-top: .5rem; }
+.mam-source { margin-top: 1rem; padding-block: .3rem; border-top: 1px solid #64748b50; }
+.mam-file-toggle { font-size: .85rem; padding: .4rem; text-decoration: underline; }
+.mam-filters input { background: transparent; border: 1px solid #64748b80; color: inherit; border-radius: .6rem; min-width: 0; width: min(100%,15rem); padding: .5rem .75rem; }
+.mam-findings { clear: both; }
+.mam-list small, .mam-link small { display: block; }
+.mam-passages > div { margin-top: .7rem; padding: .45rem .6rem; background: #8293aa10; border-inline-start: 3px solid #8293aa66; border-radius: .45rem; }
+.mam-passages .mam-here { border-color: #4384dc; background: #3b82f611; }
+.mam-heading button { font-weight: 600; text-decoration: underline; text-underline-offset: .18em; padding: .25rem; }
+.mam-heading small { background: #3b82f61a; padding-inline: .55rem; border-radius: 1rem; }
+.mam-quote { display: grid; width: 100%; text-align: start; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: baseline; gap: .4rem; padding: .32rem .25rem; border-radius: .4rem; }
+.mam-quote small { text-decoration: underline; text-underline-offset: .18em; }
+.mam-quote > span { font-size: 1.1rem; }
+.mam-quote mark { color: inherit; background: #dcaa284d; border-radius: .22rem; padding: .05em .16em; }
+@media (max-width: 550px) {
+    .mam-quote { grid-template-columns: 1fr; gap: .1rem; }
+    .mam-filters input { width: 100%; }
+}
+.mam-panel small { font-size: .875rem; font-weight: 400; opacity: .85; }
+#mam-local { padding: .35rem .25rem .15rem; }
+.mam-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .75rem; }
+.mam-actions button, .mam-list button {
+    border: 1px solid #64748b80;
+    border-radius: .6rem;
+    min-height: 40px;
+    padding: .45rem .8rem;
+    font-size: .9rem;
+}
+.mam-panel button:is(:hover, :focus-visible) { border-color: #3b82f6; background: #3b82f619; }
+.mam-panel button[aria-pressed=true] { border-color: #3b82f6; background: #3b82f628; font-weight: 700; }
+.mam-findings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.mam-list { position: relative; max-height: 10rem; overflow-y: auto; overscroll-behavior: contain; padding: .2rem; }
+.mam-list button { display: block; width: 100%; text-align: start; border-color: transparent; }
+.mam-findings article { min-width: 0; padding-inline: .3rem; line-height: 1.7; }
+.mam-findings h3 { font-size: 1.1rem; font-weight: 700; }
+.mam-findings summary { cursor: pointer; font-weight: 600; padding-block: .5rem; }
+.mam-findings details, .mam-link { border-top: 1px solid #64748b60; margin-top: .6rem; }
+.mam-findings p { white-space: pre-line; margin-block: .35rem; }
+.mam-permalink { display: inline-block; margin-inline-end: 1rem; padding-block: .4rem; text-decoration: underline; text-underline-offset: .2em; font-size: .9rem; }
+.mam-toggle { scroll-margin-top: 5rem; }
+.mam-panel .mam-passages { max-height: min(60vh, 42rem); overflow-y: auto; }
+.mam-link button { text-align: start; font-weight: 600; padding-block: .45rem; text-decoration: underline; }
+@media (min-width: 850px) {
+    .mam-findings { grid-template-columns: minmax(14rem, 31%) minmax(0, 1fr); }
+    .mam-list { max-height: 25rem; }
+}
+
+.mam-address { font-size: .8rem; display: flex; flex-wrap: wrap; gap: 0 .65rem; }
+.mam-quote small:has(.mam-address) { text-decoration: none; }
+.mam-quote small:has(.mam-address) > bdi { font-weight: 600; }
+@media (max-width: 550px) {
+    .mam-quote small { display: flex; flex-wrap: wrap; gap: 0 .65rem; }
+}

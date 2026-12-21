@@ -4,6 +4,8 @@ Aleph Efes is Edan-David Eyon’s calculator and research project on the consona
 
 ## Open Aleph Efes
 
+In the Tanakh reader, open **Textual findings · MAM** below the selected section. Choose a passage to highlight its exact spelling, compare sections, or browse [all 166 occurrences of וירא by book](https://aleph-efes.vercel.app/?mam=VYR01.genesis-0001.28). Each published finding has a direct link, such as [אשת אוריה in two sections](https://aleph-efes.vercel.app/?mam=URIAH125.samuel-0247.36). Measurements use the consonantal MAM text. The optional local file stays on the device.
+
 [עברית](https://aleph-efes.vercel.app/?lang=he) · [English](https://aleph-efes.vercel.app/?lang=en)
 
 Paste Hebrew text or open a Tanakh book, section or range. The five shortcuts set א to −2, −1, 0, 1 or 2. Open **±20** beside them to try any integer from −20 to 20. The slider sets the starting value of א directly. Release it to recalculate the text. **Details** shows each word’s units, tens, hundreds and digital root. **Inspect word** finds its occurrences.
