@@ -29,6 +29,7 @@ test('one foldable text overview shares display filters across analysis views', 
     await disclosure.click();
     await expect(root).toHaveAttribute('aria-pressed', 'false');
     await page.getByRole('button', { name: 'Research', exact: true }).click();
+    await page.getByRole('button', { name: 'Testing tools', exact: true }).click();
     await expect(filters).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Digital roots', exact: true })).toBeVisible();
 });

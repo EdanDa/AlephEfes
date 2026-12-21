@@ -6,6 +6,7 @@ for (const [lang, width] of [['he', 360], ['en', 1100]]) {
         await page.setViewportSize({ width, height: 850 });
         await page.goto('/?lang=' + lang);
         await page.getByRole('button', { name: he ? 'מחקר' : 'Research', exact: true }).click();
+        await page.getByRole('button', { name: he ? 'כלי בדיקה' : 'Testing tools', exact: true }).click();
         await page.getByRole('button', { name: he ? 'מקרי בוחן' : 'Case studies', exact: true }).click();
         const study = page.getByRole('combobox', { name: he ? 'מקרה בוחן' : 'Case study', exact: true });
         await expect(study.locator('option')).toHaveCount(7);

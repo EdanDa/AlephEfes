@@ -1,4 +1,3 @@
-import MamPanel from './MamPanel.jsx';
 import { t } from '../i18n/locale.js';
 import useLanguage, { BilingualLabel } from '../i18n/LanguageContext.jsx';
 import { Fragment, lazy, Suspense, memo, useEffect, useMemo, useRef, useState } from 'react';
@@ -31,7 +30,7 @@ function sectionOptionLabel(section) {
     return t`פרשיה ${section.ordinal} · ${locatorRangeLabel(section.locators)}`;
 }
 
-const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSelect, onOpen }) => {
+const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSelect, onOpen, onResearch }) => {
     useLanguage();
     const [manifest, setManifest] = useState(null);
     const [selectedDivision, setSelectedDivision] = useState('torah');
@@ -338,12 +337,9 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
                                 ) : readingText)}
                             </div>
                             <div className="tanakh-actions mt-4">
-                                {searchHit?.mamKey && <button type="button" onClick={() => {
-                                    const control = document.querySelector('.mam-toggle');
-                                    if (control?.getAttribute('aria-expanded') === 'false') control.click();
-                                    control?.focus({ preventScroll: true });
-                                    control?.scrollIntoView({ block: 'start' });
-                                }}>{t('חזרה לממצא')}</button>}
+                                <button type="button" onClick={() => onResearch(searchHit?.mamKey ? null : {
+                                    bookSlug: selectedBook.slug, ordinal: activeSelection.startOrdinal, endOrdinal: activeSelection.endOrdinal,
+                                })}>{searchHit?.mamKey ? t('חזרה לממצא') : t('לממצאים במחקר')}</button>
                                 {containingSong && !fullSong && <button type="button" onClick={() => onOpen(containingSong)}>
                                     <SongLabel song={containingSong} openAction />
                                 </button>}
@@ -369,7 +365,6 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
                                 </Suspense>}
                             </div>
                         </div>
-                        <MamPanel manifest={manifest} selection={activeSelection} initialKey={initialHit?.mamKey} published={initialHit?.published} onOpen={onOpen} />
                     </div>
                 )}
 

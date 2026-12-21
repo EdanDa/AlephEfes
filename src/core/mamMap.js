@@ -1,6 +1,3 @@
-// The private offline map embeds one JSON payload. Never mount or execute its HTML.
-const DATA_TAG = '<script type="application/json" id="data">';
-
 function check(ok) {
     if (!ok) throw new Error('Invalid MAM map');
 }
@@ -50,71 +47,14 @@ export function parseMamFindings(data, manifest) {
     return { byId, cards, published: true };
 }
 
-export function parseMamMap(html, manifest) {
-    const start = html.indexOf(DATA_TAG);
-    const end = html.indexOf('</script>', start + DATA_TAG.length);
-    check(start >= 0 && end > start);
-    const { edition, units, claims, edges } = JSON.parse(html.slice(start + DATA_TAG.length, end));
-    check(Array.isArray(units) && units.length === manifest.statistics.sections);
-    check(claims && typeof claims === 'object' && !Array.isArray(claims) && Array.isArray(edges));
-
-    // Old exports mix working hypotheses and findings in the same collection.
-    if (edition !== 'mam-reader-1') throw new Error('Reader edition required', { cause: 'edition' });
-    const byId = new Map();
-    const sections = [];
-    for (const book of manifest.divisions.flatMap(division => division.books)) {
-        for (let ordinal = 1; ordinal <= book.sections; ordinal++) {
-            const unit = units[sections.length];
-            const id = book.slug + '-' + String(ordinal).padStart(4, '0');
-            check(unit?.id === id && typeof unit.text === 'string' && unit.text.length > 0);
-            const section = { id, book, ordinal, index: sections.length, text: unit.text, keys: [] };
-            sections.push(section);
-            byId.set(id, section);
-        }
-    }
-
-    const cards = new Map();
-    for (const [key, claim] of Object.entries(claims)) {
-        check(claim.key === key && key && Array.isArray(claim.units) && claim.units.length && claim.points);
-        check(['title', 'body'].every(field => typeof claim[field] === 'string' && claim[field].trim()));
-        check(new Set(claim.units).size === claim.units.length);
-        const anchors = claim.units.map(index => {
-            check(Number.isInteger(index) && sections[index]);
-            const section = sections[index];
-            const words = section.text.split(' ');
-            const points = claim.points[index];
-            check(Array.isArray(points) && points.length && points.every((n, i) =>
-                Number.isInteger(n) && n > (points[i - 1] ?? 0) && n <= words.length));
-            section.keys.push(key);
-            const passages = points.map(n => ({
-                n, before: words.slice(Math.max(0, n - 5), n - 1).join(' '),
-                word: words[n - 1], after: words.slice(n, n + 4).join(' '),
-            }));
-            return { id: section.id, book: section.book, ordinal: section.ordinal, index, passages };
-        });
-        const search = searchText(claim.title, claim.body, anchors);
-        cards.set(key, { key, title: claim.title, body: claim.body, anchors, search, links: [] });
-    }
-    for (const [a, b] of edges) {
-        check(cards.has(a) && cards.has(b));
-        cards.get(a).links.push(b);
-        cards.get(b).links.push(a);
-    }
-    for (const unit of sections) unit.keys.sort((a, b) =>
-        claims[a].points[unit.index][0] - claims[b].points[unit.index][0] ||
-        claims[a].title.localeCompare(claims[b].title, 'he'));
-    for (const card of cards.values()) card.links.sort((a, b) =>
-        cards.get(a).anchors[0].index - cards.get(b).anchors[0].index);
-    return { byId, cards };
-}
-
 export function matchesMamSection(map, section) {
     const unit = map.byId.get(section?.id);
     if (!unit) return false;
-    if (unit.text !== undefined) return unit.text === section.calculationText;
     if (!unit.checks.length) return true;
     const words = section.calculationText.split(' ');
-    return unit.checks.every(({ n, word, before, after }) => {
+    return unit.checks.every(({ n, word, before, after, back, first, length, letters }) => {
+        if (length !== undefined && (length !== words.length || letters !== section.calculationText.length - words.length + 1 ||
+            back !== words.length - n + 1 || first !== words.slice(0, n - 1).join('').length + 1)) return false;
         if (words[n - 1] !== word) return false;
         const start = n - 1 - (before ? before.split(' ').length : 0);
         const end = n + (after ? after.split(' ').length : 0);

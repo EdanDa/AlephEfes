@@ -6,6 +6,7 @@ test('a creation transition opens both sections and keeps the search available',
     await page.getByRole('button', { name: 'Details', exact: true }).click();
     await page.getByRole('button', { name: 'Words', exact: true }).click();
     await page.getByRole('button', { name: 'Research', exact: true }).click();
+    await page.getByRole('button', { name: 'Testing tools', exact: true }).click();
     const search = page.getByRole('search');
     await search.getByRole('searchbox').fill('יום אחד ויאמר אלהים');
     const result = search.getByRole('button', { name: /Genesis · Sections 1–2/ });

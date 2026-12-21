@@ -1,218 +1,264 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadVerifiedCorpusFile } from '../core/corpusData.js';
-import { matchesMamSection, parseMamFindings, selectionFindings } from '../core/mamMap.js';
-import useMamFile from '../hooks/useMamFile.js';
-import useLanguage, { BilingualLabel } from '../i18n/LanguageContext.jsx';
+import { loadMamFindings } from '../core/mamLink.js';
+import { matchesMamSection } from '../core/mamMap.js';
+import { buildLetterTable } from '../core/analysisCore.js';
+import { modeForOrigin, modeLabel } from '../core/analysisModes.js';
+import useLanguage from '../i18n/LanguageContext.jsx';
 import { t } from '../i18n/locale.js';
 import './mamPanel.css';
 
-function useBundledFindings(manifest, enabled) {
-    const [result, setResult] = useState(null);
-    const current = result?.manifest === manifest ? result : null;
-    useEffect(() => {
-        if (!enabled || current) return;
-        let cancelled = false;
-        import('../data/mamFindings.json').then(({ default: data }) => {
-            if (!cancelled) setResult({ manifest, map: parseMamFindings(data, manifest) });
-        }).catch(() => {
-            if (!cancelled) setResult({ manifest, error: true });
-        });
-        return () => { cancelled = true; };
-    }, [manifest, enabled, current]);
-    return { map: current?.map, error: current?.error, retry: () => setResult(null) };
+const collections = [
+    ['findings', 'ממצאים'],
+    ['CMW', 'מרכז ומניין מילים'],
+    ['CML', 'מרכז ומניין אותיות'],
+    ['VYR', 'מופעי וירא'],
+];
+const tables = [-2, -1, 0, 1, 2].map(d => {
+    const mode = modeForOrigin(d);
+    return [modeLabel(mode), buildLetterTable(mode)];
+});
+const category = key => key?.match(/^(CMW|CML|VYR)\d{2}$/)?.[1] ?? 'findings';
+const address = a => t(a.book.name) + ' ' + a.ordinal;
+const empty = { term: '', book: '', start: '', end: '', across: false, key: '', section: '', n: 0, kind: 'findings' };
+
+function initialFilters(hit) {
+    if (hit?.mamKey) return { ...empty, key: hit.mamKey, section: hit.sectionId, n: hit.position, kind: category(hit.mamKey) };
+    if (hit?.bookSlug) return { ...empty, book: hit.bookSlug, start: hit.ordinal, end: hit.endOrdinal };
+    return empty;
 }
 
-function PassageRows({ card, onOpen, selection, map }) {
-    const pending = useRef(null);
-    const [error, setError] = useState('');
-    useEffect(() => () => { pending.current = null; }, [map]);
+function Measures({ point, kind, compare, setCompare }) {
+    const origin = kind === 'CMW' ? point.length : kind === 'CML' ? point.letters : null;
+    const rendered = tables.filter((_, i) => compare || i === 2);
+    return <div className="mam-measure">
+        <div className="mam-metric-head">
+            <strong dir="rtl" lang="he">{point.word}</strong>
+            <button type="button" aria-expanded={compare} onClick={() => setCompare(!compare)}>
+                {compare ? t('הצג רק א=0') : t('השוואת חמישה מיפויים')}
+            </button>
+        </div>
+        <table>
+            <thead><tr><th>{t('מיפוי')}</th><th>{t('יחידות')}</th><th>{t('עשרות')}</th><th>{t('מאות')}</th></tr></thead>
+            <tbody>{rendered.map(([label, table]) => <tr key={label}>
+                <th scope="row"><bdi dir="ltr">א=<bdi dir="ltr">{label.slice(2)}</bdi></bdi></th>
+                {['u', 't', 'h'].map(layer => {
+                    const sum = [...point.word].reduce((s, ch) => s + table.get(ch)[layer], 0);
+                    return <td key={layer} className={origin === sum && label === 'א=0' ? 'mam-equal' : ''}>{sum}</td>;
+                })}
+            </tr>)}</tbody>
+        </table>
+    </div>;
+}
 
-    async function open({ book, ordinal, id }, n) {
-        const target = { published: map.published, bookSlug: book.slug, ordinal, endOrdinal: ordinal, mamKey: card.key,
-            sectionId: id, position: n, endPosition: n };
-        pending.current = target;
-        setError('');
-        // The selected chapters are already checked. Verify a distant anchor
-        // against its own book before asking the reader to highlight it.
-        if (!selection.has(id)) {
-            try {
-                const data = await loadVerifiedCorpusFile(book.file);
-                if (pending.current !== target) return;
-                const section = data.sections[ordinal - 1];
-                if (section?.id !== id || !matchesMamSection(map, section)) {
-                    setError(t('מיקום המילה אינו תואם לכתיב בפרשייה.'));
-                    return;
-                }
-            } catch {
-                if (pending.current === target) setError(t('טעינת הפרשייה נכשלה. אפשר לנסות שוב.'));
+function Evidence({ anchor, point, card, kind, map, choosePoint, onOpen, language }) {
+    const [compare, setCompare] = useState(false);
+    const [status, setStatus] = useState('');
+    const active = useRef(null);
+    useEffect(() => {
+        setStatus('');
+        return () => { active.current = null; };
+    }, [point]);
+
+    async function open() {
+        const { id, ordinal, book } = anchor;
+        active.current = point;
+        setStatus('loading');
+        try {
+            const section = (await loadVerifiedCorpusFile(book.file)).sections[ordinal - 1];
+            if (active.current !== point) return;
+            if (section?.id !== id || !matchesMamSection(map, section)) {
+                setStatus('mismatch');
                 return;
             }
+            setStatus('');
+            onOpen({ bookSlug: book.slug, ordinal, endOrdinal: ordinal, mamKey: card.key,
+                sectionId: id, position: point.n, endPosition: point.n, published: true });
+        } catch {
+            if (active.current === point) setStatus('error');
         }
-        onOpen(target);
     }
 
-    return <div className="mam-passages">
-        {[...card.anchors].sort((a, b) => Number(selection.has(b.id)) - Number(selection.has(a.id))).map(anchor => {
-            const { id, book, ordinal, passages } = anchor;
-            const here = selection.has(id);
-            return <div key={id} className={here ? 'mam-here' : ''}>
-                <div className="mam-heading">
-                    <button type="button" onClick={() => open(anchor, passages[0].n)}>
-                        <bdi>{t(book.name)} {ordinal}</bdi>
-                    </button>
-                    {here && <small>{t('בבחירה הנוכחית')}</small>}
-                </div>
-                {passages.map(({ n, word, before, after, back, first }) => <button type="button"
-                    className="mam-quote" key={n} onClick={() => open(anchor, n)}
-                    aria-label={t`הצג את ${word} במילה ${n} · ${t(book.name)} ${ordinal}`}>
-                    <small><bdi>{t`מילה ${n}`}</bdi>
-                        {back && <span className="mam-address"><bdi>{t`${back} מהסוף`}</bdi>
-                            <bdi>{t`אות ${first}`}</bdi></span>}
-                    </small>
-                    <span>{before} <mark>{word}</mark> {after}</span>
-                </button>)}
-            </div>;
-        })}
-        {error && <p role="alert">{error}</p>}
+    const link = '?mam=' + card.key + '.' + anchor.id + '.' + point.n + (language === 'en' ? '&lang=en' : '');
+    return <div className="mam-evidence">
+        <div className="mam-metric-head">
+            <strong>{address(anchor)}</strong>
+            <span>{t('{0} מילים · {1} אותיות', point.length, point.letters)}</span>
+        </div>
+        {anchor.passages.length > 1 && <div className="mam-choices" dir="rtl" lang="he">
+            {anchor.passages.map(p => <button type="button" key={p.n} aria-pressed={p === point}
+                onClick={() => choosePoint(anchor, p)}>{p.n} · {p.word}</button>)}
+        </div>}
+        <blockquote dir="rtl" lang="he">
+            {point.before} <mark>{point.word}</mark> {point.after}
+        </blockquote>
+        <div className="mam-coordinate">
+            <span>{t('מילה {0} מתוך {1}', point.n, point.length)}</span>
+            <span>{t('{0} מהסוף', point.back)}</span>
+            <span>{t('אותיות {0}–{1}', '\u2066' + point.first, (point.first + point.word.length - 1) + '\u2069')}</span>
+        </div>
+        <Measures {...{ point, kind, compare, setCompare }} />
+        <div className="mam-actions">
+            <button type="button" className="mam-primary" onClick={open} disabled={status === 'loading'}>
+                {t('פתח בפרשייה')}
+            </button>
+            <a href={link} target="_blank" rel="noopener noreferrer">{t('קישור לממצא')} ↗</a>
+        </div>
+        {status === 'mismatch' && <p role="alert">{t('מיקום המילה אינו תואם לכתיב בפרשייה.')}</p>}
+        {status === 'error' && <p role="alert">{t('טעינת הפרשייה נכשלה. אפשר לנסות שוב.')}</p>}
     </div>;
 }
 
-function Findings({ map, selection, selected, initialKey, onOpen }) {
-    const [scope, setScope] = useState('here');
-    const [query, setQuery] = useState('');
-    const [choice, setChoice] = useState(initialKey);
+function Reader({ map, books, hit, onOpen, selection }) {
+    const language = useLanguage();
+    const [filters, setFilters] = useState(() => initialFilters(hit));
+    const [trail, setTrail] = useState([]);
     const list = useRef(null);
-    const localIds = useMemo(() => new Set(selection.sections.map(s => s.id)), [selection]);
-    const all = useMemo(() => [...map.cards.keys()], [map]);
-    const parallels = useMemo(() => all.filter(key => map.cards.get(key).anchors.length > 1), [map, all]);
-    const spellings = useMemo(() => map.published ? all.filter(k => /^VYR[0-9]+$/.test(k)) : [], [map, all]);
-    const source = scope === 'index' ? spellings : scope === 'here' ? selected : scope === 'parallel' ? parallels : all;
-    const words = query.trim().split(/\s+/).filter(Boolean);
-    const keys = words.length ? source.filter(k => words.every(w => map.cards.get(k).search.includes(w))) : source;
-    const card = map.cards.get(keys.includes(choice) ? choice : keys[0]);
-    const location = card?.anchors.find(a => localIds.has(a.id)) ?? card?.anchors[0];
+    const article = useRef(null);
+    const heading = useRef(null);
+    const { kind, term, book, start, end, across } = filters;
+    const selectedBook = books.find(b => b.slug === book);
+    const results = useMemo(() => {
+        const tokens = term.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const entries = [];
+        for (const c of map.cards.values()) {
+            if (category(c.key) !== kind || (across && c.anchors.length < 2)) continue;
+            const anchors = c.anchors.filter(a => !book || (a.book.slug === book &&
+                (!start || (a.ordinal >= Number(start) && a.ordinal <= Number(end || start)))));
+            if (!anchors.length) continue;
+            const search = c.search.toLowerCase();
+            if (!tokens.every(token => search.includes(token))) continue;
+            const first = anchors.reduce((a, b) => a.index < b.index ? a : b);
+            entries.push({ c, first, anchors });
+        }
+        return entries.sort((a,b) => a.first.index - b.first.index || a.first.passages[0].n - b.first.passages[0].n);
+    }, [map, kind, book, start, end, across, term]);
+    const chosen = results.find(r => r.c.key === filters.key) ?? results[0];
+    const card = chosen?.c;
+    const anchor = card?.anchors.find(a => a.id === filters.section) ?? chosen?.first;
+    const point = anchor?.passages.find(p => p.n === filters.n) ?? anchor?.passages[0];
+    const count = results.reduce((s, r) => s + r.anchors.reduce((n, a) => n + (kind === 'VYR' ? a.passages.length : 1), 0), 0);
 
-    function changeScope(next) {
-        setQuery('');
-        setScope(next);
+    useEffect(() => {
+        const item = list.current?.querySelector('[aria-pressed="true"]');
+        if (!item) return;
+        const box = list.current;
+        if (item.offsetTop < box.scrollTop || item.offsetTop + item.offsetHeight > box.scrollTop + box.clientHeight) {
+            box.scrollTop = Math.max(0, item.offsetTop - box.clientHeight / 3);
+        }
+    }, [card, kind, book, start, end, term, across]);
+
+    useEffect(() => {
+        if (!hit?.mamKey) return;
+        const frame = requestAnimationFrame(() => {
+            if (window.innerWidth <= 760) article.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+            else heading.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [hit]);
+
+    function reset(change) {
+        setTrail([]);
+        setFilters({ ...filters, section: '', key: '', n: 0, ...change });
+        if (list.current) list.current.scrollTop = 0;
+    }
+    function reveal() {
+        requestAnimationFrame(() => {
+            const node = article.current;
+            if (!node) return;
+            const top = node.getBoundingClientRect().top;
+            if (top < 0 || top > window.innerHeight * .48) node.scrollIntoView({ block: 'start' });
+            node.focus({ preventScroll: true });
+        });
     }
     function follow(key) {
-        if (!source.includes(key)) changeScope('all');
-        else setQuery('');
-        setChoice(key);
+        setTrail([...trail, { ...filters, key: card.key, section: anchor.id, n: point.n }]);
+        const related = map.cards.get(key);
+        const same = related.anchors.find(a => a.id === anchor.id);
+        setFilters({ ...empty, key, kind: category(key), section: same?.id ?? '', n: same ? point.n : 0 });
+        reveal();
     }
-    useEffect(() => {
-        const button = list.current?.querySelector('[aria-pressed="true"]');
-        if (button) list.current.scrollTop = button.offsetTop - list.current.clientHeight / 3;
-    }, [card, scope, query]);
-
-    return <>
-        <div className="mam-actions mam-filters">
-            <button type="button" aria-pressed={scope === 'here'} onClick={() => changeScope('here')}>{t`בבחירה (${selected.length})`}</button>
-            <button type="button" aria-pressed={scope === 'parallel'} onClick={() => changeScope('parallel')}>{t`בכמה פרשיות (${parallels.length})`}</button>
-            <button type="button" aria-pressed={scope === 'all'} onClick={() => changeScope('all')}>{t`כל המקרים (${all.length})`}</button>
-            {!!spellings.length && <button type="button" aria-pressed={scope === 'index'}
-                onClick={() => changeScope('index')}>{t('מופעי וירא לפי ספר')}</button>}
-            <input type="search" dir="auto" value={query} onChange={event => setQuery(event.target.value)}
-                aria-label={t('סינון המקרים')} placeholder={t('מילה, ספר או מספר')} />
-            {words.length > 0 && <small role="status">{t`מציג ${keys.length} מתוך ${source.length}`}</small>}
+    function choosePoint(a, p) {
+        setFilters({ ...filters, key: card.key, section: a.id, n: p.n });
+    }
+    return <section className="mam-panel" aria-label={t('ממצאים לפי נוסח MAM')}>
+        <div className="mam-heading" ref={heading}>
+            <h2>{t('ממצאים לפי נוסח MAM')}</h2>
+            {selection && <button type="button" onClick={() => reset({ ...empty, book: selection.bookSlug,
+                start: selection.startSectionOrdinal, end: selection.endSectionOrdinal })}>{t('בבחירה הנוכחית')}</button>}
         </div>
-        {!card ? <p>{words.length ? t('לא נמצאו מקרים מתאימים.') : t('אין ממצאים המשויכים ישירות לבחירה הזאת.')}</p> :
-            <div className="mam-findings">
+        <div className="mam-collections">
+            {collections.map(([k, name]) => <button key={k} type="button" aria-pressed={kind === k}
+                onClick={() => reset({ kind: k, term: '', across: false })}>{t(name)}</button>)}
+        </div>
+        <div className="mam-filters">
+            <input type="search" aria-label={t('סינון המקרים')} placeholder={t('מילה, ספר או מספר')}
+                value={term} onChange={e => reset({ term: e.target.value })} />
+            <select aria-label={t('בחירת ספר')} value={book} onChange={e => reset({ book: e.target.value, start: '', end: '' })}>
+                <option value="">{t('כל הספרים')}</option>
+                {books.map(b => <option key={b.slug} value={b.slug}>{t(b.name)}</option>)}
+            </select>
+            {selectedBook && <input className="mam-section-number" type="number" min={1} max={selectedBook.sections}
+                aria-label={t('מספר פרשייה')} placeholder={t('פרשייה')} value={start}
+                onChange={e => reset({ start: e.target.value, end: '' })} />}
+            {end && start !== end ? <span>{t('עד {0}', end)}</span> : null}
+            {kind === 'findings' && <button type="button" aria-pressed={across} onClick={() => reset({ across: !across })}>
+                {t('השוואות בין פרשיות')}
+            </button>}
+            {(term || book || across) && <button type="button" onClick={() => reset({ ...empty, kind })}>{t('נקה סינון')}</button>}
+        </div>
+        <div className="mam-layout">
+            <div className="mam-browser">
+                <div className="mam-summary" role="status">{kind === 'findings' ? t('{0} ממצאים', results.length) :
+                    kind === 'VYR' ? t('{0} מופעים', count) : t('{0} פרשיות', count)}</div>
                 <div className="mam-list" ref={list} dir="rtl" lang="he">
-                    {keys.map(k => {
-                        const item = map.cards.get(k);
-                        const a = scope === 'here' ? item.anchors.find(anchor => localIds.has(anchor.id)) : item.anchors[0];
-                        return <button key={k} type="button" aria-pressed={k === card.key}
-                            onClick={() => setChoice(k)}>
-                            <small><bdi>{t(a.book.name)} {a.ordinal} · {t`מילה ${a.passages[0].n}`}</bdi></small>
-                            {item.title}
-                        </button>;
-                    })}
+                    {results.map(({ c, first }) => <button type="button" key={c.key} aria-pressed={c === card}
+                        onClick={() => { setFilters({ ...filters, key: c.key, section: first.id, n: 0 }); setTrail([]); reveal(); }}>
+                        <small>{first.book.name} {first.ordinal}{c.anchors.length > 1 ? '  ·  +' + (c.anchors.length - 1) : ''}</small>
+                        <span>{c.title}</span>
+                    </button>)}
                 </div>
-                <article dir="rtl" lang="he" key={card.key}>
-                    <h3>{card.title}</h3>
-                    <p>{card.body}</p>
-                    {map.published && <a className="mam-permalink" target="_blank" rel="noopener noreferrer"
-                        href={'?mam=' + card.key + '.' + location.id + '.' + location.passages[0].n}>
-                        {t('קישור לממצא')} ↗
-                    </a>}
-                    <small>{t('מיקומי המילים בפרשייה נספרים מאחת. שלשות הערכים בסדר יחידות, עשרות ומאות.')}</small>
-                    <PassageRows card={card} selection={localIds} onOpen={onOpen} map={map} />
-                    {!!card.links.length && <details>
-                        <summary>{t`מקרים קשורים (${card.links.length})`}</summary>
-                        {card.links.map(k => <div className="mam-link" key={k}>
-                            <button type="button" onClick={() => follow(k)}>{map.cards.get(k).title}</button>
-                            <small>{map.cards.get(k).anchors.map(a => t(a.book.name) + ' ' + a.ordinal).join(' · ')}</small>
-                        </div>)}
-                    </details>}
-                </article>
-            </div>}
-    </>;
+            </div>
+            {!card ? <div className="mam-empty"><p>{t('לא נמצאו מקרים מתאימים.')}</p>
+                <button type="button" onClick={() => reset(empty)}>{t('לכל הממצאים')}</button></div> :
+                <article className="mam-study" tabIndex={-1} ref={article}>
+                    <button type="button" className="mam-back-list" onClick={() => {
+                        heading.current?.scrollIntoView({ block: 'start' });
+                        list.current?.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
+                    }}>{t('לרשימת הממצאים')} ↑</button>
+                    {trail.length > 0 && <button type="button" onClick={() => {
+                        setFilters(trail.at(-1)); setTrail(trail.slice(0, -1)); reveal();
+                    }}>{t('חזרה לממצא')}</button>}
+                    <h3 dir="rtl" lang="he">{card.title}</h3>
+                    <p dir="rtl" lang="he">{card.body}</p>
+                    {card.anchors.length > 1 && <div className="mam-choices" aria-label={t('פרשיות')}>
+                        {card.anchors.map(a => <button key={a.id} type="button" aria-pressed={a === anchor}
+                            onClick={() => choosePoint(a, a.passages[0])}>{address(a)}</button>)}
+                    </div>}
+                    <Evidence key={card.key} {...{ anchor, point, card, kind, map, choosePoint, onOpen, language }} />
+                    <small>{t('המיקומים כאן נספרים מאחת בכל פרשייה. ההשוואה אינה משנה את המיפוי במחשבון.')}</small>
+                    {card.links.length > 0 && <div className="mam-related">
+                        <h4>{t('מקרים קשורים ({0})', card.links.length)}</h4>
+                        {card.links.map(key => <button key={key} type="button" dir="rtl" lang="he"
+                            onClick={() => follow(key)}>{map.cards.get(key).title}</button>)}
+                    </div>}
+                </article>}
+        </div>
+    </section>;
 }
 
-export default function MamPanel({ manifest, selection, initialKey, published, onOpen }) {
-    const language = useLanguage();
-    const file = useMamFile(manifest);
-    const input = useRef(null);
-    const [showFile, setShowFile] = useState(false);
-    const [open, setOpen] = useState(Boolean(initialKey));
-    const { handle, needsAccess } = file;
-    const privateMap = published && !showFile ? null : file.map;
-    const builtin = useBundledFindings(manifest, open && !privateMap);
-    const map = privateMap || builtin.map;
-    const selected = useMemo(() => map && selectionFindings(map, selection), [map, selection]);
-    const book = map?.byId.get(selection.sections[0].id)?.book;
-    const range = selection.startOrdinal === selection.endOrdinal ? selection.startOrdinal :
-        selection.startOrdinal + '–' + selection.endOrdinal;
-    return <div className="mam-panel">
-        <button type="button" className="mam-toggle" aria-controls="mam-local" aria-expanded={open}
-            onClick={() => setOpen(!open)}>
-            <span className="mam-toggle-label">
-                <BilingualLabel message="ממצאים בטקסט · MAM" />
-                {selected && <small><BilingualLabel message="בבחירה ({0})" values={[selected.length]} /></small>}
-            </span>
-            <span aria-hidden="true">{open ? '−' : '+'}</span>
-        </button>
-        <div id="mam-local" hidden={!open}>
-            {map && <div className="mam-edition">
-                <strong>{book && <bdi>{t(book.name)} <bdi dir="ltr">{range}</bdi></bdi>}</strong>
-                <small>{privateMap ? t('מפה מקומית') : t('ממצאים לפי נוסח MAM')}</small>
-            </div>}
-            {open && !map && (builtin.error ? <div className="mam-actions" role="alert">
-                {t('לא ניתן לטעון את הממצאים לגרסת המקרא הנוכחית.')}
-                <button type="button" onClick={builtin.retry}>{t('נסה שוב')}</button>
-            </div> : <p role="status">{t('טוען ממצאים…')}</p>)}
-            {map && !selected && <p role="alert">{t('כתיב הפרשיות במפה שונה מהכתיב שנבחר. הממצאים הוסתרו.')}</p>}
-            {open && selected && <Findings key={Boolean(privateMap) + ':' + selection.sections[0].id + ':' + selection.endOrdinal}
-                map={map} selection={selection} selected={selected} initialKey={initialKey} onOpen={onOpen} />}
-            <div className="mam-source">
-            <input type="file" accept=".html,text/html" hidden ref={input} onChange={event => {
-                const picked = event.target.files[0];
-                if (picked) file.importFile(picked);
-                event.target.value = '';
-            }} />
-            {privateMap && !needsAccess && <button type="button" className="mam-file-toggle"
-                aria-expanded={showFile} onClick={() => setShowFile(!showFile)}>{t('קובץ המפה')}</button>}
-            <div className="mam-actions" hidden={!!privateMap && !needsAccess && !showFile}>
-                <button type="button" onClick={() => file.connect(input.current)}>
-                    {privateMap || handle ? t('בחר קובץ אחר') : t('חבר את MAM.html')}
-                </button>
-                {handle && <button type="button" onClick={file.refresh}>
-                    {needsAccess ? t('אשר קריאה מחדש') : t('בדוק עדכונים')}
-                </button>}
-                {(handle || privateMap || file.error === 'forget') && <button type="button" onClick={file.disconnect}>{t('נתק מפה')}</button>}
-                {privateMap ? <small>{t`עודכן בקובץ ${new Date(file.lastModified).toLocaleString(language)}`}</small> :
-                    <small>{t('אפשר להציג מפה מקומית במקום הממצאים המובנים. הקובץ נשאר במכשיר.')}</small>}
-            </div>
-            {needsAccess && <p role="status">{t('הדפדפן מבקש אישור כדי לקרוא שוב את המפה.')}</p>}
-            {privateMap && showFile && !needsAccess && <small>{handle ? t('המפה מתעדכנת אוטומטית כשהתנ״ך פתוח.') :
-                t('כדי לעדכן את המפה בדפדפן זה יש לבחור שוב בקובץ.')}</small>}
-            {file.sessionOnly && <p>{t('הקישור זמין בלשונית זו בלבד.')}</p>}
-            {file.error && <p role="alert">{file.error === 'forget' ? t('לא ניתן למחוק את הקישור השמור. נסו לנתק שוב.') :
-                file.error === 'edition' ? t('בקובץ הזה אין מהדורת ממצאים ערוכה. בחרו את קובץ MAM.html העדכני.') :
-                privateMap ? t('העדכון נכשל. מוצגת הגרסה התקינה האחרונה.') : t('לא ניתן לקרוא את מפת המחקר. בדקו שבחרתם בקובץ MAM.html תקין.')}</p>}
-            </div>
-        </div>
-    </div>;
+export default function MamPanel(props) {
+    useLanguage();
+    const [data, setData] = useState(null);
+    useEffect(() => {
+        if (data) return;
+        let cancelled = false;
+        loadMamFindings().then(result => {
+            if (!cancelled) setData(result);
+        }).catch(() => { if (!cancelled) setData({ error: true }); });
+        return () => { cancelled = true; };
+    }, [data]);
+    if (data?.error) return <div role="alert">{t('לא ניתן לטעון את הממצאים לגרסת המקרא הנוכחית.')}
+        <button type="button" onClick={() => setData(null)}>{t('נסה שוב')}</button></div>;
+    return data ? <Reader {...data} {...props} /> : <p role="status">{t('טוען ממצאים…')}</p>;
 }

@@ -1,3 +1,5 @@
+import MamPanel from './components/MamPanel.jsx';
+import { resolveMamLink } from './core/mamLink.js';
 import MappingControls from './components/MappingControls.jsx';
 import { modeLabel, modeStarts } from './core/analysisModes.js';
 import TanakhNavigator from './components/TanakhNavigator.jsx';
@@ -1211,15 +1213,8 @@ const App = () => {
         hasExplicitThemeChoice, isPending, corpusSelection, isAnalysisStale, analysisError, retryAnalysis
     } = state;
     const [tanakhPanel, setTanakhPanel] = useState(null);
-    useEffect(() => {
-        const address = new URLSearchParams(window.location.search).get('mam');
-        if (!address) return;
-        let cancelled = false;
-        import('./core/mamLink.js').then(m => m.resolveMamLink(address)).then(hit => {
-            if (!cancelled && hit) setTanakhPanel(current => current ?? { key: 0, hit });
-        }).catch(() => { /* Keep the calculator usable when a shared edition is unavailable. */ });
-        return () => { cancelled = true; };
-    }, []);
+    const [researchTools, setResearchTools] = useState(false);
+    const [researchTarget, setResearchTarget] = useState({ serial: 0, hit: null });
     const [lineQuery, setLineQuery] = useState('');
     const [wholeWord, setWholeWord] = useState(true);
     useEffect(() => setLineQuery(''), [text, corpusSelection]);
@@ -1700,9 +1695,29 @@ const App = () => {
         if (newView === 'research') setResearchVisited(true);
         dispatch({ type: 'SET_VIEW', payload: newView });
         requestAnimationFrame(() => {
-            viewContentTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            const target = newView === 'research' ? document.querySelector('.research-switch') : null;
+            (target ?? viewContentTopRef.current)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
     }, [dispatch]);
+    const showFindings = useCallback((hit) => {
+        setResearchTools(false);
+        setTanakhPanel(null);
+        if (hit) setResearchTarget(old => ({ serial: old.serial + 1, hit }));
+        handleViewChange('research');
+    }, [handleViewChange]);
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const address = params.get('mam');
+        if (!address) {
+            if (params.get('research') === '1') showFindings(null);
+            return;
+        }
+        let cancelled = false;
+        resolveMamLink(address).then(hit => {
+            if (!cancelled && hit) showFindings(hit);
+        }).catch(() => { /* Leave the calculator available if the edition cannot be verified. */ });
+        return () => { cancelled = true; };
+    }, [showFindings]);
     const unpinOnBackgroundClick = useCallback((e) => { if (e.target === e.currentTarget) { e.stopPropagation(); dispatch({ type: 'UNPIN_WORD' }); } }, [dispatch]);
     const handleDraftChange = useCallback((draft) => dispatch({ type: 'SET_INPUT_DIRTY', payload: draft !== text }), [dispatch, text]);
     const handleTextChange = useCallback((nextText) => {
@@ -1826,7 +1841,7 @@ const App = () => {
                             } sourceBadge={corpusSelection && <SourceBadge selection={corpusSelection} song={selectedSong} isDarkMode={isDarkMode} />} />
                         </div>
                         {isTanakhOpen && (
-                            <TanakhNavigator key={tanakhPanel.key} initialHit={tanakhPanel.hit} currentSelection={corpusSelection} isDarkMode={isDarkMode} onSelect={handleCorpusSelection} onOpen={openTanakhResult} />
+                            <TanakhNavigator key={tanakhPanel.key} initialHit={tanakhPanel.hit} currentSelection={corpusSelection} isDarkMode={isDarkMode} onSelect={handleCorpusSelection} onOpen={openTanakhResult} onResearch={showFindings} />
                         )}
                     </div>
 
@@ -1847,14 +1862,28 @@ const App = () => {
                     </nav>
 
                     <div ref={viewContentTopRef} />
+                    {(view === 'research' || researchVisited) && <div hidden={view !== 'research'}
+                        className={'research-home' + (isDarkMode ? ' is-night' : '')}>
+                        <div className="research-switch">
+                            <button type="button" aria-pressed={!researchTools} onClick={() => setResearchTools(false)}>
+                                <BilingualLabel message="ממצאי הפרשיות" />
+                            </button>
+                            <button type="button" aria-pressed={researchTools} onClick={() => setResearchTools(true)}>
+                                <BilingualLabel message="כלי בדיקה" />
+                            </button>
+                        </div>
+                        <div hidden={researchTools}>
+                            <MamPanel key={researchTarget.serial} hit={researchTarget.hit} selection={corpusSelection} onOpen={openTanakhResult} />
+                        </div>
+                    </div>}
                     <div className="app-analysis-results" aria-busy={isPending} inert={isAnalysisStale ? '' : undefined} style={isAnalysisStale ? { opacity: 0.6 } : undefined}>
 
-                    <StatsPanel showFilters={view !== 'research'}>
+                    {(view !== 'research' || researchTools) && <StatsPanel showFilters={view !== 'research'}>
                         {stats && <RootDistribution stats={stats} drOrder={drOrder} primeColor={primeColor}
                             selectedDR={selectedDR} onSelect={handleDrillDown} isDarkMode={isDarkMode} />}
-                    </StatsPanel>
+                    </StatsPanel>}
 
-                    {(view === 'research' || researchVisited) && <OperatorExplorer open={view === 'research'} state={state} />}
+                    {(view === 'research' || researchVisited) && <OperatorExplorer open={view === 'research' && researchTools} state={state} />}
 
                     {view === 'lines' && coreResults && (
                         <>

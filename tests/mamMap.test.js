@@ -82,9 +82,8 @@ test('published edition contains the complete exact spelling index and only publ
             assert.deepEqual(Object.keys(a).sort(), ['id', 'passages']);
             for (const p of a.passages) {
                 const index = /^VYR[0-9]+$/.test(item.key);
-                const fields = ['after', 'before', 'n', 'word'];
+                const fields = ['after', 'before', 'n', 'word', 'first', 'back', 'length', 'letters'];
                 if (index) {
-                    fields.push('first', 'back');
                     found.push([a.id, p.n, p.back, p.first, p.word].join(':'));
                 }
                 assert.deepEqual(Object.keys(p).sort(), fields.sort());
