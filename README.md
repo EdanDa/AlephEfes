@@ -25,13 +25,14 @@ Both words have four letters. Moving the origin by one adds four to each value, 
 
 ## From a passage to the corpus
 
-The [Research tab](https://aleph-efes.vercel.app/?research=1) opens on **286 readings** in Hebrew. Search a spelling, filter by book and MAM section, or select comparisons across sections. Each reading links to the text at a specific word. Select **Testing tools** to run a formula against your text or the corpus.
+The [Research tab](https://aleph-efes.vercel.app/?research=1) opens on **294 readings** in Hebrew. Search a spelling, filter by book and MAM section, or select comparisons across sections. Each reading links to the text at a specific word. Select **Testing tools** to run a formula against your text or the corpus.
 
 | Passage | What to inspect |
 |:---|:---|
 | [Genesis · the first day](https://aleph-efes.vercel.app/?mam=LIGHT.genesis-0001.27) | Two occurrences of אור on either side of ויהי. Which one belongs to the middle pair? |
 | [Samuel · בית](https://aleph-efes.vercel.app/?mam=HOUSE310.samuel-0226.156) | The same spelling occurs at the centre of sections with 31 and 310 words. Compare its Units and Hundreds values. |
 | [Job · אתחנן](https://aleph-efes.vercel.app/?mam=JOB837.job-0015.107) | Seven words spanning the middle sum to 837 in Tens. The section contains 837 letters. |
+| [Chronicles · מלך ישראל](https://aleph-efes.vercel.app/?mam=KING137.chronicles-0470.137) | Follow the title through a command, a mistaken identification and its reversal. [The account in Kings](https://aleph-efes.vercel.app/?mam=PARALLEL86.kings-0119.214) places the cry at a different position. |
 | [The spelling וירא](https://aleph-efes.vercel.app/?mam=VYR01.genesis-0064.482) | Inspect all 166 occurrences across 122 sections, with forward and reverse positions. |
 
 ### Five comparisons across 4,039 sections
@@ -75,7 +76,7 @@ The audit reads the book files directly and runs without dependencies. The tests
 ```sh
 node scripts/audit-centres.mjs
 node scripts/audit-centres.mjs --json
-node --test tests/mamCentres.test.js tests/mamMap.test.js
+node --test tests/mamCentres.test.js tests/mamMap.test.js tests/mamTitles.test.js
 ```
 
 To run the app locally, use Node.js 20 or 24 and run `npm ci` followed by `npm run dev`. Use `npm test` for the test suite. The [CI workflow](.github/workflows/ci.yml) specifies the exact upstream revisions and paths for regenerating the corpus, checking annotations and running browser tests.

@@ -1214,6 +1214,7 @@ const App = () => {
     } = state;
     const [tanakhPanel, setTanakhPanel] = useState(null);
     const [researchTools, setResearchTools] = useState(false);
+    const [resolvingFinding, setResolvingFinding] = useState(() => Boolean(new URLSearchParams(window.location.search).get('mam')));
     const [researchTarget, setResearchTarget] = useState({ serial: 0, hit: null });
     const [lineQuery, setLineQuery] = useState('');
     const [wholeWord, setWholeWord] = useState(true);
@@ -1715,7 +1716,8 @@ const App = () => {
         let cancelled = false;
         resolveMamLink(address).then(hit => {
             if (!cancelled && hit) showFindings(hit);
-        }).catch(() => { /* Leave the calculator available if the edition cannot be verified. */ });
+        }).catch(() => { /* Leave the calculator available if the edition cannot be verified. */ })
+            .finally(() => { if (!cancelled) setResolvingFinding(false); });
         return () => { cancelled = true; };
     }, [showFindings]);
     const unpinOnBackgroundClick = useCallback((e) => { if (e.target === e.currentTarget) { e.stopPropagation(); dispatch({ type: 'UNPIN_WORD' }); } }, [dispatch]);
@@ -1873,7 +1875,8 @@ const App = () => {
                             </button>
                         </div>
                         <div hidden={researchTools}>
-                            <MamPanel key={researchTarget.serial} hit={researchTarget.hit} selection={corpusSelection} onOpen={openTanakhResult} />
+                            {resolvingFinding ? <p role="status">{t('טוען ממצאים…')}</p> :
+                                <MamPanel key={researchTarget.serial} hit={researchTarget.hit} selection={corpusSelection} onOpen={openTanakhResult} />}
                         </div>
                     </div>}
                     <div className="app-analysis-results" aria-busy={isPending} inert={isAnalysisStale ? '' : undefined} style={isAnalysisStale ? { opacity: 0.6 } : undefined}>

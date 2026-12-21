@@ -9,7 +9,7 @@ test('Research opens on the findings and preserves the calculator and the select
     const panel = page.locator('.mam-panel');
     await expect(panel).toBeVisible();
     await expect(panel.locator('input[type=file]')).toHaveCount(0);
-    await expect(panel.locator('.mam-list button')).toHaveCount(286);
+    await expect(panel.locator('.mam-list button')).toHaveCount(294);
     await panel.getByRole('searchbox').fill('בית לדוד ובית עבד אדם');
     await expect(panel.locator('h3')).toHaveText('בית לדוד ובית עבד אדם');
     await button(panel, 'שמואל 226').click();
@@ -97,4 +97,24 @@ test('retry a failed edition load without reloading the page or losing input', a
     await alert.locator('button').click();
     await expect(page.locator('.mam-study')).toBeVisible();
     await expect(page.locator('.app-textarea')).toHaveValue('שלום');
+});
+
+test('following a link from an existing research session never flashes another reading', async ({ page }) => {
+    await page.goto('/?research=1');
+    await expect(page.locator('.mam-study')).toBeVisible();
+    let resume;
+    const paused = new Promise(done => { resume = done; });
+    await page.route('**/corpus/books/chronicles.json', async route => {
+        await paused;
+        await route.continue();
+    });
+    const request = page.waitForRequest('**/corpus/books/chronicles.json');
+    await page.goto('/?mam=KING137.chronicles-0470.137');
+    await request;
+    try {
+        await expect(page.locator('.mam-study')).toHaveCount(0);
+    } finally {
+        resume();
+    }
+    await expect(page.locator('.mam-study mark')).toHaveText('יהושפט');
 });
