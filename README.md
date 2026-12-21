@@ -25,7 +25,7 @@ Both words have four letters. Moving the origin by one adds four to each value, 
 
 ## From a passage to the corpus
 
-The [Research tab](https://aleph-efes.vercel.app/?research=1) opens on **294 readings** in Hebrew. Search a spelling, filter by book and MAM section, or select comparisons across sections. Each reading links to the text at a specific word. Select **Testing tools** to run a formula against your text or the corpus.
+The [Research tab](https://aleph-efes.vercel.app/?research=1) opens on **296 readings** in Hebrew. Search a spelling, filter by book and MAM section, or select comparisons across sections. Each reading links to the text at a specific word. Select **Testing tools** to run a formula against your text or the corpus.
 
 | Passage | What to inspect |
 |:---|:---|
@@ -34,6 +34,12 @@ The [Research tab](https://aleph-efes.vercel.app/?research=1) opens on **294 rea
 | [Job · אתחנן](https://aleph-efes.vercel.app/?mam=JOB837.job-0015.107) | Seven words spanning the middle sum to 837 in Tens. The section contains 837 letters. |
 | [Chronicles · מלך ישראל](https://aleph-efes.vercel.app/?mam=KING137.chronicles-0470.137) | Follow the title through a command, a mistaken identification and its reversal. [The account in Kings](https://aleph-efes.vercel.app/?mam=PARALLEL86.kings-0119.214) places the cry at a different position. |
 | [The spelling וירא](https://aleph-efes.vercel.app/?mam=VYR01.genesis-0064.482) | Inspect all 166 occurrences across 122 sections, with forward and reverse positions. |
+
+### What stays in place across two accounts?
+
+The king asks about going to war at Ramoth-gilead twice. In [Kings and Chronicles](https://aleph-efes.vercel.app/?mam=RAMOT157.kings-0118.70), the two occurrences of **רמת גלעד למלחמה אם** start 157 words apart. The intervening text, measured from the first start up to the second, contains 600 letters in Kings and 614 in Chronicles. Later, [ויאמר מלך ישראל](https://aleph-efes.vercel.app/?mam=TITLE54.chronicles-0470.31) recurs at a distance of 54 words in both accounts.
+
+[Reproduce the comparison](tests/mamTitles.test.js) with `node --test tests/mamTitles.test.js`. The test pairs non-overlapping occurrences of three identical consecutive words within each section, then looks for the same phrase at the same distance in the other book. Merging adjacent matches that extend the same phrase reduces 15 matches to 11. These include shared wording in different settings.
 
 ### Five comparisons across 4,039 sections
 

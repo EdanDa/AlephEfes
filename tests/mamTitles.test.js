@@ -112,3 +112,66 @@ test('the centre of the second part of Chronicles and the local address of Jehos
         assert.equal(text.slice(text.length/2-1,text.length/2+1),'ית');
     }
 });
+
+test('Kings and Chronicles preserve eleven distances between repeated phrases', () => {
+    // Compare all pairs of non-overlapping triples within a single section.
+    function repeats(book) {
+        const pairs = new Map();
+        let count = 0;
+        for (const [id,w] of sections) {
+            if (!id.startsWith(book + '-')) continue;
+            const seen = new Map();
+            for (let i = 0; i + 2 < w.length; i++) {
+                const text = w.slice(i,i+3).join(' ');
+                const earlier = seen.get(text) || [];
+                for (const j of earlier) {
+                    if (i - j < 3) continue;
+                    const key = text + '/' + (i-j);
+                    if (!pairs.has(key)) pairs.set(key, []);
+                    pairs.get(key).push([id,j,i]);
+                    count++;
+                }
+                earlier.push(i);
+                seen.set(text, earlier);
+            }
+        }
+        return { pairs, count };
+    }
+    const a = repeats('kings');
+    const b = repeats('chronicles');
+    assert.deepEqual([a.count,b.count], [675,272]);
+    const shared = [];
+    for (const [key, left] of a.pairs) {
+        for (const [k,i,j] of left) {
+            for (const [c,u,v] of b.pairs.get(key) || []) {
+                shared.push({k,i,j,c,u,v});
+            }
+        }
+    }
+    // Only the leftmost triple in an aligned run starts a new comparison.
+    const starts = shared.filter(({k,i,j,c,u,v}) => !shared.some(r =>
+        r.k === k && r.c === c && r.i+1 === i && r.j+1 === j && r.u+1 === u && r.v+1 === v));
+    assert.deepEqual([shared.length,starts.length], [15,11]);
+    const spans = starts.map(({k,i,j,c,u,v}) => [
+        j-i, k, i+1, c, u+1,
+        sections.get(k).slice(i,j).join('').length,
+        sections.get(c).slice(u,v).join('').length,
+    ]);
+    assert.equal(spans.filter(s => s[6] > s[5]).length, 10);
+    assert.equal(spans.filter(s => s[6] === s[5]).length, 1);
+    assert.equal(Math.max(...spans.map(s => s[0])), 157);
+    assert.deepEqual(spans.filter(s => [54,157].includes(s[0])).sort((x,y) => y[0]-x[0]), [
+        [157,'kings-0118',70,'chronicles-0468',71,600,614],
+        [54,'kings-0119',105,'chronicles-0470',31,199,203],
+    ]);
+    for (const [id,p] of [['kings-0118',227],['chronicles-0468',228]]) {
+        const w = sections.get(id);
+        for (const n of [p-157,p]) assert.equal(w.slice(n-1,n+3).join(' '), 'רמת גלעד למלחמה אם');
+        assert.equal(w.slice(p-12,p-10).join(' '), 'אתו אדבר');
+    }
+    for (const [id,start] of [['kings-0119',105],['chronicles-0470',31]]) {
+        const w = sections.get(id);
+        for (const n of [start,start+54]) assert.equal(w.slice(n-1,n+2).join(' '), 'ויאמר מלך ישראל');
+    }
+    assert.equal(score(['ישראל'],buildLetterTable('aleph-minus-one')),54);
+});
