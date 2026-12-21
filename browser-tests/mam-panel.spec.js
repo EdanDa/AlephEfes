@@ -9,7 +9,7 @@ test('Research opens on the findings and preserves the calculator and the select
     const panel = page.locator('.mam-panel');
     await expect(panel).toBeVisible();
     await expect(panel.locator('input[type=file]')).toHaveCount(0);
-    await expect(panel.locator('.mam-list button')).toHaveCount(296);
+    await expect(panel.locator('.mam-list button')).toHaveCount(318);
     await panel.getByRole('searchbox').fill('בית לדוד ובית עבד אדם');
     await expect(panel.locator('h3')).toHaveText('בית לדוד ובית עבד אדם');
     await button(panel, 'שמואל 226').click();
@@ -117,4 +117,33 @@ test('following a link from an existing research session never flashes another r
         resume();
     }
     await expect(page.locator('.mam-study mark')).toHaveText('יהושפט');
+});
+
+test('follow a reciprocal pair, compare five origins and return from the text', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/?mam=RP2039049.leviticus-0090.49&lang=he');
+    const panel = page.locator('.mam-panel');
+    const status = panel.locator('.mam-summary');
+    await expect(status).toContainText('333');
+    await expect(panel.locator('.mam-equal')).toHaveText('138');
+    await button(panel,'138 · אני').click();
+    await expect(panel.locator('mark')).toHaveText('אני');
+    await expect(panel.locator('.mam-equal')).toHaveText('49');
+    await button(panel,'פתח בפרשייה').click();
+    await expect(page.locator('.tanakh-preview mark')).toHaveText('אני');
+    await button(page,'חזרה לממצא').click();
+    await expect(panel.locator('mark')).toHaveText('אני');
+    await expect(panel.locator('.mam-equal')).toHaveText('49');
+    const mode = panel.getByRole('combobox',{ name:'מיפוי להפניות הדדיות' });
+    for (const [index,n] of [480,403,333,252,212].entries()) {
+        await mode.selectOption(String(index));
+        await expect(status).toContainText(String(n));
+        await expect(panel.locator('.mam-equal')).toHaveCount(1);
+        await expect(panel.locator('.mam-measure tbody tr')).toHaveCount(1);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+    await button(panel,'השוואת חמישה מיפויים').click();
+    await expect(panel.locator('.mam-measure tbody tr')).toHaveCount(5);
+    await button(panel,'חזרה למיפוי הנבחר').click();
+    await expect(panel.locator('.mam-measure tbody tr')).toHaveCount(1);
 });

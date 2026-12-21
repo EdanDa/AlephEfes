@@ -171,3 +171,4 @@
     .research-home .research-switch { scroll-margin-top: 5rem; }
     .mam-browser { position: sticky; top: 5rem; align-self: start; }
 }
+.mam-pair-rule { margin: .25rem 0 .75rem; line-height: 1.55; color: var(--rm-muted); }

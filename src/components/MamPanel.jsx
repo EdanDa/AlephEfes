@@ -13,29 +13,31 @@ const collections = [
     ['CMW', 'מרכז ומניין מילים'],
     ['CML', 'מרכז ומניין אותיות'],
     ['VYR', 'מופעי וירא'],
+    ['RP', 'הפניות הדדיות'],
 ];
 const tables = [-2, -1, 0, 1, 2].map(d => {
     const mode = modeForOrigin(d);
     return [modeLabel(mode), buildLetterTable(mode)];
 });
-const category = key => key?.match(/^(CMW|CML|VYR)\d{2}$/)?.[1] ?? 'findings';
+const pairIndex = key => /^RP[0-4]\d{5,}$/.test(key) ? Number(key[2]) : null;
+const category = key => pairIndex(key) !== null ? 'RP' : key?.match(/^(CMW|CML|VYR)\d{2}$/)?.[1] ?? 'findings';
 const address = a => t(a.book.name) + ' ' + a.ordinal;
-const empty = { term: '', book: '', start: '', end: '', across: false, key: '', section: '', n: 0, kind: 'findings' };
+const empty = { pair: 2, term: '', book: '', start: '', end: '', across: false, key: '', section: '', n: 0, kind: 'findings' };
 
 function initialFilters(hit) {
-    if (hit?.mamKey) return { ...empty, key: hit.mamKey, section: hit.sectionId, n: hit.position, kind: category(hit.mamKey) };
+    if (hit?.mamKey) return { ...empty, key: hit.mamKey, pair: pairIndex(hit.mamKey) ?? 2, section: hit.sectionId, n: hit.position, kind: category(hit.mamKey) };
     if (hit?.bookSlug) return { ...empty, book: hit.bookSlug, start: hit.ordinal, end: hit.endOrdinal };
     return empty;
 }
 
-function Measures({ point, kind, compare, setCompare }) {
-    const origin = kind === 'CMW' ? point.length : kind === 'CML' ? point.letters : null;
-    const rendered = tables.filter((_, i) => compare || i === 2);
+function Measures({ point, kind, compare, setCompare, pair, partner }) {
+    const origin = partner?.n ?? (kind === 'CMW' ? point.length : kind === 'CML' ? point.letters : null);
+    const rendered = tables.filter((_, i) => compare || i === pair);
     return <div className="mam-measure">
         <div className="mam-metric-head">
             <strong dir="rtl" lang="he">{point.word}</strong>
             <button type="button" aria-expanded={compare} onClick={() => setCompare(!compare)}>
-                {compare ? t('הצג רק א=0') : t('השוואת חמישה מיפויים')}
+                {compare ? (partner ? t('חזרה למיפוי הנבחר') : t('הצג רק א=0')) : t('השוואת חמישה מיפויים')}
             </button>
         </div>
         <table>
@@ -44,7 +46,7 @@ function Measures({ point, kind, compare, setCompare }) {
                 <th scope="row"><bdi dir="ltr">א=<bdi dir="ltr">{label.slice(2)}</bdi></bdi></th>
                 {['u', 't', 'h'].map(layer => {
                     const sum = [...point.word].reduce((s, ch) => s + table.get(ch)[layer], 0);
-                    return <td key={layer} className={origin === sum && label === 'א=0' ? 'mam-equal' : ''}>{sum}</td>;
+                    return <td key={layer} className={origin === sum && label === tables[pair][0] && (!partner || layer === 't') ? 'mam-equal' : ''}>{sum}</td>;
                 })}
             </tr>)}</tbody>
         </table>
@@ -97,7 +99,8 @@ function Evidence({ anchor, point, card, kind, map, choosePoint, onOpen, languag
             <span>{t('{0} מהסוף', point.back)}</span>
             <span>{t('אותיות {0}–{1}', '\u2066' + point.first, (point.first + point.word.length - 1) + '\u2069')}</span>
         </div>
-        <Measures {...{ point, kind, compare, setCompare }} />
+        <Measures {...{ point, kind, compare, setCompare }} pair={pairIndex(card.key) ?? 2}
+            partner={kind === 'RP' ? anchor.passages.find(p => p !== point) : null} />
         <div className="mam-actions">
             <button type="button" className="mam-primary" onClick={open} disabled={status === 'loading'}>
                 {t('פתח בפרשייה')}
@@ -116,13 +119,13 @@ function Reader({ map, books, hit, onOpen, selection }) {
     const list = useRef(null);
     const article = useRef(null);
     const heading = useRef(null);
-    const { kind, term, book, start, end, across } = filters;
+    const { kind, term, book, start, end, across, pair } = filters;
     const selectedBook = books.find(b => b.slug === book);
     const results = useMemo(() => {
         const tokens = term.trim().toLowerCase().split(/\s+/).filter(Boolean);
         const entries = [];
         for (const c of map.cards.values()) {
-            if (category(c.key) !== kind || (across && c.anchors.length < 2)) continue;
+            if (category(c.key) !== kind || (kind === 'RP' && pairIndex(c.key) !== pair) || (across && c.anchors.length < 2)) continue;
             const anchors = c.anchors.filter(a => !book || (a.book.slug === book &&
                 (!start || (a.ordinal >= Number(start) && a.ordinal <= Number(end || start)))));
             if (!anchors.length) continue;
@@ -132,7 +135,7 @@ function Reader({ map, books, hit, onOpen, selection }) {
             entries.push({ c, first, anchors });
         }
         return entries.sort((a,b) => a.first.index - b.first.index || a.first.passages[0].n - b.first.passages[0].n);
-    }, [map, kind, book, start, end, across, term]);
+    }, [map, kind, book, start, end, across, term, pair]);
     const chosen = results.find(r => r.c.key === filters.key) ?? results[0];
     const card = chosen?.c;
     const anchor = card?.anchors.find(a => a.id === filters.section) ?? chosen?.first;
@@ -175,7 +178,7 @@ function Reader({ map, books, hit, onOpen, selection }) {
         setTrail([...trail, { ...filters, key: card.key, section: anchor.id, n: point.n }]);
         const related = map.cards.get(key);
         const same = related.anchors.find(a => a.id === anchor.id);
-        setFilters({ ...empty, key, kind: category(key), section: same?.id ?? '', n: same ? point.n : 0 });
+        setFilters({ ...empty, key, kind: category(key), pair: pairIndex(key) ?? 2, section: same?.id ?? '', n: same ? point.n : 0 });
         reveal();
     }
     function choosePoint(a, p) {
@@ -191,7 +194,12 @@ function Reader({ map, books, hit, onOpen, selection }) {
             {collections.map(([k, name]) => <button key={k} type="button" aria-pressed={kind === k}
                 onClick={() => reset({ kind: k, term: '', across: false })}>{t(name)}</button>)}
         </div>
+        {kind === 'RP' && <p className="mam-pair-rule">{t('ערך כל מילה בעשרות הוא מיקום המילה האחרת באותה פרשייה. בחרו מילה בזוג כדי לראות אותה בהקשר. המספור מתחיל באחת.')}</p>}
         <div className="mam-filters">
+            {kind === 'RP' && <select aria-label={t('מיפוי להפניות הדדיות')} value={pair} dir="ltr"
+                onChange={e => reset({ pair: Number(e.target.value) })}>
+                {tables.map(([label],i) => <option key={label} value={i}>{label}</option>)}
+            </select>}
             <input type="search" aria-label={t('סינון המקרים')} placeholder={t('מילה, ספר או מספר')}
                 value={term} onChange={e => reset({ term: e.target.value })} />
             <select aria-label={t('בחירת ספר')} value={book} onChange={e => reset({ book: e.target.value, start: '', end: '' })}>
@@ -205,12 +213,12 @@ function Reader({ map, books, hit, onOpen, selection }) {
             {kind === 'findings' && <button type="button" aria-pressed={across} onClick={() => reset({ across: !across })}>
                 {t('השוואות בין פרשיות')}
             </button>}
-            {(term || book || across) && <button type="button" onClick={() => reset({ ...empty, kind })}>{t('נקה סינון')}</button>}
+            {(term || book || across) && <button type="button" onClick={() => reset({ ...empty, kind, pair })}>{t('נקה סינון')}</button>}
         </div>
         <div className="mam-layout">
             <div className="mam-browser">
                 <div className="mam-summary" role="status">{kind === 'findings' ? t('{0} ממצאים', results.length) :
-                    kind === 'VYR' ? t('{0} מופעים', count) : t('{0} פרשיות', count)}</div>
+                    kind === 'RP' ? t('{0} זוגות', results.length) : kind === 'VYR' ? t('{0} מופעים', count) : t('{0} פרשיות', count)}</div>
                 <div className="mam-list" ref={list} dir="rtl" lang="he">
                     {results.map(({ c, first }) => <button type="button" key={c.key} aria-pressed={c === card}
                         onClick={() => { setFilters({ ...filters, key: c.key, section: first.id, n: 0 }); setTrail([]); reveal(); }}>

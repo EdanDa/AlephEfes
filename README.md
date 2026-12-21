@@ -25,7 +25,7 @@ Both words have four letters. Moving the origin by one adds four to each value, 
 
 ## From a passage to the corpus
 
-The [Research tab](https://aleph-efes.vercel.app/?research=1) opens on **296 readings** in Hebrew. Search a spelling, filter by book and MAM section, or select comparisons across sections. Each reading links to the text at a specific word. Select **Testing tools** to run a formula against your text or the corpus.
+The [Research tab](https://aleph-efes.vercel.app/?research=1) opens on **318 readings** in Hebrew. Search a spelling, filter by book and MAM section, or select comparisons across sections. Each reading links to the text at a specific word. Select **Testing tools** to run a formula against your text or the corpus.
 
 | Passage | What to inspect |
 |:---|:---|
@@ -34,6 +34,21 @@ The [Research tab](https://aleph-efes.vercel.app/?research=1) opens on **296 rea
 | [Job · אתחנן](https://aleph-efes.vercel.app/?mam=JOB837.job-0015.107) | Seven words spanning the middle sum to 837 in Tens. The section contains 837 letters. |
 | [Chronicles · מלך ישראל](https://aleph-efes.vercel.app/?mam=KING137.chronicles-0470.137) | Follow the title through a command, a mistaken identification and its reversal. [The account in Kings](https://aleph-efes.vercel.app/?mam=PARALLEL86.kings-0119.214) places the cry at a different position. |
 | [The spelling וירא](https://aleph-efes.vercel.app/?mam=VYR01.genesis-0064.482) | Inspect all 166 occurrences across 122 sections, with forward and reverse positions. |
+
+### When two words point to each other
+
+In [the Jubilee law](https://aleph-efes.vercel.app/?mam=RP2039049.leviticus-0090.49), select **אחזתו** at word 49. Its Tens value at zero is 138. Select word 138, **אני**, and its Tens value takes you back to 49. The reciprocal positions index applies this rule to every section. Positions start at one throughout. Each pair of distinct positions counts once per origin.
+
+| Measure | א = −2 | א = −1 | א = 0 | א = 1 | א = 2 |
+|:---|---:|---:|---:|---:|---:|
+| Pairs | 480 | 403 | 333 | 252 | 212 |
+| Sections with a pair | 435 | 344 | 289 | 224 | 190 |
+
+When does the first spelling recur **between** the two positions at a distance equal to its Units value? At zero, two pairs qualify. In [Leviticus](https://aleph-efes.vercel.app/?mam=RETURN39.leviticus-0090.88), אחזתו recurs 39 words later. In [Daniel](https://aleph-efes.vercel.app/?mam=MELETA44.daniel-0013.30), מלתא recurs 44 words later.
+
+A [comparison in Chronicles](https://aleph-efes.vercel.app/?mam=WISDOM254.chronicles-0424.10) changes the scale. Sections 420–422 and 423–424 each contain 254 words. Counting from the start of the second group, שלמה occurs at position 47 and again at position 90, with 164 words remaining. The three measures correspond to Units, Tens and Hundreds for שלמה at zero.
+
+Run `node --test tests/mamReturns.test.js` to [reproduce the pairs and compare all 7,405 pairs of adjacent groups of equal length](tests/mamReturns.test.js) within books.
 
 ### What stays in place across two accounts?
 
