@@ -159,7 +159,8 @@ html[dir="rtl"] body { direction: rtl; }
   .app-input-field[data-auto-height] .app-resize-handle { position: static; flex: none; }
 }
 .tanakh-search { min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .65rem; direction: rtl; align-items: center; }
-.app-source-controls { grid-area: 2 / 1; align-self: center; }
+.app-source-controls { grid-area: 2 / 1; align-self: center; display: flex; }
+.app-source-controls button svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
 .tanakh-search input { grid-area: 2 / 2; min-width: 0; }
 .tanakh-search > .app-reset { grid-area: 1 / 2; justify-self: start; }
 .tanakh-search > :is(.tanakh-results-panel, .app-source-badge-row) { grid-column: 1 / -1; }

@@ -42,6 +42,11 @@
     color: var(--rm-accent);
     border-color: currentColor;
 }
+.research-switch .research-analysis { margin-inline-start: auto; font-size: .93rem; }
+@media (max-width: 570px) {
+    .research-home .research-switch { gap: .25rem; }
+    .research-home .research-switch button { padding: .65rem .3rem; font-size: .85rem; }
+}
 .mam-panel {
     font-size: 1rem;
     border: 1px solid var(--rm-line);

@@ -10,7 +10,7 @@ import { flushSync } from 'react-dom';
 import { TEXT_SIZES, nextTextSize } from './state/textSizes.js';
 import { direction, switchLanguage, switchLanguageUrl, t, translateLabel } from './i18n/locale.js';
 import useLanguage, { BilingualLabel, LanguageProvider } from './i18n/LanguageContext.jsx';
-import React, { useState, useMemo, useEffect, useRef, useCallback, useDeferredValue, useTransition, useLayoutEffect, memo } from 'react';
+import React, { lazy, Suspense, useState, useMemo, useEffect, useRef, useCallback, useDeferredValue, useTransition, useLayoutEffect, memo } from 'react';
 import { Analytics } from '@vercel/analytics/react';
 import VirtualizedList from './components/VirtualizedList';
 import VirtualizedGroups from './components/VirtualizedGroups';
@@ -54,6 +54,7 @@ import OperatorExplorer from './components/OperatorExplorer.jsx';
 // -----------------------------------------------------------------------------
 const DR_ORDER_WITH_ZERO = [0, ...DEFAULT_DR_ORDER];
 const LARGE_INPUT_SANITIZE_THRESHOLD = 80_000;
+const MamAtlas = lazy(() => import('./components/MamAtlas.jsx'));
 const MIN_INPUT_ROWS = 4;
 const MAX_INPUT_ROWS = 18;
 
@@ -1213,7 +1214,9 @@ const App = () => {
         hasExplicitThemeChoice, isPending, corpusSelection, isAnalysisStale, analysisError, retryAnalysis
     } = state;
     const [tanakhPanel, setTanakhPanel] = useState(null);
-    const [researchTools, setResearchTools] = useState(false);
+    const [researchPage, setResearchPage] = useState('findings');
+    const [atlasVisited, setAtlasVisited] = useState(false);
+    const researchTools = researchPage === 'analysis';
     const [resolvingFinding, setResolvingFinding] = useState(() => Boolean(new URLSearchParams(window.location.search).get('mam')));
     const [researchTarget, setResearchTarget] = useState({ serial: 0, hit: null });
     const [lineQuery, setLineQuery] = useState('');
@@ -1701,7 +1704,7 @@ const App = () => {
         });
     }, [dispatch]);
     const showFindings = useCallback((hit) => {
-        setResearchTools(false);
+        setResearchPage('findings');
         setTanakhPanel(null);
         if (hit) setResearchTarget(old => ({ serial: old.serial + 1, hit }));
         handleViewChange('research');
@@ -1710,7 +1713,13 @@ const App = () => {
         const params = new URLSearchParams(window.location.search);
         const address = params.get('mam');
         if (!address) {
-            if (params.get('research') === '1') showFindings(null);
+            if (params.get('research') === '1') {
+                showFindings(null);
+                if (params.has('section')) {
+                    setAtlasVisited(true);
+                    setResearchPage('atlas');
+                }
+            }
             return;
         }
         let cancelled = false;
@@ -1867,14 +1876,25 @@ const App = () => {
                     {(view === 'research' || researchVisited) && <div hidden={view !== 'research'}
                         className={'research-home' + (isDarkMode ? ' is-night' : '')}>
                         <div className="research-switch">
-                            <button type="button" aria-pressed={!researchTools} onClick={() => setResearchTools(false)}>
+                            <button type="button" aria-pressed={researchPage === 'findings'} onClick={() => setResearchPage('findings')}>
                                 <BilingualLabel message="ממצאי הפרשיות" />
                             </button>
-                            <button type="button" aria-pressed={researchTools} onClick={() => setResearchTools(true)}>
-                                <BilingualLabel message="כלי בדיקה" />
+                            <button type="button" aria-pressed={researchPage === 'atlas'} onClick={() => {
+                                setAtlasVisited(true);
+                                setResearchPage('atlas');
+                            }}>
+                                <BilingualLabel message="מפת הפרשיות" />
+                            </button>
+                            <button type="button" className="research-analysis" aria-pressed={researchTools} onClick={() => setResearchPage('analysis')}>
+                                <BilingualLabel message="ניתוח עצמאי" />
                             </button>
                         </div>
-                        <div hidden={researchTools}>
+                        {atlasVisited && <div hidden={researchPage !== 'atlas'}>
+                            <Suspense fallback={<p role="status">{t('טוען ממצאים…')}</p>}>
+                                <MamAtlas selection={corpusSelection} onOpen={openTanakhResult} onFinding={showFindings} />
+                            </Suspense>
+                        </div>}
+                        <div hidden={researchPage !== 'findings'}>
                             {resolvingFinding ? <p role="status">{t('טוען ממצאים…')}</p> :
                                 <MamPanel key={researchTarget.serial} hit={researchTarget.hit} selection={corpusSelection} onOpen={openTanakhResult} />}
                         </div>

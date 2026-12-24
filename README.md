@@ -25,7 +25,9 @@ Both words have four letters. Moving the origin by one adds four to each value, 
 
 ## From a passage to the corpus
 
-The [Research tab](https://aleph-efes.vercel.app/?research=1) opens on **321 readings** in Hebrew. Search a spelling, filter by book and MAM section, or select comparisons across sections. Each reading links to the text at a specific word. Select **Testing tools** to run a formula against your text or the corpus.
+The [Research tab](https://aleph-efes.vercel.app/?research=1) opens on **321 readings** in Hebrew. Search a spelling, filter by book and MAM section, or select comparisons across sections. Each reading links to the text at a specific word.
+
+The [**Section map**](https://aleph-efes.vercel.app/?research=1&section=deuteronomy-0221&lang=en) includes all 4,039 sections. Enter **223** under letter count to compare five passages, then open Deuteronomy 221 to see the middle words and letter. A dot marks a section with a linked finding in this edition. **Independent analysis** opens the formula editor for your text or the corpus.
 
 | Passage | What to inspect |
 |:---|:---|

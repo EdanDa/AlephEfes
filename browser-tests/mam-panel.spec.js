@@ -24,7 +24,7 @@ test('Research opens on the findings and preserves the calculator and the select
     await button(page, 'חזרה לממצא').click();
     await expect(panel.getByRole('searchbox')).toHaveValue('בית לדוד ובית עבד אדם');
     await expect(page.locator('.app-textarea')).toHaveValue('אור');
-    await button(page, 'כלי בדיקה').click();
+    await button(page, 'ניתוח עצמאי').click();
     await expect(panel).toBeHidden();
     await button(page, 'ממצאי הפרשיות').click();
     await expect(panel.locator('blockquote mark')).toHaveText('בית');

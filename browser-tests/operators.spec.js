@@ -11,7 +11,7 @@ for (const language of ['he', 'en']) test(`Esther research findings and their se
     const hebrew = language === 'he';
     const title = hebrew ? 'מחקר' : 'Research';
     await page.getByRole('button', { name: title, exact: true }).click();
-    await page.getByRole('button', { name: hebrew ? 'כלי בדיקה' : 'Testing tools', exact: true }).click();
+    await page.getByRole('button', { name: hebrew ? 'ניתוח עצמאי' : 'Independent analysis', exact: true }).click();
     const explorer = page.getByRole('region', { name: title, exact: true });
     await explorer.getByRole('textbox', { name: hebrew ? 'נוסחת האופרטור' : 'Operator formula', exact: true }).fill('U = W');
     await explorer.getByRole('combobox', { name: hebrew ? 'תחום החיפוש' : 'Search scope', exact: true }).selectOption(hebrew ? 'corpus' : 'passage');
@@ -28,7 +28,7 @@ test('compound queries, mirrored pairs, saved results and an empty search', asyn
     await open(page, { text: 'ג א ג', mode: 'aleph-one', url: '/?lang=en' });
     const launch = page.getByRole('button', { name: 'Research', exact: true });
     await launch.click();
-    await page.getByRole('button', { name: 'Testing tools', exact: true }).click();
+    await page.getByRole('button', { name: 'Independent analysis', exact: true }).click();
     const view = page.getByRole('region', { name: 'Research', exact: true });
     const select = (name) => view.getByRole('combobox', { name, exact: true });
     const find = view.getByRole('button', { name: 'Find matches' });
@@ -54,7 +54,7 @@ test('compound queries, mirrored pairs, saved results and an empty search', asyn
 test('failed book searches can be retried and changing the scope discards a pending search', async ({ page }) => {
     await open(page, { text: 'ג א ג', mode: 'aleph-one', url: '/?lang=en' });
     await page.getByRole('button', { name: 'Research', exact: true }).click();
-    await page.getByRole('button', { name: 'Testing tools', exact: true }).click();
+    await page.getByRole('button', { name: 'Independent analysis', exact: true }).click();
     const view = page.getByRole('region', { name: 'Research', exact: true });
     const scope = view.getByRole('combobox', { name: 'Search scope' });
     await view.getByRole('textbox', { name: 'Operator formula' }).fill('U = W');
@@ -80,7 +80,7 @@ test('Research opens with a blank formula and can reload a user-saved definition
     await page.goto('/?lang=en');
     const tab = page.getByRole('button', { name: 'Research', exact: true });
     await tab.click();
-    await page.getByRole('button', { name: 'Testing tools', exact: true }).click();
+    await page.getByRole('button', { name: 'Independent analysis', exact: true }).click();
     const panel = page.getByRole('region', { name: 'Research', exact: true });
     const formula = panel.getByRole('textbox', { name: 'Operator formula' });
     await expect(formula).toHaveValue('');
@@ -96,7 +96,7 @@ test('Research opens with a blank formula and can reload a user-saved definition
     await expect(panel).toContainText('Operator saved');
     await page.reload();
     await expect(tab).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('button', { name: 'Testing tools', exact: true }).click();
+    await page.getByRole('button', { name: 'Independent analysis', exact: true }).click();
     await panel.getByText('My operators', { exact: true }).click();
     await panel.getByRole('combobox', { name: 'Load a saved definition' }).selectOption('My test');
     await expect(formula).toHaveValue(custom);
@@ -105,7 +105,7 @@ test('catalog rules can be edited and whole-unit results count the unit once', a
     await page.setViewportSize({ width: 320, height: 740 });
     await open(page, { text: 'ב אא', mode: 'aleph-one', url: '/?lang=en' });
     await page.getByRole('button', { name: 'Research', exact: true }).click();
-    await page.getByRole('button', { name: 'Testing tools', exact: true }).click();
+    await page.getByRole('button', { name: 'Independent analysis', exact: true }).click();
     const panel = page.getByRole('region', { name: 'Research' });
     const rules = panel.getByRole('combobox', { name: 'Choose a rule' });
     await rules.click();
@@ -138,7 +138,7 @@ test('Research opens in the original document without another UI bundle', async 
     await page.evaluate(() => { window.researchDocumentMarker = 'original'; });
     await page.route('**/assets/*.js', route => route.abort());
     await page.getByRole('button', { name: 'Research', exact: true }).click();
-    await page.getByRole('button', { name: 'Testing tools', exact: true }).click();
+    await page.getByRole('button', { name: 'Independent analysis', exact: true }).click();
     await expect(page.getByLabel('Operator formula')).toBeVisible();
     expect(await page.evaluate(() => window.researchDocumentMarker)).toBe('original');
 });
@@ -146,7 +146,7 @@ test('Research opens in the original document without another UI bundle', async 
 test('Genesis results show each witness and open the chosen occurrence', async ({ page }) => {
     await open(page, { url: '/?lang=en' });
     await page.getByRole('button', { name: 'Research', exact: true }).click();
-    await page.getByRole('button', { name: 'Testing tools', exact: true }).click();
+    await page.getByRole('button', { name: 'Independent analysis', exact: true }).click();
     const region = page.getByRole('region', { name: 'Research' });
     await region.getByLabel('Search scope').selectOption('genesis');
     await region.getByLabel('Operator formula').fill('U = W or T = W or H = W');
@@ -163,7 +163,7 @@ test('Genesis results show each witness and open the chosen occurrence', async (
 test('a longer section opens the first remaining occurrence after the preview', async ({ page }) => {
     await open(page, { text: 'אב אב אב אב אב אב אב', url: '/?lang=en' });
     await page.getByRole('button', { name: 'Research', exact: true }).click();
-    await page.getByRole('button', { name: 'Testing tools', exact: true }).click();
+    await page.getByRole('button', { name: 'Independent analysis', exact: true }).click();
     const region = page.getByRole('region', { name: 'Research' });
     await region.getByLabel('Search scope').selectOption('passage');
     await region.getByLabel('Operator formula').fill('pos > 0');
@@ -178,7 +178,7 @@ test('a longer section opens the first remaining occurrence after the preview', 
 test('comparison keeps the editor mapping and distinguishes Eve from living under א=1', async ({ page }) => {
     await open(page, { text: 'חוה חי', url: '/?lang=en' });
     await page.getByRole('button', { name: 'Research', exact: true }).click();
-    await page.getByRole('button', { name: 'Testing tools', exact: true }).click();
+    await page.getByRole('button', { name: 'Independent analysis', exact: true }).click();
     const view = page.getByRole('region', { name: 'Research' });
     await view.getByRole('button', { name: 'Compare mappings' }).click();
     const table = view.getByRole('table', { name: 'Compare mappings' });
@@ -205,7 +205,7 @@ test('comparison keeps the editor mapping and distinguishes Eve from living unde
 test('an equally spaced repeat highlights all three witnesses in the passage', async ({ page }) => {
     await open(page, { text: 'א ב א ג א', url: '/?lang=en' });
     await page.getByRole('button', { name: 'Research', exact: true }).click();
-    await page.getByRole('button', { name: 'Testing tools', exact: true }).click();
+    await page.getByRole('button', { name: 'Independent analysis', exact: true }).click();
     const view = page.getByRole('region', { name: 'Research' });
     await view.getByLabel('Operator formula').fill('prevGap = nextGap');
     await view.getByLabel('Search scope').selectOption('passage');
@@ -218,7 +218,7 @@ test('an equally spaced repeat highlights all three witnesses in the passage', a
 test('the Eve worked example counts inflections and shows its three Genesis witnesses', async ({ page }) => {
     await open(page, { url: '/?lang=en' });
     await page.getByRole('button', { name: 'Research', exact: true }).click();
-    await page.getByRole('button', { name: 'Testing tools', exact: true }).click();
+    await page.getByRole('button', { name: 'Independent analysis', exact: true }).click();
     const view = page.getByRole('region', { name: 'Research' });
     await view.getByRole('combobox', { name: 'Choose a rule' }).fill('naming of Eve');
     await expect(view.getByRole('listbox', { name: 'Choose a rule' }).getByRole('option')).toHaveCount(0);
@@ -250,7 +250,7 @@ for (const [lang, width] of [['he', 390], ['en', 1100]]) {
         await page.setViewportSize({ width, height: 820 });
         await open(page, { text: 'ב אב', mode: 'aleph-one', url: '/?lang=' + lang });
         await page.getByRole('button', { name: hebrew ? 'מחקר' : 'Research', exact: true }).click();
-        await page.getByRole('button', { name: hebrew ? 'כלי בדיקה' : 'Testing tools', exact: true }).click();
+        await page.getByRole('button', { name: hebrew ? 'ניתוח עצמאי' : 'Independent analysis', exact: true }).click();
         const panel = page.getByRole('region', { name: hebrew ? 'מחקר' : 'Research' });
         const title = hebrew ? 'ספירת מילים ואותיות' : 'Word and letter counts';
         await panel.getByRole('combobox', { name: hebrew ? 'בחירת כלל' : 'Choose a rule' }).fill(title);
