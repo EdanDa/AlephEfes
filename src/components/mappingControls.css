@@ -61,6 +61,7 @@
     grid-template-columns: minmax(0, 1fr) 3.375rem;
     column-gap: .25rem;
   }
+  .mapping-expand bdo { font-size: .75rem; }
 }
 #mapping-range {
   grid-column: 1 / -1;

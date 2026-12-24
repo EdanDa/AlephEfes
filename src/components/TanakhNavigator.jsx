@@ -1,4 +1,4 @@
-import { t } from '../i18n/locale.js';
+import { t, translateLabel } from '../i18n/locale.js';
 import useLanguage, { BilingualLabel } from '../i18n/LanguageContext.jsx';
 import { Fragment, lazy, Suspense, memo, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -31,7 +31,7 @@ function sectionOptionLabel(section) {
 }
 
 const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSelect, onOpen, onResearch }) => {
-    useLanguage();
+    const language = useLanguage();
     const [manifest, setManifest] = useState(null);
     const [selectedDivision, setSelectedDivision] = useState('torah');
     const [selectedBook, setSelectedBook] = useState(null);
@@ -245,8 +245,9 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
                                 aria-pressed={selectedBook?.slug === book.slug}
                                 className={`px-3 py-2 rounded-lg border text-sm font-semibold transition-colors ${selectedBook?.slug === book.slug ? 'bg-blue-600 border-blue-600 text-white' : (isDarkMode ? 'border-gray-600 hover:bg-gray-700' : 'border-slate-300 bg-white hover:bg-slate-100')}`}
                             >
-                                {t(book.name)}{' '}
-                                <span className="opacity-70">({book.sections})</span>
+                                <span className="bilingual-label" data-alternate={`${translateLabel(book.name, language === 'he' ? 'en' : 'he')} (${book.sections})`}>
+                                    <span>{t(book.name)} <span className="opacity-70">({book.sections})</span></span>
+                                </span>
                             </button>
                         ))}
                     </div>
