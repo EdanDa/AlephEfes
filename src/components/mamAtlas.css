@@ -35,7 +35,19 @@
     max-height: 26rem; overflow: auto; }
 .atlas-text .is-word { text-decoration: underline var(--rm-accent) 2px; text-underline-offset: .26rem; font-weight: 700; }
 .atlas-text mark { color: var(--rm-ink); background: var(--rm-gold); }
+.atlas-pairs select { max-width: 100%; }
+.atlas-pairs label { min-width: 0; max-width: 100%; }
+.pair-results { max-height: 21rem; overflow: auto; padding: .15rem; }
+.pair-result { padding: .5rem; margin-bottom: .55rem; background: var(--rm-back); border: 1px solid var(--rm-line); border-radius: .75rem; }
+.pair-result button { width: 100%; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .4rem; text-align: start; }
+.pair-result button + button { margin-top: .35rem; }
+.pair-result button span { align-self: center; font-size: .9rem; }
+.pair-values { display: flex; gap: .25rem 1rem; flex-wrap: wrap; font-size: .9rem; padding: .45rem .5rem 0; }
+.pair-values .pair-hit, .pair-context strong { color: var(--rm-accent); font-weight: 700; background: var(--rm-selected); }
+.pair-context { padding: .65rem; border-inline-start: 3px solid var(--rm-accent); line-height: 1.9; margin-bottom: .75rem; }
 @media (max-width: 780px) {
+    .pair-result button { grid-template-columns: minmax(0,2fr) minmax(0,3fr); }
+    .pair-result button span { font-size: .82rem; }
     .atlas-layout { grid-template-columns: minmax(0,1fr); }
     .atlas-layout aside { display: contents; }
     .atlas-layout aside > h3, .atlas-layout aside > .atlas-tools { order: -3; margin-block: 0; }

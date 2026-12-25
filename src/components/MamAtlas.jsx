@@ -3,6 +3,7 @@ import { loadVerifiedCorpusFile, loadCorpusManifest } from '../core/corpusData.j
 import { loadMamFindings } from '../core/mamLink.js';
 import { matchesMamSection } from '../core/mamMap.js';
 import { centreSpan } from '../core/mamCentreSpans.js';
+import MamPairs from './MamPairs.jsx';
 import dimensions from '../data/mamDimensions.json';
 import useLanguage from '../i18n/LanguageContext.jsx';
 import { t } from '../i18n/locale.js';
@@ -25,7 +26,7 @@ async function loadIndex() {
         const items = units.filter(u => u.book === book);
         return { book, items, linked: items.filter(u => u.keys.length).length };
     });
-    return { map, groups, units };
+    return { map, groups, units, byId: new Map(units.map(u => [u.id, u])) };
 }
 
 function Text({ section, unit, span }) {
@@ -60,7 +61,7 @@ function Text({ section, unit, span }) {
     </>;
 }
 
-function Detail({ map, unit, onOpen, onFinding }) {
+function Detail({ map, unit, onOpen, onFinding, focus }) {
     const [section, setSection] = useState(null);
     const [attempt, retry] = useState(0);
     const { book, ordinal, keys } = unit;
@@ -81,7 +82,14 @@ function Detail({ map, unit, onOpen, onFinding }) {
         <button type="button" onClick={() => { setSection(null); retry(attempt + 1); }}>{t('נסה שוב')}</button></div>;
     if (!section) return <p role="status">{t('טוען את הפרשייה…')}</p>;
     const span = centreSpan(section.calculationText);
+    const words = section.calculationText.split(' ');
+    const start = focus?.first - 1;
     return <>
+        {focus && <div className="pair-context" dir="rtl" lang="he">
+            {words.slice(Math.max(0,start-6),start).join(' ')}{' '}
+            <strong>{words.slice(start,start+2).join(' ')}</strong>{' '}
+            {words.slice(start+2,start+8).join(' ')}
+        </div>}
         <div className="atlas-text">
             <Text section={section} unit={unit} span={span} />{' '}
             <button type="button" onClick={() => onOpen({ bookSlug: book.slug, ordinal, endOrdinal: ordinal })}>{t('פתח בפרשייה')}</button>
@@ -105,7 +113,7 @@ function Detail({ map, unit, onOpen, onFinding }) {
     </>;
 }
 
-function MapReader({ groups, units, map, onOpen, onFinding, selection }) {
+function MapReader({ groups, units, byId, map, onOpen, onFinding, selection }) {
     const selected = units.find(u => u.book.slug === selection?.bookSlug && u.ordinal === selection.startSectionOrdinal);
     const [trail, setTrail] = useState(() => {
         const params = new URLSearchParams(window.location.search);
@@ -115,6 +123,13 @@ function MapReader({ groups, units, map, onOpen, onFinding, selection }) {
     const unit = trail[trail.length - 1];
     const [measure, setMeasure] = useState('letters');
     const [size, setSize] = useState('');
+    const [pairs, setPairs] = useState(() => {
+        const params = new URLSearchParams(window.location.search);
+        const kind = params.get('compare');
+        const n = Number(params.get('origin'));
+        return { open: kind === 'why' || kind === 'halves', kind: kind === 'halves' ? kind : 'why',
+            origin: [-2,-1,0,1,2].includes(n) ? n : 0, filter: 'matches', focus: null };
+    });
     const group = groups.find(g => g.book === unit.book);
     const matches = size ? units.filter(u => u[measure] === Number(size)) : [];
     const choose = u => { if (u !== unit) setTrail(old => [...old.slice(-49), u]); };
@@ -148,6 +163,7 @@ function MapReader({ groups, units, map, onOpen, onFinding, selection }) {
             <div className="atlas-tools">{units.filter(u => dimensions.spans.includes(u.id)).map(u =>
                 <button type="button" key={u.id} aria-pressed={u === unit} onClick={() => choose(u)}>{address(u)}</button>)}</div>
         </details>
+        <MamPairs data={dimensions} byId={byId} current={pairs} setCurrent={setPairs} choose={choose} />
         <div className="atlas-layout">
             <aside>
                 <h3>{t('השוואה בכל המקרא')}</h3>
@@ -182,13 +198,15 @@ function MapReader({ groups, units, map, onOpen, onFinding, selection }) {
             <article>
                 <header className="mam-heading" aria-live="polite">
                     <h3>{address(unit)}</h3>
-                    <a href={'?research=1&section=' + unit.id + '&lang=' + (document.documentElement.lang === 'en' ? 'en' : 'he')}>
+                    <a href={'?research=1&section=' + unit.id + '&lang=' + (document.documentElement.lang === 'en' ? 'en' : 'he') +
+                        (pairs.open ? '&compare=' + pairs.kind + '&origin=' + pairs.origin : '')}>
                         {t('קישור לפרשייה במפה')}
                     </a>
                     <span>{unit.words} {t('מילים')} · {unit.letters} {t('אותיות')}</span>
                 </header>
                 <p>{t('המספור מתחיל ב־1. המידות לפי הכתיב לחישוב.')}</p>
-                <Detail key={unit.id} map={map} unit={unit} onOpen={onOpen} onFinding={onFinding} />
+                <Detail key={unit.id} map={map} unit={unit} onOpen={onOpen} onFinding={onFinding}
+                    focus={pairs.focus?.id === unit.id ? pairs.focus : null} />
             </article>
         </div>
     </section>;

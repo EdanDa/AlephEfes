@@ -2,6 +2,37 @@ import { test, expect } from '@playwright/test';
 
 const button = (scope, name) => scope.getByRole('button', { name, exact: true });
 
+test('Inspect every pair or a match and switch the mapping without renumbering', async ({page}) => {
+    await page.setViewportSize({width:360,height:800});
+    await page.goto('/?research=1&section=numbers-0060&lang=he&compare=why');
+    const pane = page.locator('.atlas-pairs');
+    const rows = pane.locator('.pair-result');
+    await expect(rows).toHaveCount(2);
+    await expect(pane.locator('.pair-hit')).toHaveText(['אות ראשונה מהסוף · 76','אות אחרונה מהסוף · 72']);
+    await rows.last().getByRole('button').click();
+    await expect(page.locator('.pair-context strong')).toHaveText('למה יגרע');
+    await button(pane,'כל המקרים (145)').click();
+    await expect(rows).toHaveCount(145);
+    await button(pane,'התאמות בסכום (2)').click();
+    await pane.locator('select').last().selectOption('-1');
+    await expect(pane.getByRole('status')).toBeVisible();
+    await pane.locator('select').last().selectOption('0');
+    await pane.locator('select').first().selectOption('halves');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.locator('strong')).toHaveText(['במדבר סיני','לעשות הפסח']);
+    await rows.getByRole('button').last().click();
+    await expect(page.locator('.pair-context strong')).toHaveText('לעשות הפסח');
+    await button(pane,'גבולות זהים (18)').click();
+    await expect(rows).toHaveCount(18);
+    await button(pane,'כל המקרים (97)').click();
+    await expect(rows).toHaveCount(97);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.goto('/?research=1&section=chronicles-0469&lang=en&compare=halves&origin=2');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.locator('strong')).toHaveText(['ויצא הרוח','והשיבהו אל']);
+    await expect(pane.locator('summary')).toContainText('Comparing word pairs');
+});
+
 test('Map compares all units by unpointed letter count, including units with no cards', async ({page}) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/?research=1&lang=he');
