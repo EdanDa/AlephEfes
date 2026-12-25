@@ -3,6 +3,54 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { centreSpan } from '../src/core/mamCentreSpans.js';
+import { buildLetterTable } from '../src/core/analysisCore.js';
+import { modeForOrigin } from '../src/core/analysisModes.js';
+
+const origins = [-2,-1,0,1,2];
+const tables = origins.map(n => buildLetterTable(modeForOrigin(n)));
+const cache = new Map();
+function values(word) {
+    if (!cache.has(word)) {
+        const totals = tables.map(table => ['u','t','h'].map(axis =>
+            [...word].reduce((sum, letter) => sum + table.get(letter)[axis], 0)));
+        const bag = [...word].map(ch => tables[2].get(ch).u).sort((a,b) => a-b).join('.');
+        cache.set(word, { totals, bag });
+    }
+    return cache.get(word);
+}
+
+// Only the section index is zero-based. All reported word positions count from 1.
+function measure({ words, letters }, index, { tails, widths, orders, ends }) {
+    const n = words.length;
+    const u = [], th = [];
+    const previous = new Map();
+    let start = n, length = 0;
+    while (start && length < 15) length += words[--start].length;
+    if (length === 15) tails.push([index, n-start, words.slice(start).join(' ')]);
+    words.forEach((word, i) => {
+        const { totals, bag } = values(word);
+        totals.forEach(([u,t,h],m) => {
+            if (u !== n-i || (t !== i+1 && h !== i+1)) return;
+            const next = words[i+1] ?? '';
+            const sum = next ? u + values(next).totals[m][0] : null;
+            ends[origins[m]].push([index,i+1,word,next,sum,(t === i+1 ? 'T' : '') + (h === i+1 ? 'H' : '')]);
+        });
+        if (totals[3][0] === n) u.push([i+1,word]);
+        const layer = (totals[2][1] === letters ? 'T' : '') + (totals[2][2] === letters ? 'H' : '');
+        if (layer) th.push([i+1,word,layer]);
+        if (!previous.has(bag)) previous.set(bag, []);
+        const earlier = previous.get(bag);
+        for (const j of earlier) {
+            if (words[j] === word) continue;
+            totals.forEach((row, m) => {
+                const axes = ['U','T','H'].filter((_, k) => 2 * row[k] === i-j).join('');
+                if (axes) orders[origins[m]].push([index, j+1, words[j], i+1, word, axes]);
+            });
+        }
+        earlier.push(i);
+    });
+    if (u.length && th.length) widths.push([index,u,th]);
+}
 
 const corpus = name => JSON.parse(readFileSync(new URL('../public/corpus/' + name, import.meta.url), 'utf8'));
 export const output = new URL('../src/data/mamDimensions.json', import.meta.url);
@@ -27,6 +75,8 @@ export function dimensions() {
     const spans = [];
     const why = [];
     const halves = [];
+    const groups = () => Object.fromEntries(origins.map(n => [n, []]));
+    const extra = { tails: [], widths: [], orders: groups(), ends: groups() };
     let adjacent = 0;
     for (const book of manifest.divisions.flatMap(d => d.books)) {
         const { sections } = corpus(book.file);
@@ -39,6 +89,7 @@ export function dimensions() {
             counts.push([wordCount, text.length - wordCount + 1]);
             if (centreSpan(text)) spans.push(id);
             const current = { id, words: text.split(' '), letters: text.length - wordCount + 1 };
+            measure(current, counts.length - 1, extra);
             let end = 0;
             current.words.forEach((word, i) => {
                 end += word.length;
@@ -56,7 +107,7 @@ export function dimensions() {
             previous = current;
         });
     }
-    return { revision: manifest.contentHash, counts, spans, why, halves, adjacent };
+    return { revision: manifest.contentHash, counts, spans, why, halves, adjacent, ...extra };
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
     writeFileSync(output, JSON.stringify(dimensions()) + '\n');

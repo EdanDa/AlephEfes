@@ -37,6 +37,17 @@
 .atlas-text mark { color: var(--rm-ink); background: var(--rm-gold); }
 .atlas-pairs select { max-width: 100%; }
 .atlas-pairs label { min-width: 0; max-width: 100%; }
+.atlas-measures label, .atlas-measures select { min-width: 0; max-width: 100%; }
+.measure-list { display: grid; gap: .3rem; max-height: 16rem; overflow: auto; padding: .2rem; }
+.measure-list button { display: grid; grid-template-columns: minmax(7rem,1fr) 3fr auto; gap: .35rem; text-align: start; align-items: center; }
+.measure-list strong { text-align: start; font-weight: 600; }
+.measure-list bdi, .measure-context small { font-size: .86rem; }
+.measure-context small { color: var(--rm-muted); }
+.measure-context .pair-context > div + div { margin-top: .45rem; }
+@media (max-width: 600px) {
+    .measure-list button { grid-template-columns: 1fr auto; }
+    .measure-list strong { grid-row: 2; grid-column: 1 / -1; }
+}
 .pair-results { max-height: 21rem; overflow: auto; padding: .15rem; }
 .pair-result { padding: .5rem; margin-bottom: .55rem; background: var(--rm-back); border: 1px solid var(--rm-line); border-radius: .75rem; }
 .pair-result button { width: 100%; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .4rem; text-align: start; }

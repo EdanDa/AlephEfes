@@ -6,6 +6,28 @@ import { dimensions, output } from '../scripts/mam-dimensions.mjs';
 import { centreSpan } from '../src/core/mamCentreSpans.js';
 import { pairComparisons } from '../src/core/mamPairs.js';
 
+test('Whole-word endings, double measures and permutation distances use one-based positions', () => {
+    const { counts, tails, widths, orders, ends } = JSON.parse(readFileSync(output, 'utf8'));
+    assert.deepEqual([-2,-1,0,1,2].map(n => ends[n].length), [15,10,16,9,9]);
+    const both = Object.values(ends).flat().filter(row => row[4] === counts[row[0]][0]);
+    assert.deepEqual(both.map(r => r.slice(1)), [[44,'יום','נקם',69,'TH']]);
+    assert.deepEqual([2,3,4,5,6].map(k => tails.filter(r => r[1] === k).length), [4,270,587,125,2]);
+    assert.equal(new Set(tails.map(r => r[2])).size,938);
+    for (const [index, n, text] of tails) {
+        assert.ok(counts[index][0] >= n);
+        assert.equal(text.split(' ').length,n);
+        assert.equal(text.replaceAll(' ','').length,15);
+    }
+    assert.equal(widths.length,89);
+    assert.equal(widths.filter(r => r[2].some(x => x[2] === 'TH')).length,35);
+    const reverse = widths.flatMap(([index,u,th]) => th.flatMap(([i,word]) =>
+        u.filter(([j]) => i !== j).map(([j]) => [word, counts[index][0]+1-i, counts[index][0]+1-j].join('/'))));
+    assert.equal(reverse.length,160);
+    assert.deepEqual(reverse.filter((k,i) => reverse.indexOf(k) !== i), ['יעקב/12/7']);
+    assert.deepEqual([-2,-1,0,1,2].map(n => orders[n].length),[157,150,251,234,195]);
+    assert.equal(orders[0].filter(([,i,x,j,y]) => i === 1 && x === 'והיה' && j === 45 && y === 'יהוה').length,2);
+});
+
 test('Pair comparisons preserve the two orientations and all adjacent cases', () => {
     const data = JSON.parse(readFileSync(output, 'utf8'));
     const byId = new Map();

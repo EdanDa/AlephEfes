@@ -4,6 +4,7 @@ import { loadMamFindings } from '../core/mamLink.js';
 import { matchesMamSection } from '../core/mamMap.js';
 import { centreSpan } from '../core/mamCentreSpans.js';
 import MamPairs from './MamPairs.jsx';
+import MamMeasures, { initialMeasure, measureLink, MeasureContext } from './MamMeasures.jsx';
 import dimensions from '../data/mamDimensions.json';
 import useLanguage from '../i18n/LanguageContext.jsx';
 import { t } from '../i18n/locale.js';
@@ -61,7 +62,7 @@ function Text({ section, unit, span }) {
     </>;
 }
 
-function Detail({ map, unit, onOpen, onFinding, focus }) {
+function Detail({ map, unit, onOpen, onFinding, focus, measures }) {
     const [section, setSection] = useState(null);
     const [attempt, retry] = useState(0);
     const { book, ordinal, keys } = unit;
@@ -90,6 +91,7 @@ function Detail({ map, unit, onOpen, onFinding, focus }) {
             <strong>{words.slice(start,start+2).join(' ')}</strong>{' '}
             {words.slice(start+2,start+8).join(' ')}
         </div>}
+        <MeasureContext state={measures} unit={unit} words={words} />
         <div className="atlas-text">
             <Text section={section} unit={unit} span={span} />{' '}
             <button type="button" onClick={() => onOpen({ bookSlug: book.slug, ordinal, endOrdinal: ordinal })}>{t('פתח בפרשייה')}</button>
@@ -123,6 +125,7 @@ function MapReader({ groups, units, byId, map, onOpen, onFinding, selection }) {
     const unit = trail[trail.length - 1];
     const [measure, setMeasure] = useState('letters');
     const [size, setSize] = useState('');
+    const [measures, setMeasures] = useState(initialMeasure);
     const [pairs, setPairs] = useState(() => {
         const params = new URLSearchParams(window.location.search);
         const kind = params.get('compare');
@@ -163,7 +166,14 @@ function MapReader({ groups, units, byId, map, onOpen, onFinding, selection }) {
             <div className="atlas-tools">{units.filter(u => dimensions.spans.includes(u.id)).map(u =>
                 <button type="button" key={u.id} aria-pressed={u === unit} onClick={() => choose(u)}>{address(u)}</button>)}</div>
         </details>
-        <MamPairs data={dimensions} byId={byId} current={pairs} setCurrent={setPairs} choose={choose} />
+        <MamPairs data={dimensions} byId={byId} current={pairs} setCurrent={next => {
+            setPairs(next);
+            if (next.open) setMeasures(s => ({ ...s, open:false }));
+        }} choose={choose} />
+        <MamMeasures units={units} unit={unit} state={measures} setState={next => {
+            setMeasures(next);
+            if (next.open) setPairs(s => ({ ...s, open:false, focus:null }));
+        }} choose={choose} />
         <div className="atlas-layout">
             <aside>
                 <h3>{t('השוואה בכל המקרא')}</h3>
@@ -199,13 +209,13 @@ function MapReader({ groups, units, byId, map, onOpen, onFinding, selection }) {
                 <header className="mam-heading" aria-live="polite">
                     <h3>{address(unit)}</h3>
                     <a href={'?research=1&section=' + unit.id + '&lang=' + (document.documentElement.lang === 'en' ? 'en' : 'he') +
-                        (pairs.open ? '&compare=' + pairs.kind + '&origin=' + pairs.origin : '')}>
+                        (measures.open ? measureLink(measures) : pairs.open ? '&compare=' + pairs.kind + '&origin=' + pairs.origin : '')}>
                         {t('קישור לפרשייה במפה')}
                     </a>
                     <span>{unit.words} {t('מילים')} · {unit.letters} {t('אותיות')}</span>
                 </header>
                 <p>{t('המספור מתחיל ב־1. המידות לפי הכתיב לחישוב.')}</p>
-                <Detail key={unit.id} map={map} unit={unit} onOpen={onOpen} onFinding={onFinding}
+                <Detail key={unit.id} map={map} unit={unit} onOpen={onOpen} onFinding={onFinding} measures={measures}
                     focus={pairs.focus?.id === unit.id ? pairs.focus : null} />
             </article>
         </div>

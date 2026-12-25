@@ -86,6 +86,45 @@ test('Open a checked finding and retain the chosen section in the map', async ({
     await expect(page.locator('.tanakh-actions').first()).toBeVisible();
 });
 
+test('Whole endings, permutation distances and the full set of double measures', async ({page}) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/?research=1&section=numbers-0072&compare=dimensions&lang=he');
+    const box = page.locator('.atlas-measures');
+    const rows = box.locator('button');
+    const context = page.locator('.measure-context');
+    await expect(rows).toHaveCount(35);
+    await expect(context.locator('strong')).toHaveText(['האסף','נסע']);
+    await rows.filter({hasText:'ישעיהו 188'}).click();
+    await expect(context).toContainText('מקום 28 מההתחלה, 12 מהסוף');
+    await expect(context).toContainText('מקום 33 מההתחלה, 7 מהסוף');
+    await box.locator('select').first().selectOption('either');
+    await expect(rows).toHaveCount(89);
+    await box.locator('select').first().selectOption('tails');
+    await expect(rows).toHaveCount(2);
+    await rows.first().click();
+    await expect(context.locator('strong')).toHaveText('לאמר אל נא רפא נא לה');
+    await expect(page.locator('.mam-atlas article a')).toHaveAttribute('href',/section=numbers-0071.*compare=tails&count=6/);
+    await box.locator('select').last().selectOption('0');
+    await expect(rows).toHaveCount(988);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.goto('/?research=1&lang=en&section=twelve-0023&compare=orders&origin=0');
+    await expect(rows).toHaveCount(251);
+    await expect(context).toContainText('45 − 1 = 2 × 22');
+    await expect(box.locator('summary')).toContainText('Two measures');
+    await box.locator('select').last().selectOption('-1');
+    await expect(rows).toHaveCount(150);
+    await box.locator('select').first().selectOption('ends');
+    await expect(rows).toHaveCount(10);
+    await box.locator('select').last().selectOption('0');
+    await expect(rows).toHaveCount(16);
+    await rows.filter({hasText:'יום נקם'}).click();
+    await expect(context).toContainText('T = H = 44 · U = 26');
+    await expect(context).toContainText('69 = 69');
+    await expect(page.locator('.mam-atlas article a')).toHaveAttribute('href',/section=isaiah-0232.*compare=ends&origin=0/);
+    await page.locator('.atlas-pairs summary').click();
+    await expect(box).not.toHaveAttribute('open','');
+});
+
 test('An atlas link resolves against the corpus and opens the requested section', async ({page}) => {
     await page.goto('/?research=1&section=deuteronomy-0221&lang=he');
     const atlas = page.locator('.mam-atlas');
