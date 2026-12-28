@@ -19,6 +19,78 @@ export const researchStudies = [
         ],
     },
     {
+        id: 'first-light',
+        title: ['ויהי אור באמצע היום הראשון', '“And there was light” at the center of day one'],
+        reading: [
+            'בפסוק ״ויאמר אלהים יהי אור ויהי אור״ בא תחילה הציווי ואחריו התגשמותו. בפרשיית היום הראשון של MAM, מבראשית עד יום אחד, יש 52 מילים. בספירה מאחת ״יהי אור״ הן מילים 24–25 ו״ויהי אור״ הן מילים 26–27. דווקא ההתגשמות תופסת את שני המקומות האמצעיים, עם 25 מילים לפניה ו־25 אחריה.',
+            '“Let there be light” is followed by “and there was light.” The first MAM section, from בראשית through יום אחד, has 52 words. Counting from one, the command יהי אור occupies positions 24–25. Its fulfillment ויהי אור occupies positions 26–27, the two middle places, with 25 words on either side.',
+        ],
+        forms: [],
+        excerpts: [excerpt('genesis', 1, 22, 27, '1:3', [26, 27])],
+    },
+    {
+        id: 'incense',
+        title: ['מלאה קטרת במרכז קרבנות הנשיאים', '“Full of incense” at the center of the offerings'],
+        reading: [
+            'בחנוכת המזבח בבמדבר ז מתואר קרבנו של כל נשיא בפרשיה משלו. מהיום השלישי עד היום העשירי יש בכל אחת משמונה הפרשיות 66 מילים. בכל אחת מהן המילים 33–34 הן ״מלאה קטרת״, וערך היחידות של קטרת בא=0 הוא 66. אפשר לבדוק גם את ארבעת הימים האחרים. ביום הראשון יש 69 מילים, וביום השני, האחד־עשר והשנים־עשר יש 68. גם בהם מביאים קטורת, ובאף אחד מהם ״מלאה קטרת״ אינו הזוג האמצעי. שמונה החזרות משקפות נוסח קרבן משותף.',
+            'Numbers 7 gives each leader’s offering its own section. From the third day through the tenth, each of the eight sections has 66 words. Words 33–34 in each are מלאה קטרת (“full of incense”), and קטרת has Aleph-zero Units value 66. The other four days provide a comparison. Day one has 69 words, and days two, eleven and twelve have 68 each. All four include incense, but none has מלאה קטרת as its middle pair. The eight repetitions share an offering formula.',
+        ],
+        forms: ['קטרת'],
+        excerpts: [excerpt('numbers', 45, 32, 36, '7:20', [35, 36]), excerpt('numbers', 46, 30, 34, '7:26', [33, 34]), excerpt('numbers', 53, 30, 34, '7:68', [33, 34]), excerpt('numbers', 54, 32, 36, '7:74', [35, 36])],
+    },
+    {
+        id: 'tablets',
+        title: ['במים במרכז שני נוסחי הדיברות', 'The word במים at the center of two parallel passages'],
+        reading: [
+            'בשמות 98 ובדברים 11 יש 59 מילים מ״אנכי״ עד ״מצותי״ או ״מצותו״. המילה ה־30, ״במים״, מכילה גם את אמצע האותיות בשני הנוסחים. בשמות היא תופסת את האותיות 112–115 מתוך 226 ובדברים את 111–114 מתוך 227. בא=−1 ערך היחידות של במים הוא 30. רק ארבע מילים משתנות. בסיכום החילופים נוספות שתי אותיות ו ונגרעת י אחת. באותו מיפוי 4 ועוד 4 שווה 8, ולכן לשני הנוסחים אותם סכומים בשלוש השכבות, 2,073 ביחידות, 6,447 בעשרות ו־7,617 במאות.',
+            'Both passages have 59 words. Word 30, במים (“in the waters”), spans letters 112–115 of 226 in Exodus and 111–114 of 227 in Deuteronomy. It contains the midpoint of both letter counts. Its Units value is 30 at Aleph −1. Four spellings change. Together they add two vavs and remove a yod. At this origin 4 + 4 equals 8 in all three scales, giving identical totals of 2,073 Units, 6,447 Tens and 7,617 Hundreds.',
+        ],
+        forms: ['במים', 'ו', 'י', 'מצותי', 'מצותו'],
+        excerpts: [
+            excerpt('exodus', 98, 17, 32, '20:3', [21, 30]), excerpt('deuteronomy', 11, 17, 32, '5:7', [21, 30]),
+            excerpt('exodus', 98, 44, 59, '20:4–5', [46, 49, 59]), excerpt('deuteronomy', 11, 44, 59, '5:8–9', [46, 49, 59]),
+        ],
+        control: [
+            'הושוו פרשיות שלמות מספרים שונים עם מספר מילים שווה ומספר אותיות שונה. בא=−1 נמצאו שישה זוגות שבהם שלושת הסכומים שווים. רק הזוג הזה ארוך משבע מילים. בא=−2, 0, 1 ו־2 לא נמצא זוג ארוך משבע מילים העונה על התנאים. כאן די בשוויון האחד של שתי ו כנגד י כדי להסביר את שלושת הסכומים.',
+            'Among whole sections in different books with equal word counts and unequal letter counts, six pairs share all three totals at Aleph −1. Only this pair exceeds seven words. At origins −2, 0, 1 and 2 no qualifying pair exceeds seven words. Here a single relation between vav and yod accounts for the three equal totals.',
+        ],
+    },
+    {
+        id: 'cyrus',
+        title: ['יהוה ויהי בהכרזת כורש', 'Two readings in the proclamation of Cyrus'],
+        reading: [
+            'מסוף דברי הימים ומפתיחת עזרא לקחנו את הקטע מ״ובשנת״ עד ״ויעל״ ועד בכלל. אלו 54 מילים בכל ספר. בעזרא הפסוק ממשיך. במילה 51 כתוב ״יהוה״ מול ״יהי״, שתיהן 22 בכל שכבה בא=0. בקטע השלם יש חמישה חילופים. סכומי היחידות באפס הם 1,995 ו־1,991. בא=−1 ההפרשים במעבר לעזרא הם 11, שלוש פעמים מינוס 4 ועוד 1. רק חמשתם יחד מתאזנים, והסכום בכל קטע הוא 1,795.',
+            'Count 54 words from ובשנת through ויעל at the close of Chronicles and the opening of Ezra. The verse in Ezra continues. Word 51 changes from יהוה to יהי, both 22 on every scale at Aleph zero. Across the entire passage five words change. Units totals are 1,995 and 1,991 at zero. At Aleph −1 the differences are +11, three instances of −4, and +1. All five are needed to balance the totals at 1,795.',
+        ],
+        forms: ['יהוה', 'יהי', 'כורש', 'כרש'],
+        excerpts: [
+            excerpt('chronicles', 551, 7, 17, '36:22', [9, 10, 15]), excerpt('ezra-nehemiah', 1, 7, 17, '1:1', [9, 10, 15]),
+            excerpt('chronicles', 552, 1, 5, '36:23', [3]), excerpt('ezra-nehemiah', 1, 25, 29, '1:2', [27]),
+            excerpt('chronicles', 552, 23, 30, '36:23', [27]), excerpt('ezra-nehemiah', 1, 47, 54, '1:3', [51]),
+        ],
+        control: [
+            'בכל פרשייה נבדקו רצפים בני שבע מילים. ב־330 זוגות מספרים שונים הכתיב של המילה האמצעית שונה ושלוש המילים מכל צד זהות. בשמונה זוגות נשמרו כל שלושת ערכי האמצע באפס. בשבעה נשמר גם מלאי האותיות לאחר איחוד צורות סופיות. רק בחילוף יהוה ויהי הוא השתנה.',
+            'Consider seven-word windows within sections. In 330 cross-book pairs only the central spelling differs. Eight pairs preserve all three central values at zero. Seven of the eight also preserve the letter inventory after normalizing final letter forms. Only the exchange of יהוה and יהי changes that inventory.',
+        ],
+    },
+    {
+        id: 'desire',
+        title: ['חמדתי באמצע ושתחפץ בסוף', 'Desire at the center and the close'],
+        reading: [
+            '״בצלו חמדתי וישבתי״ בא באמצע פרשייה 4 בשיר השירים. חמדתי היא מילה 41 מתוך 81 וערכה במאות בא=0 הוא 349, כמספר האותיות בפרשייה. ״עד שתחפץ״ חותם את הפרשייה. ערך היחידות של שתחפץ הוא 81. אותה חתימה חוזרת בפרשיות 8 ו־17, שאורכן 66 ו־76 מילים.',
+            'In Song of Songs section 4, חמדתי (“I desired”) is word 41 of 81. Its Hundreds value at Aleph zero is 349, the letter count of the section. The last word, שתחפץ (“until it wishes”), has a Units value of 81. The same ending recurs in sections 8 and 17, with 66 and 76 words.',
+        ],
+        forms: ['חמדתי', 'שתחפץ'],
+        excerpts: [
+            excerpt('song-of-songs', 4, 37, 45, '2:3', [41]), excerpt('song-of-songs', 4, 75, 81, '2:7', [81]),
+            excerpt('song-of-songs', 8, 60, 66, '3:5', [66]), excerpt('song-of-songs', 17, 70, 76, '8:4', [76]),
+        ],
+        control: [
+            'בכל 4,039 הפרשיות נבדקו באפס המילה האמצעית או שתי האמצעיות, והמילה האחרונה. רק כאן אחת האמצעיות נותנת את מספר האותיות והאחרונה את מספר המילים. כל התאמה יכולה להתקבל בכל אחת משלוש השכבות.',
+            'Across 4,039 sections, only here does a middle word give the letter count and the final word give the word count at zero. Either central word was allowed for even counts. Each match could use any one of the three scales.',
+        ],
+    },
+    {
         id: 'ruth',
         title: ['להקים שם המת ותולדות פרץ', 'Preserving a name in the genealogy of Ruth'],
         reading: [

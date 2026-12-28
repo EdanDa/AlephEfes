@@ -71,6 +71,72 @@ test('Ruth ties the repeated words at the gate to the dimensions and final name 
     assert.equal(values('המת', 'aleph-zero')[1], line.join('').length);
 });
 
+test('the fulfillment of the command for light occupies the two middle places', () => {
+    const day = words('genesis', 1);
+    assert.equal(day.length, 52);
+    assert.deepEqual(day.slice(23, 27), ['יהי', 'אור', 'ויהי', 'אור']);
+    assert.deepEqual(day.slice(day.length / 2 - 1, day.length / 2 + 1), ['ויהי', 'אור']);
+});
+
+test('all twelve offering sections delimit the eight central incense pairs', () => {
+    const middleDays = [];
+    const lengths = [];
+    for (let day = 1; day <= 12; day++) {
+        const tokens = words('numbers', 43 + day);
+        lengths.push(tokens.length);
+        assert.equal(occurrences(tokens, ['מלאה', 'קטרת']), 1);
+        if (tokens.length % 2 === 0 && tokens.slice(tokens.length / 2 - 1, tokens.length / 2 + 1).join(' ') === 'מלאה קטרת') middleDays.push(day);
+    }
+    assert.deepEqual(lengths, [69, 68, 66, 66, 66, 66, 66, 66, 66, 66, 68, 68]);
+    assert.deepEqual(middleDays, [3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.equal(values('קטרת', 'aleph-zero')[0], 66);
+});
+
+const minusOne = 'aleph-minus-one';
+const sum = (w, mode) => w.reduce((a, t) => values(t, mode).map((x, i) => x + a[i]), [0, 0, 0]);
+test('the two openings of the Decalogue share both centers and the three totals', () => {
+    const a = words('exodus', 98), b = words('deuteronomy', 11);
+    for (const [w, n, first] of [[a, 226, 112], [b, 227, 111]]) {
+        assert.deepEqual([w.length, w.join('').length, w[29], w.slice(0, 29).join('').length + 1], [59, n, 'במים', first]);
+        assert.deepEqual(sum(w, minusOne), [2073, 6447, 7617]);
+    }
+    assert.equal(values('במים', minusOne)[0], 30);
+    assert.deepEqual(a.flatMap((w, i) => w === b[i] ? [] : [i + 1]), [21, 46, 49, 59]);
+});
+
+test('the first 54 words in Ezra balance the five changes at the end of Chronicles', () => {
+    const a = [...words('chronicles', 551), ...words('chronicles', 552)], b = words('ezra-nehemiah', 1).slice(0, 54);
+    for (const [w, u] of [[a, 1995], [b, 1991]]) {
+        assert.equal(w[53], 'ויעל');
+        assert.equal(sum(w, 'aleph-zero')[0], u);
+        assert.equal(sum(w, minusOne)[0], 1795);
+        assert.deepEqual(values(w[50], 'aleph-zero'), [22, 22, 22]);
+    }
+    const changes = a.flatMap((t, i) => t === b[i] ? [] : [[i + 1, values(b[i], minusOne)[0] - values(t, minusOne)[0]]]);
+    assert.deepEqual(changes, [[9, 11], [10, -4], [15, -4], [27, -4], [51, 1]]);
+    for (let mask = 1; mask < 31; mask++) {
+        assert.notEqual(changes.reduce((v, [, d], i) => v + ((mask & (1 << i)) ? d : 0), 0), 0);
+    }
+});
+
+test('the middle and last words measure the Song section in distinct scales', () => {
+    const found = [];
+    for (const sections of books.values()) for (const s of sections) {
+        const w = s.calculationText.split(' ');
+        if (!values(w.at(-1), 'aleph-zero').includes(w.length)) continue;
+        const center = w.slice(Math.floor((w.length - 1) / 2), Math.floor(w.length / 2) + 1);
+        if (center.some(t => values(t, 'aleph-zero').includes(w.join('').length))) found.push(s.id);
+    }
+    assert.deepEqual(found, ['song-of-songs-0004']);
+    assert.equal(values('חמדתי', 'aleph-zero')[2], 349);
+    assert.equal(values('שתחפץ', 'aleph-zero')[0], 81);
+    for (const [i, length] of [[4, 81], [8, 66], [17, 76]]) {
+        const w = words('song-of-songs', i);
+        assert.equal(w.length, length);
+        assert.equal(w.at(-1), 'שתחפץ');
+    }
+});
+
 test('persons and shekels, and every exact occurrence of ויבדל', () => {
     const vessels = [], separations = [];
     for (const [book, sections] of books) for (const s of sections) {
