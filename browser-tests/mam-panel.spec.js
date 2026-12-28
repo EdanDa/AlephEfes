@@ -1,4 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
+
+// The initial list contains edited readings. Generated indexes open in separate tabs.
+const edition = JSON.parse(readFileSync(new URL('../src/data/mamFindings.json', import.meta.url), 'utf8'));
+const readingCount = edition.items.filter(({ key }) => !/^(?:RP[0-4]\d{5,}|(?:CMW|CML|VYR)\d{2})$/.test(key)).length;
 
 const button = (parent, name) => parent.getByRole('button', { name, exact: true });
 
@@ -9,7 +14,9 @@ test('Research opens on the findings and preserves the calculator and the select
     const panel = page.locator('.mam-panel');
     await expect(panel).toBeVisible();
     await expect(panel.locator('input[type=file]')).toHaveCount(0);
-    await expect(panel.locator('.mam-list button')).toHaveCount(321);
+    const readings = panel.locator('.mam-list button');
+    await expect(readings).toHaveCount(readingCount);
+    await expect(readings.filter({ hasText: 'במים מציינת את שני המרכזים' })).toHaveCount(1);
     await panel.getByRole('searchbox').fill('בית לדוד ובית עבד אדם');
     await expect(panel.locator('h3')).toHaveText('בית לדוד ובית עבד אדם');
     await button(panel, 'שמואל 226').click();
