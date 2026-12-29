@@ -14,7 +14,7 @@ const sum = (words, start = 0) => computeCoreResults(words.join(' '), modeForOri
 const vector = (words, start = 0) => words.map(word => sum([word], start));
 
 test('temple readings link to the indicated spellings and letter starts', () => {
-    const keys = 'SEA74 RIM10 HOUSE613 END75 RULE84 START68 POST35 POST161 TEN365'.split(' ');
+    const keys = 'SEA74 RIM10 HOUSE613 END75 RULE84 START68 POST35 POST161 TEN365 TWIN278 NAME552 LEV84 FOUND59 GIVEN107 BOOK449'.split(' ');
     const entries = new Map(catalog.items.map(item => [item.key, item]));
     for (const key of keys) {
         const item = entries.get(key);
@@ -104,5 +104,67 @@ test('full verses, excluding verse breaks inside a MAM section boundary', () => 
     assert.deepEqual(starts.sort(),['chronicles-0393','psalms-0231']);
     const listed = catalog.items.find(c=>c.key==='END75').anchors.map(a=>a.id);
     assert.deepEqual(hits.sort(), listed.sort());
+});
+
+test('the promise, 84th words, and equal blocks are counted from explicit boundaries', () => {
+    const w = block(407,408);
+    assert.deepEqual(lengths(w), [274,1103]);
+    assert.equal(w.join('')[551],'ל');
+    assert.deepEqual(w.slice(136,138), ['שמי','שם']);
+    assert.deepEqual(w.slice(149,151), ['שמי','שם']);
+    assert.equal(w[127],'לא');
+    assert.equal(w.slice(0,127).join('').length, 551);
+    assert.deepEqual(chr(408).slice(50,61), at('kings-0058',52,62));
+    assert.deepEqual(lengths(chr(408).slice(61,74)),[13,53]);
+    const levites = [...units.values()].filter(u => u.includes('ללוים'));
+    const positions = levites.filter(u => u.length >= 84);
+    assert.deepEqual([levites.length,positions.length],[24,14]);
+    assert.deepEqual(positions.filter(u=>u.length>=85 && sum(u.slice(83,85))===84), [chr(264)]);
+    for (const [left,right,p,q] of [[420,422,44,76],[423,424,41,73]]) {
+        const side = block(left,right);
+        assert.equal(side.length,254);
+        assert.deepEqual([side[p-1],side[q-1]], ['את','שלמה']);
+        assert.equal(side.slice(0,p-1).join('').length,157);
+        assert.deepEqual(lengths(side.slice(p-1,q-1)),[32,120]);
+    }
+    for (const [a,b] of [[117,130],[131,141]]) {
+        assert.equal(block(a,b).length,41);
+        assert.equal(block(a,b)[7],'בן');
+        assert.equal(block(a,b).slice(0,7).join('').length,32);
+    }
+    assert.equal(computeCoreResults('שלמה',modeForOrigin(0)).grandTotals.hundreds,254);
+    assert.equal(computeCoreResults('בן',modeForOrigin(0)).grandTotals.hundreds,41);
+});
+
+test('both discovery verses and the report to the king', () => {
+    for (const [id,a,b,n] of [['kings-0195',76,94,77],['chronicles-0536',51,67,67],['samuel-0127',28,56,95]]) {
+        const w = at(id,a,b);
+        const half = (w.length-1)/2;
+        const left = w.slice(0,half).join('').length;
+        assert.equal(w[half],'מצאתי');
+        assert.equal(w.join('').length,n);
+        assert.ok(left<n/2 && left+w[half].length>n/2);
+    }
+    const found = [...units.values()].flatMap(w=>w.flatMap((t,i)=>t==='מצאתי'?[i+1]:[]));
+    assert.equal(found.length,39);
+    assert.equal(found.filter(n=>n===59).length,1);
+    assert.equal(chr(536)[58],'מצאתי');
+    const w = chr(536);
+    assert.deepEqual(lengths(w),[214,846]);
+    assert.equal(w.slice(0,102).join('').length,420);
+    assert.equal(w[102],'הסופר');
+    assert.equal(sum(w.slice(101,103)),107);
+    assert.equal(sum(at('kings-0195',120,121)),102);
+    assert.equal(w.slice(106,108).join(' '),'נתן לי');
+    for (const [id,a,b] of [['kings-0195',119,132],['genesis-0081',120,135]]) {
+        const line = at(id,a,b);
+        assert.equal(line.slice(line.length/2-1,line.length/2+1).join(' '),'נתן לי');
+    }
+    const totals = text=>computeCoreResults(text,modeForOrigin(0)).grandTotals;
+    const phrase = totals('נתן לי');
+    assert.deepEqual([phrase.units,phrase.tens,phrase.hundreds],[67,229,409]);
+    assert.equal(totals('שפן הסופר').tens,449);
+    assert.equal(totals('ספר נתן לי').tens,449);
+    assert.equal(block(535,538).length,409);
 });
 
