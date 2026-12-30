@@ -2,6 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { appReducer, initialState } from '../src/state/appReducer.js';
 import { restoreSession, saveSession, SESSION_KEY } from '../src/state/sessionStorage.js';
+test('letter breakdowns default to off and preserve only explicit boolean preferences', () => {
+    let saved;
+    const storage = { getItem: () => saved, setItem: (_, value) => { saved = value; } };
+    let state = { ...initialState, text: 'וירא' };
+    assert.equal(state.showLetterSums, false);
+    for (const expected of [true, false]) {
+        state = appReducer(state, { type: 'TOGGLE_LETTER_SUMS' });
+        saveSession(state, storage);
+        assert.equal(restoreSession(initialState, storage).showLetterSums, expected);
+    }
+    saved = JSON.stringify({ ...JSON.parse(saved), preferences: { showLetterSums: 'false' } });
+    assert.equal(restoreSession(initialState, storage).showLetterSums, false);
+});
+
 test('version one sessions migrate and workspace preferences are validated without retaining temporary selections', () => {
     const values = new Map();
     const storage = { getItem: (key) => values.get(key), setItem: (key, value) => values.set(key, value) };

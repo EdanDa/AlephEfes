@@ -340,6 +340,35 @@ html[dir="rtl"] body { direction: rtl; }
   .research-detail-table thead th { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 1; background: #eef2f6; }
   .dark .research-detail-table thead th { background: #303e51; }
 }
+.research-detail-table[data-letter-sums] .app-word-column { width: 20%; }
+.research-detail-table .app-sum-column { width: 32%; }
+.research-detail-table[data-letter-sums] :is(th, td) { padding-inline: .25rem; }
+.detail-sum { display: flex; gap: .4rem; align-items: center; justify-content: center; }
+.detail-sum .layer-mark { width: .72rem; height: .72rem; }
+.app-letter-sum {
+  display: flex; flex-wrap: wrap; min-width: 0; justify-content: center;
+  font-size: calc(.9375 * var(--reading-font, 1rem)); line-height: 1.45; font-variant-numeric: tabular-nums;
+}
+/* Keep each sign, number and its parentheses together, even on narrow screens. */
+.app-letter-sum > span { white-space: nowrap; }
+@container (width < 44em) {
+  .research-detail-table[data-letter-sums], .research-detail-table[data-letter-sums] tbody { display: block; min-width: 0; }
+  .research-detail-table[data-letter-sums] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .research-detail-table[data-letter-sums] tbody tr { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); padding: .15rem 0 .5rem; border-bottom: 1px solid #94a3b855; }
+  .research-detail-table[data-letter-sums] tbody td { min-width: 0; border: 0; padding: .25rem .1rem; }
+  .research-detail-table[data-letter-sums] tbody .detail-word-cell { grid-column: span 4; align-self: center; padding-block: 0; }
+  .detail-sum-cell { grid-column: span 8; align-self: center; }
+  .detail-sum { justify-content: flex-end; }
+  .app-letter-sum { justify-content: flex-start; }
+  .research-detail-table[data-letter-sums] .detail-metric { grid-column: span var(--metric-span); background: #f1f4f8; overflow-wrap: anywhere; }
+  .dark .research-detail-table[data-letter-sums] .detail-metric { background: #293649; }
+  .research-detail-table[data-letter-sums] .detail-metric-label { display: block; font-size: calc(.8125 * var(--reading-font, 1rem)); font-weight: 500; direction: var(--ui-direction); }
+}
+@container (width < 15em) {
+  .research-detail-table[data-letter-sums] tbody :is(.detail-word-cell, .detail-sum-cell) { grid-column: 1 / -1; }
+  .detail-sum, .app-letter-sum { justify-content: center; }
+  .research-detail-table[data-letter-sums] tbody .detail-metric { grid-column: span max(6, var(--metric-span)); }
+}
 .app-card .tanakh-books { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr)); }
 .tanakh-browse-controls { direction: rtl; display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 13rem); align-items: center; gap: .5rem 1rem; margin-top: 1rem; }
 .app-card .tanakh-division-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }

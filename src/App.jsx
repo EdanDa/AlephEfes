@@ -19,6 +19,7 @@ import PrimeColorPicker from './components/PrimeColorPicker';
 import TanakhSearch from './components/TanakhSearch';
 import { passageTitle, songNumbers, songs } from './core/tanakhSongs';
 import WordDetailTable from './components/WordDetailTable';
+import LayerMark from './components/LayerMark.jsx';
 import DetailStream from './components/DetailStream.jsx';
 import PrimeDetails from './components/PrimeDetails.jsx';
 import { buildLineDetails, hasVisiblePrimeLayer, highlightLine, matchingLines } from './core/detailRows.js';
@@ -382,16 +383,6 @@ const Icon = React.memo(({ name, className }) => {
 });
 
 const CARD_LAYERS = { U: 'יחידות', T: 'עשרות', H: 'מאות' };
-
-function LayerMark({ layer, filled = false, colors = LAYER_COLORS[layer] }) {
-    return <svg className="layer-mark" data-layer={layer} viewBox="0 0 16 16" aria-hidden="true"
-        style={{ '--layer-light': colors.strokeLight, '--layer-dark': colors.strokeDark }}
-        stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" fill={filled ? 'currentColor' : 'none'}>
-        {layer === 'U' && <path d="M8 2 1.5 13.5h13Z" />}
-        {layer === 'T' && <rect x="2.5" y="2.5" width="11" height="11" rx="1" />}
-        {layer === 'H' && <circle cx="8" cy="8" r="5.75" />}
-    </svg>;
-}
 
 const Legend = React.memo(() => {
     useLanguage();
@@ -1209,7 +1200,7 @@ const App = () => {
         text, coreResults, selectedDR, isDarkMode, searchTerm, isValueTableOpen,
         mode, textSize, copiedId, view, hoveredWord, isPrimesCollapsed, pinnedWord, selectedHotValue,
         hotWordsList, showScrollTop, hotView, detailsView, hotSort,
-        expandedRows, primeColor, wordNumberingStart,
+        expandedRows, primeColor, wordNumberingStart, showLetterSums,
         stats, connectionValues, filters,
         hasExplicitThemeChoice, isPending, corpusSelection, isAnalysisStale, analysisError, retryAnalysis
     } = state;
@@ -1241,6 +1232,13 @@ const App = () => {
     }, [textSize]);
 
     const letterTable = useMemo(() => buildLetterTable(mode), [mode]);
+    const detailLetterTable = showLetterSums ? letterTable : null;
+    const letterSumToggle = (
+        <label>
+            <input type="checkbox" checked={showLetterSums} onChange={() => dispatch({ type: 'TOGGLE_LETTER_SUMS' })} />
+            <BilingualLabel message="פירוק לפי אותיות" />
+        </label>
+    );
 
     useLayoutEffect(() => {
         if (view !== 'clusters' || selectedDR === null) return;
@@ -1950,6 +1948,7 @@ const App = () => {
                                                 if (event.key === 'Escape') setLineQuery('');
                                             }} />
                                         <label><input type="checkbox" checked={wholeWord} onChange={e => setWholeWord(e.target.checked)} />{t('מילה שלמה')}</label>
+                                        {letterSumToggle}
                                         {lineQuery && <><span role="status">{lineIndices.length ? t`מציג ${lineIndices.length} מתוך ${sourceLines.length} שורות` : t('לא נמצאה התאמה')}</span>
                                             <button type="button" onClick={() => setLineQuery('')}>{t('נקה סינון')}</button></>}
                                     </div>
@@ -2007,7 +2006,7 @@ const App = () => {
                                                 </div>
                                                 {isExpanded && (
                                                     <div id={'line-details-' + lineIndex} className="app-line-details">
-                                                        <WordDetailTable words={visibleWords} filters={filters} primeColor={primeColor}
+                                                        <WordDetailTable words={visibleWords} letterTable={detailLetterTable} filters={filters} primeColor={primeColor}
                                                             lineIndex={lineIndex} positions={visibleWordPositionsByLine[lineIndex]} numberingStart={lineResult.words.length > 1 ? wordNumberingStart : null} />
                                                         {lineResult.words.length > 1 && <button type="button" className="app-line-collapse" aria-label={t('קפל שורה {0}', lineIndex + 1)}
                                                             onClick={() => collapseFromEnd(lineIndex)}>
@@ -2029,7 +2028,8 @@ const App = () => {
                                             <button aria-pressed={detailsView === 'words'} onClick={() => dispatch({ type: 'SET_DETAILS_VIEW', payload: 'words' })} className={`px-4 py-1 text-sm font-semibold rounded-full transition-colors ${detailsView === 'words' ? 'bg-white dark:bg-blue-500 text-blue-600 dark:text-white shadow' : ''}`}>{t("מילים")}</button>
                                         </div>
                                     </div>
-                                    <WordDetailTable words={visibleAllWords} filters={filters} primeColor={primeColor} />
+                                    <div className="detail-line-filter">{letterSumToggle}</div>
+                                    <WordDetailTable words={visibleAllWords} letterTable={detailLetterTable} filters={filters} primeColor={primeColor} />
                                 </div>
                             )}
                         </>

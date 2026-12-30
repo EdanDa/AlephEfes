@@ -6,11 +6,23 @@ import {
     countCalculationLetters,
     forceHebrewInput,
     getGroupedWordValues,
+    getLetterDetails,
     getWordValues,
     isValueVisible,
     isWordVisible,
     availableLayers,
 } from '../src/core/analysisCore.js';
+
+test('letter breakdowns keep the layer and origin separate, including cached values and final forms', () => {
+    const one = buildLetterTable('aleph-one');
+    const values = (word, table, layer) => getLetterDetails(word, table, layer).map(letter => letter.value);
+    assert.deepEqual(values('אור', one), [1, 6, 20]);
+    assert.deepEqual(values('אור', one, 'T'), [1, 6, 110]);
+    assert.deepEqual(values('אור', one, 'H'), [1, 6, 200]);
+    assert.deepEqual(values('אור', one), [1, 6, 20]);
+    assert.deepEqual(values('וירא', buildLetterTable('aleph-minus-18')), [-13, -9, 1, -18]);
+    assert.deepEqual(values('מלך', one, 'T'), [40, 30, 20]);
+});
 
 test('buildLetterTable maps aleph correctly per mode', () => {
     const zero = buildLetterTable('aleph-zero');

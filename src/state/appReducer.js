@@ -48,6 +48,7 @@ const initialState = {
     mode: 'aleph-zero',
     textSize: 'sm',
     wordNumberingStart: 1,
+    showLetterSums: false,
     copiedId: null,
     view: 'clusters',
     hoveredWord: null,
@@ -130,6 +131,8 @@ function appReducer(state, action) {
             return { ...state, textSize: action.payload };
         case 'SET_WORD_NUMBERING_START':
             return action.payload === 0 || action.payload === 1 ? { ...state, wordNumberingStart: action.payload } : state;
+        case 'TOGGLE_LETTER_SUMS':
+            return { ...state, showLetterSums: !state.showLetterSums };
         case 'SET_SEARCH_TERM':
             return { ...state, searchTerm: normalizeSearchInput(action.payload), pinnedWord: null, selectedDR: null };
         case 'SET_HOVERED_WORD':

@@ -115,6 +115,7 @@ export default {
   "{0} מילים · {1} אותיות": "{0} words · {1} letters",
   "סינון שורות לפי מילה": "Filter lines by word",
   "מילה שלמה": "Whole word",
+  "פירוק לפי אותיות": "Letter breakdown",
   "מציג {0} מתוך {1} שורות": "Showing {0} of {1} lines",
   "נקה סינון": "Clear filter",
   "קשרים ברצף · תשע קואורדינטות": "Sequence links · Nine coordinates",

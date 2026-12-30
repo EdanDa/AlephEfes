@@ -1,9 +1,10 @@
 import { memo } from 'react';
-import { COLOR_PALETTE, isValueVisible } from '../core/analysisCore.js';
+import { COLOR_PALETTE, getLetterDetails, isValueVisible } from '../core/analysisCore.js';
 import useLanguage from '../i18n/LanguageContext.jsx';
 import { t } from '../i18n/locale.js';
 import { InspectWord } from './ResearchWorkspace.jsx';
 import DetailStream from './DetailStream.jsx';
+import LayerMark from './LayerMark.jsx';
 
 const layers = [
     { id: 'U', label: 'יחידות', value: 'units', prime: 'isPrimeU' },
@@ -25,15 +26,37 @@ const ValueCell = memo(function ValueCell({ word, layer, filters, primeColor }) 
     );
 });
 
-export default function WordDetailTable({ words, filters, primeColor, lineIndex, positions, numberingStart }) {
+function LetterSum({ word, table, layers, filters }) {
+    // The prime filter can hide a different set of values on each row.
+    const layer = layers.find(item => isValueVisible(item.id, word[item.prime], filters));
+    if (!layer) return <td role="cell" />;
+    const label = t(layer.label);
+    return (
+        <td role="cell" className="detail-sum-cell">
+            <div className="detail-sum">
+                <span role="img" aria-label={label} title={label}><LayerMark layer={layer.id} filled /></span>
+                <bdi dir="ltr" className="app-letter-sum selectable">
+                    {getLetterDetails(word.word, table, layer.id).map(({ value }, i) =>
+                        <span key={i}>{i > 0 && '+'}{value < 0 ? `(${value})` : value}</span>
+                    )}
+                </bdi>
+            </div>
+        </td>
+    );
+}
+
+export default function WordDetailTable({ words, letterTable, filters, primeColor, lineIndex, positions, numberingStart }) {
     useLanguage();
     const visibleLayers = layers.filter(layer => filters[layer.id]);
+    const showSums = !!letterTable && visibleLayers.length > 0;
     const isLine = lineIndex != null;
     const renderTable = body => (
         <div className="detail-table-container">
-            <table role="table" className={`research-detail-table ${isLine ? '' : 'app-word-table'}`} style={{ '--metric-span': 12 / (visibleLayers.length + 1) }}>
+            <table role="table" className={`research-detail-table ${isLine ? '' : 'app-word-table'}`} data-letter-sums={showSums || undefined}
+                style={{ '--metric-span': 12 / (visibleLayers.length + 1) }}>
                 <thead role="rowgroup"><tr role="row">
                     <th role="columnheader" scope="col" className="app-word-column">{t('מילה')}</th>
+                    {showSums && <th role="columnheader" scope="col" className="app-sum-column">{t('פירוק לפי אותיות')}</th>}
                     {visibleLayers.map(layer => <th role="columnheader" scope="col" key={layer.id}>{t(layer.label)}</th>)}
                     <th role="columnheader" scope="col" aria-label={t('שורש דיגיטלי')}>{t('ש"ד')}</th>
                 </tr></thead>
@@ -55,6 +78,7 @@ export default function WordDetailTable({ words, filters, primeColor, lineIndex,
                         </InspectWord>
                     </span>
                 </td>
+                {showSums && <LetterSum word={word} table={letterTable} layers={visibleLayers} filters={filters} />}
                 {visibleLayers.map(layer => <ValueCell key={layer.id} word={word} layer={layer} filters={filters} primeColor={primeColor} />)}
                 <td role="cell" className="detail-metric detail-root">
                     <span className="detail-metric-label" aria-hidden="true" title={t('שורש דיגיטלי')}>{t('ש"ד')}</span>

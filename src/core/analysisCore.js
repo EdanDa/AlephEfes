@@ -182,16 +182,17 @@ function trimCache(cache, limit) {
 }
 
 const letterDetailsCache = new Map();
-function getLetterDetails(word, letterTable) {
+function getLetterDetails(word, letterTable, layer = 'U') {
     const modeKey = letterTable.get('א')?.u;
-    const key = `${modeKey}|${word}`;
+    const key = `${modeKey}|${layer}|${word}`;
     const hit = letterDetailsCache.get(key);
     if (hit) return hit;
 
     const details = [];
+    const field = layer.toLowerCase();
     for (const ch of word) {
         const rec = letterTable.get(ch);
-        if (rec) details.push({ char: ch, value: rec.u });
+        if (rec) details.push({ char: ch, value: rec[field] });
     }
     letterDetailsCache.set(key, details);
     trimCache(letterDetailsCache, MAX_LETTER_DETAILS_CACHE_SIZE);
