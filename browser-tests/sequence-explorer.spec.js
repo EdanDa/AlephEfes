@@ -89,7 +89,7 @@ test('line filter maps physical keys, preserves complete rows and exports origin
     const data = JSON.parse(await readFile(await (await download).path(), 'utf8'));
     expect(data.lines.map(line => line.lineNumber)).toEqual([1, 3]);
     expect(data.lines[1].words.map(w => w.word)).toEqual(['אור', 'כי', 'טוב']);
-    await page.locator('.detail-line-filter input[type=checkbox]').uncheck();
+    await page.locator('.detail-line-filter').getByRole('checkbox', { name: 'מילה שלמה', exact: true }).uncheck();
     await expect(lines).toHaveCount(3);
     await filter.press('Escape');
     await expect(lines).toHaveCount(4);
