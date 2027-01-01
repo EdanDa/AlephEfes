@@ -123,8 +123,9 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
     );
 
     const readingText = useMemo(() => activeSelection?.sections.map(section => ketivReadingText(section)).join('\n\n'), [activeSelection]);
+    const wholeSectionHit = searchHit != null && searchHit.position == null && activeSelection?.sections[0].id === searchHit.sectionId;
     const matchParts = useMemo(() => {
-        if (!searchHit || activeSelection?.sections[0].id !== searchHit.sectionId || activeSelection.endOrdinal !== searchHit.endOrdinal) return null;
+        if (searchHit?.position == null || activeSelection?.sections[0].id !== searchHit.sectionId || activeSelection.endOrdinal !== searchHit.endOrdinal) return null;
         return activeSelection.sections.map((section, index) => {
             const first = index === 0 ? searchHit.position : 1;
             const last = section.ordinal === searchHit.endOrdinal ? searchHit.endPosition : section.wordCount;
@@ -140,7 +141,7 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
     }, [activeSelection, searchHit]);
 
     useEffect(() => {
-        if (!matchParts) return;
+        if (!matchParts && !wholeSectionHit) return;
         const frame = requestAnimationFrame(() => {
             const match = matchRef.current;
             if (!match) return;
@@ -149,7 +150,7 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
             match.scrollIntoView({ block, inline: 'nearest', behavior: 'instant' });
         });
         return () => cancelAnimationFrame(frame);
-    }, [matchParts]);
+    }, [matchParts, wholeSectionHit]);
 
     const collectionOptions = useMemo(() => {
         const divisionBooks = new Set(activeDivision?.books.map(book => book.slug));
@@ -332,7 +333,8 @@ const TanakhNavigator = memo(({ currentSelection, initialHit, isDarkMode, onSele
 
                         <div>
                             {fullSong && <h3 ref={songHeading} tabIndex={-1} className="tanakh-song-heading"><SongLabel song={fullSong} /></h3>}
-                            <div className={`tanakh-preview rounded-xl border ${isDarkMode ? 'border-gray-700 bg-gray-900/35' : 'border-slate-200 bg-white'}`} dir="rtl" lang="he">
+                            <div className={`tanakh-preview rounded-xl border ${isDarkMode ? 'border-gray-700 bg-gray-900/35' : 'border-slate-200 bg-white'}`} dir="rtl" lang="he"
+                                ref={wholeSectionHit ? matchRef : undefined} tabIndex={wholeSectionHit ? -1 : undefined}>
                                 {matchParts || (fullSong ? activeSelection.sections.map(section =>
                                     <div className="tanakh-song-unit" key={section.id}>{ketivReadingText(section, true)}</div>
                                 ) : readingText)}

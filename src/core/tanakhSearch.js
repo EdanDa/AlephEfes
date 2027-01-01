@@ -1,14 +1,83 @@
 // The occurrence index stores one-based positions in the canonical ketiv text.
 export function buildSpellingIndex({ sectionIds, occurrencesByWord, bookStarts, boundariesAfter }) {
     const sections = sectionIds.map(() => []);
+    const letterCounts = new Uint32Array(sectionIds.length);
     for (const [word, occurrences] of Object.entries(occurrencesByWord)) {
-        for (const [section, position] of occurrences) sections[section][position - 1] = word;
+        // Index keys are unpointed calculation words, including final letters.
+        for (const [section, position] of occurrences) {
+            sections[section][position - 1] = word;
+            letterCounts[section] += word.length;
+        }
     }
     const offsets = [0];
     for (const section of sections) offsets.push(offsets.at(-1) + section.length);
     const bookOffsets = bookStarts.map(([section, position]) => offsets[section] + position - 1);
     bookOffsets.push(offsets.at(-1));
-    return { occurrencesByWord, tokens: sections.flat(), offsets, bookOffsets, sectionIds, boundariesAfter };
+    return { occurrencesByWord, tokens: sections.flat(), offsets, bookOffsets, sectionIds, boundariesAfter, letterCounts };
+}
+
+const countConditions = /(?:^| )(?:(או|וגם|ו) *(?:עם )?)?(לפחות|לכל היותר|עד|מעל|יותר מ|פחות מ|[<>]=?|[≤≥=])? *(\d+)(?: *(?:-|עד) *(\d+))? *(מילים|מלים|מילה|מלה|אותיות|אות)(?= |$)/gu;
+
+function bounds(operator, n, end) {
+    switch (operator) {
+        case 'לפחות': case '>=': case '≥': return [n, Infinity];
+        case 'מעל': case 'יותר מ': case '>': return [n + 1, Infinity];
+        case 'לכל היותר': case 'עד': case '<=': case '≤': return [0, n];
+        case 'פחות מ': case '<': return [0, n - 1];
+        default: return [n, end ?? n];
+    }
+}
+
+// Each group is a conjunction. A Hebrew "or" starts a new alternative.
+// Text outside the counts is an exact phrase required in the same section.
+export function parseSectionQuery(query) {
+    if (!/\d/.test(query)) return null;
+    const groups = [[]];
+    let invalid = false;
+    let expression = query.trim().replace(/\s+/gu, ' ')
+        .replace(/^פרש(?:יות|ות|י?ה) +(?:(?:עם|בת|בנות|שיש בהן|שיש בה|בעלות|בעלת) +)?/u, '')
+        .replace(/בין +(\d+) +ל *(\d+)/gu, '$1-$2')
+        .replace(/(\d+) או (\d+) (מילים|מלים|אותיות)/gu, '$1 $3 או $2 $3');
+    if (/^(?:מילים|מלים|אותיות) *[<>=≤≥]/u.test(expression)) {
+        expression = expression.replace(/(מילים|מלים|אותיות) *([<>]=?|[≤≥=]) *(\d+)/gu, '$2$3 $1');
+    }
+    const phrase = expression
+        .replace(countConditions, (_, join, operator, from, to, unit) => {
+            if (join === 'או') groups.push([]);
+            const n = Number(from), end = to == null ? undefined : Number(to);
+            if (!Number.isSafeInteger(n) || (to && (operator || !Number.isSafeInteger(end) || n > end))) invalid = true;
+            const [min, max] = bounds(operator, n, end);
+            groups.at(-1).push({ field: unit.startsWith('אות') ? 'letterCount' : 'wordCount', min, max });
+            return ' ';
+        })
+        .trim().replace(/ +/g, ' ')
+        .replace(/^(?:ועם|עם|שיש בהן|שיש בה|המכילות|המכילה|שמכילות|שמכילה|ובהן|ובה) (?:את המילה |את הצירוף )?/u, '')
+        .replace(/ (?:עם|בפרשיות עם)$/u, '');
+    if (invalid || groups.some(group => !group.length) || /[^א-ת ]/u.test(phrase) || /^(?:או|ו|וגם|עם)$/u.test(phrase)) {
+        return { invalid: true };
+    }
+    return { groups, words: phrase ? phrase.split(' ') : [] };
+}
+
+export function findSectionMatches(index, query) {
+    if (query.invalid) return [];
+    const { offsets, letterCounts } = index;
+    const firstMatch = new Map();
+    if (query.words.length) {
+        for (const hit of findSpellingMatches(index, query.words)) {
+            if (hit.section === hit.endSection && !firstMatch.has(hit.section)) firstMatch.set(hit.section, hit);
+        }
+    }
+    const hits = [];
+    for (let section = 0; section < letterCounts.length; section++) {
+        const match = firstMatch.get(section);
+        if (query.words.length && !match) continue;
+        const counts = { wordCount: offsets[section + 1] - offsets[section], letterCount: letterCounts[section] };
+        if (!query.groups.some(group => group.every(({ field, min, max }) => counts[field] >= min && counts[field] <= max))) continue;
+        const location = match ?? { section, endSection: section, start: offsets[section], end: offsets[section + 1] };
+        hits.push({ ...location, ...counts });
+    }
+    return hits;
 }
 
 // Both offset tables end with the exclusive end of the corpus.

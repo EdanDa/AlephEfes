@@ -18,7 +18,7 @@ import ExportMenu from './components/ExportMenu';
 import PrimeColorPicker from './components/PrimeColorPicker';
 import TanakhSearch from './components/TanakhSearch';
 import { passageTitle, songNumbers, songs } from './core/tanakhSongs';
-import WordDetailTable from './components/WordDetailTable';
+import WordDetailTable, { SingleWordDetail, SumLayerProvider } from './components/WordDetailTable';
 import LayerMark from './components/LayerMark.jsx';
 import DetailStream from './components/DetailStream.jsx';
 import PrimeDetails from './components/PrimeDetails.jsx';
@@ -1347,9 +1347,10 @@ const App = () => {
     const lineIndices = useMemo(() => matchingLines(coreResults?.lines, sourceLines, lineQuery, wholeWord),
         [coreResults, sourceLines, lineQuery, wholeWord]);
     const lineMatches = useMemo(() => lineQuery ? new Set(lineIndices) : null, [lineQuery, lineIndices]);
-    const allOpen = view === 'lines' && detailsView === 'lines' && (lineMatches
-        ? lineIndices.length > 0 && lineIndices.every(i => expandedRows[i])
-        : coreResults && Object.keys(expandedRows).length === coreResults.lines.length && Object.values(expandedRows).every(Boolean));
+    const expandableLines = useMemo(() => hasMultiWordLines
+        ? lineIndices.filter(i => coreResults.lines[i].words.length > 1)
+        : [], [hasMultiWordLines, lineIndices, coreResults]);
+    const allOpen = expandableLines.length > 0 && expandableLines.every(i => expandedRows[i]);
 
 
     const needsFrequencies = view === 'hot-words' && (hotView === 'values' || selectedHotValue !== null);
@@ -1907,7 +1908,7 @@ const App = () => {
                     {(view === 'research' || researchVisited) && <OperatorExplorer open={view === 'research' && researchTools} state={state} />}
 
                     {view === 'lines' && coreResults && (
-                        <>
+                        <SumLayerProvider results={coreResults}>
                             {detailsView === 'lines' ? (
                                 <>
                                     {coreResults.grandTotals && (
@@ -1952,21 +1953,22 @@ const App = () => {
                                         {lineQuery && <><span role="status">{lineIndices.length ? t`מציג ${lineIndices.length} מתוך ${sourceLines.length} שורות` : t('לא נמצאה התאמה')}</span>
                                             <button type="button" onClick={() => setLineQuery('')}>{t('נקה סינון')}</button></>}
                                     </div>
-                                    <div className="research-detail-controls">
-                                        {hasMultiWordLines && <div className="research-numbering-control">
+                                    {expandableLines.length > 0 && <div className="research-detail-controls">
+                                        <div className="research-numbering-control">
                                             <span><BilingualLabel message="מספור מילים בשורה" /></span>
                                             <div role="group" aria-label={t("תחילת מספור המילים")} className="research-numbering-options">
                                                 {[1, 0].map((start) => <button key={start} type="button" aria-pressed={wordNumberingStart === start} onClick={() => dispatch({ type: 'SET_WORD_NUMBERING_START', payload: start })}><BilingualLabel message="מ-{0}" values={[start]} /></button>)}
                                             </div>
-                                        </div>}
-                                        <button disabled={!!lineMatches && !lineIndices.length} onClick={() => dispatch({ type: 'TOGGLE_ALL_ROWS', payload: lineMatches ? lineIndices : undefined })} className="bg-gray-200 dark:bg-gray-700/50 text-slate-600 dark:text-gray-300 px-3 py-1 rounded-md text-sm hover:bg-slate-300 dark:hover:bg-gray-700 transition-colors noselect"><BilingualLabel message={allOpen ? 'קפל הכל' : 'פתח הכל'} /></button>
-                                    </div>
+                                        </div>
+                                        <button onClick={() => dispatch({ type: 'TOGGLE_ALL_ROWS', payload: expandableLines })} className="bg-gray-200 dark:bg-gray-700/50 text-slate-600 dark:text-gray-300 px-3 py-1 rounded-md text-sm hover:bg-slate-300 dark:hover:bg-gray-700 transition-colors noselect"><BilingualLabel message={allOpen ? 'קפל הכל' : 'פתח הכל'} /></button>
+                                    </div>}
                                     <DetailStream items={lineIndices} byLine={visibleWordsByLine} label="מילה או מספר שורה"
                                         locate={index => [index + 1, coreResults.lines[index].lineText]}>{lineIndex => {
                                         const lineResult = coreResults.lines[lineIndex];
-                                        const isExpanded = !!expandedRows[lineIndex];
+                                        const singleWord = lineResult.words.length === 1 ? lineResult.words[0] : null;
+                                        const isExpanded = !singleWord && !!expandedRows[lineIndex];
                                         const visibleWords = visibleWordsByLine[lineIndex];
-                                        const showTotalsLine = !isExpanded || lineResult.words.length > 1;
+                                        const lineText = highlightLine(lineResult.lineText, lineQuery, wholeWord, (raw, start) => <mark key={start}>{raw}</mark>);
                                         const unitsVisible = isValueVisible('U', lineResult.isPrimeTotals.U, filters);
                                         const tensVisible = isValueVisible('T', lineResult.isPrimeTotals.T, filters);
                                         const hundredsVisible = isValueVisible('H', lineResult.isPrimeTotals.H, filters);
@@ -1976,42 +1978,45 @@ const App = () => {
                                         return (
                                             <div
                                                 key={lineIndex}
-                                                data-single-word={lineResult.words.length === 1 || undefined}
+                                                data-single-word={!!singleWord || undefined}
                                                 className={`app-line-card rounded-xl border transition-shadow ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-slate-50/95 border-slate-300 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)] hover:shadow-xl'}`}
                                                 data-source-line={lineIndex + 1}
                                             >
-                                                <div className="app-line-summary" onClick={event => {
+                                                <div className="app-line-summary" onClick={singleWord ? undefined : event => {
                                                     if (event.target.closest('button')) return;
                                                     const selection = window.getSelection();
                                                     if (selection && !selection.isCollapsed && selection.containsNode(event.currentTarget, true)) return;
                                                     event.currentTarget.querySelector('.app-line-disclosure').click();
                                                 }}>
                                                     <div className="app-line-header">
-                                                        <h2><button type="button" id={'line-toggle-' + lineIndex} className="app-line-disclosure"
+                                                        <h2>{singleWord ? <span className="app-line-label">{t("שורה ")}{lineIndex + 1}</span>
+                                                            : <button type="button" id={'line-toggle-' + lineIndex} className="app-line-disclosure"
                                                             aria-expanded={isExpanded} aria-controls={isExpanded ? 'line-details-' + lineIndex : undefined}
                                                             aria-describedby={'line-counts-' + lineIndex}
                                                             onClick={() => dispatch({ type: 'TOGGLE_ROW_EXPAND', payload: lineIndex })}>
                                                             <Icon name="chevron-down" className={isExpanded ? 'rotate-180' : ''} />
                                                             {t("שורה ")}{lineIndex + 1}
-                                                        </button></h2>
+                                                        </button>}</h2>
                                                         <span id={'line-counts-' + lineIndex} className="app-line-counts">{lineCounts(lineResult)}</span>
                                                     </div>
-                                                    <p dir="rtl" lang="he" className="app-line-text selectable">{highlightLine(lineResult.lineText, lineQuery, wholeWord, (raw, start) => <mark key={start}>{raw}</mark>)}</p>
-                                                    {showTotalsLine && <div className="app-line-totals" role="group" aria-label={t("סה\"כ שורה:")}><span aria-hidden="true" className="app-line-totals-label">{t("סה\"כ שורה:")}</span>
+                                                    {singleWord
+                                                        ? <SingleWordDetail word={singleWord} lineIndex={lineIndex} letterTable={detailLetterTable} filters={filters}>{lineText}</SingleWordDetail>
+                                                        : <p dir="rtl" lang="he" className="app-line-text selectable">{lineText}</p>}
+                                                    <div className="app-line-totals" role="group" aria-label={t("סה\"כ שורה:")}><span aria-hidden="true" className="app-line-totals-label">{t("סה\"כ שורה:")}</span>
                                                         {unitsVisible && <LineTotal label="יחידות" value={lineResult.totals.units} prime={lineResult.isPrimeTotals.U} primeColor={primeColor} />}
                                                         {tensVisible && <LineTotal label="עשרות" value={lineResult.totals.tens} repeat={tensUsesDitto} prime={lineResult.isPrimeTotals.T} primeColor={primeColor} />}
                                                         {hundredsVisible && <LineTotal label="מאות" value={lineResult.totals.hundreds} repeat={hundredsUsesDitto} prime={lineResult.isPrimeTotals.H} primeColor={primeColor} />}
                                                         <LineTotal label={'ש"ד'} value={lineResult.totalsDR} />
-                                                    </div>}
+                                                    </div>
                                                 </div>
                                                 {isExpanded && (
                                                     <div id={'line-details-' + lineIndex} className="app-line-details">
                                                         <WordDetailTable words={visibleWords} letterTable={detailLetterTable} filters={filters} primeColor={primeColor}
-                                                            lineIndex={lineIndex} positions={visibleWordPositionsByLine[lineIndex]} numberingStart={lineResult.words.length > 1 ? wordNumberingStart : null} />
-                                                        {lineResult.words.length > 1 && <button type="button" className="app-line-collapse" aria-label={t('קפל שורה {0}', lineIndex + 1)}
+                                                            lineIndex={lineIndex} positions={visibleWordPositionsByLine[lineIndex]} numberingStart={wordNumberingStart} />
+                                                        <button type="button" className="app-line-collapse" aria-label={t('קפל שורה {0}', lineIndex + 1)}
                                                             onClick={() => collapseFromEnd(lineIndex)}>
                                                             <Icon name="chevron-down" className="rotate-180" />{t('קפל')}
-                                                        </button>}
+                                                        </button>
                                                     </div>
                                                 )}
                                             </div>
@@ -2032,7 +2037,7 @@ const App = () => {
                                     <WordDetailTable words={visibleAllWords} letterTable={detailLetterTable} filters={filters} primeColor={primeColor} />
                                 </div>
                             )}
-                        </>
+                        </SumLayerProvider>
                     )}
                     
                     {view === 'clusters' && coreResults && (

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadOccurrenceIndex } from '../core/corpusResearch.js';
 import HebrewInput from './HebrewInput.jsx';
-import { buildSpellingIndex, findSpellingMatches, matchesSectionFilter } from '../core/tanakhSearch.js';
+import { buildSpellingIndex, findSectionMatches, findSpellingMatches, matchesSectionFilter, parseSectionQuery } from '../core/tanakhSearch.js';
 import { boundaryTypeNames } from '../core/researchModel.js';
 import SpellingResult from './SpellingResult.jsx';
 import RelatedSpellings from './RelatedSpellings.jsx';
@@ -29,27 +29,41 @@ export default function TanakhSearch({ onOpen, sourceAction, sourceBadge }) {
     const [collapsed, setCollapsed] = useState(false);
     const inputRef = useRef(null);
     const spelling = query.trim();
-    const namedSongs = findSongs(spelling);
+    const sections = useMemo(() => parseSectionQuery(spelling), [spelling]);
+    const namedSongs = sections ? [] : findSongs(spelling);
     const searching = Boolean(spelling);
+    const ready = searching && !sections?.invalid;
 
     useEffect(() => {
-        if (!searching || data) return;
+        if (!ready || data) return;
         let active = true;
         setFailed(false);
         loadSearchData().then(result => {
             if (active) setData(result);
         }).catch(() => { if (active) setFailed(true); });
         return () => { active = false; };
-    }, [searching, data, attempt]);
+    }, [ready, data, attempt]);
 
     const words = useMemo(() => spelling.split(' '), [spelling]);
-    const allMatches = useMemo(() => data && searching ? findSpellingMatches(data.index, words) : [],
-        [data, searching, words]);
+    const allMatches = useMemo(() => {
+        if (!ready || !data) return [];
+        return sections ? findSectionMatches(data.index, sections) : findSpellingMatches(data.index, words);
+    }, [data, ready, words, sections]);
     const matches = useMemo(() => filter === 'all' ? allMatches : allMatches.filter(hit => matchesSectionFilter(data.index, hit, filter)),
         [data, allMatches, filter]);
     const counts = useMemo(() => [...new Set(allMatches.map(hit => hit.endSection - hit.section))].filter(Boolean).sort((a, b) => a - b), [allMatches]);
     const first = page * PAGE_SIZE;
     const end = Math.min(first + PAGE_SIZE, matches.length);
+    const hint = t('למשל 52 מילים, 144 אותיות או 52 מילים ו־197 אותיות');
+    function resultStatus() {
+        if (sections?.invalid) return hint;
+        if (failed) return t('טעינת מפתח החיפוש נכשלה.');
+        if (!data) return t('טוען את מפתח החיפוש…');
+        if (sections) return matches.length ? t`פרשיות ${first + 1}–${end} מתוך ${matches.length}` : t('לא נמצאו פרשיות התואמות לחיפוש.');
+        if (!allMatches.length) return t('לא נמצאו מופעים בכתיב הזה.');
+        if (!matches.length) return t('אין מופעים התואמים לסינון.');
+        return t`מופעים ${first + 1}–${end} מתוך ${matches.length}`;
+    }
 
     const updateInput = cleaned => {
         setQuery(cleaned);
@@ -77,17 +91,14 @@ export default function TanakhSearch({ onOpen, sourceAction, sourceBadge }) {
         <div className="tanakh-search" role="search" aria-label={t('חיפוש בתנ״ך')}>
             {query && <ResetButton label={t('אפס חיפוש')} onClick={clearSearch} onKeyDown={handleKey} />}
             <div className="app-source-controls">{sourceAction}</div>
-            <HebrewInput kind="phrase" ref={inputRef} id="tanakh-search" className="workspace-search-field" type="search" dir="rtl" lang={query ? 'he' : language} autoComplete="off" spellCheck={false} onKeyDown={handleKey}
-                placeholder={t('חפש מילה או צירוף')} value={query}
+            <HebrewInput kind="tanakh" ref={inputRef} id="tanakh-search" className="workspace-search-field" type="search" dir="rtl" lang={query ? 'he' : language} autoComplete="off" spellCheck={false} onKeyDown={handleKey}
+                placeholder={t('מילה, צירוף או אורך פרשיה')} aria-label={t('מילה, צירוף או אורך פרשיה')} title={hint} aria-description={hint} value={query}
                 onValueChange={updateInput} />
             {sourceBadge && <div className="app-source-badge-row">{sourceBadge}</div>}
             {searching && <div className="tanakh-results-panel" onKeyDown={handleKey}>
                 <div className="tanakh-results-bar">
-                    {!collapsed && <p role="status">{failed ? t('טעינת מפתח החיפוש נכשלה.') : !data ? t('טוען את מפתח החיפוש…')
-                        : !allMatches.length ? t('לא נמצאו מופעים בכתיב הזה.')
-                        : !matches.length ? t('אין מופעים התואמים לסינון.')
-                        : t`מופעים ${first + 1}–${end} מתוך ${matches.length}`}</p>}
-                    {!collapsed && allMatches.length > 0 && <label className="tanakh-match-filter">
+                    {!collapsed && <p role="status">{resultStatus()}</p>}
+                    {!collapsed && !sections && allMatches.length > 0 && <label className="tanakh-match-filter">
                         {t('סינון לפי פרשיות')}
                         <select value={filter} onChange={event => { setFilter(event.target.value); setPage(0); }}>
                             <option value="all">{t('כל המופעים')}</option>
@@ -112,7 +123,7 @@ export default function TanakhSearch({ onOpen, sourceAction, sourceBadge }) {
                             <SongLabel song={song} /> · {t(song.kind === 'passage' ? 'פתח את הקטע המלא' : 'פתח את השירה')}
                         </button>)}
                     </div>}
-                    {failed && <button type="button" onClick={() => setAttempt(n => n + 1)}>{t('נסה שוב')}</button>}
+                    {ready && failed && <button type="button" onClick={() => setAttempt(n => n + 1)}>{t('נסה שוב')}</button>}
                     {matches.length > 0 && <>
                         <ul className="tanakh-search-results" key={`${spelling}:${filter}:${page}`}>
                             {matches.slice(first, end).map(hit => <SpellingResult key={hit.start} data={data} hit={hit} onOpen={onOpen} />)}
@@ -122,7 +133,7 @@ export default function TanakhSearch({ onOpen, sourceAction, sourceBadge }) {
                             <button type="button" disabled={end === matches.length} onClick={() => setPage(page + 1)}>{t('תוצאות נוספות')}</button>
                         </div>}
                     </>}
-                    {data && words.length === 1 && <RelatedSpellings key={spelling} data={data} query={spelling} onOpen={onOpen} />}
+                    {data && !sections && words.length === 1 && <RelatedSpellings key={spelling} data={data} query={spelling} onOpen={onOpen} />}
                 </div>
             </div>}
         </div>

@@ -338,7 +338,7 @@ test('the legacy middle font size restores and the same glyph is visible at both
     }
 });
 
-test('the summary owns the prime breakdown and one-word details use the line header to fold', async ({ page }) => {
+test('the summary owns the prime breakdown and one-word lines keep their totals inline', async ({ page }) => {
     await page.goto('/?lang=en');
     await page.locator('.app-textarea').fill('רביעי');
     await page.getByRole('button', { name: 'Details', exact: true }).click();
@@ -351,10 +351,9 @@ test('the summary owns the prime breakdown and one-word details use the line hea
     await primes.click();
     await expect(table).toHaveCount(0);
     const line = page.locator('.app-line-card');
-    await line.locator('.app-line-disclosure').click();
-    await expect(line.getByRole('table')).toBeVisible();
-    await expect(line.locator('.app-line-collapse')).toHaveCount(0);
-    await line.locator('.app-line-disclosure').click();
+    await expect(line.locator('.app-line-disclosure, .app-line-collapse')).toHaveCount(0);
+    await expect(line.locator('.app-line-totals')).toBeVisible();
+    await expect(line.locator('.research-inspect-word')).toHaveText('רביעי');
     await expect(line.getByRole('table')).toHaveCount(0);
 });
 

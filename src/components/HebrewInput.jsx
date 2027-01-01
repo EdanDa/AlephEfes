@@ -40,6 +40,7 @@ export default forwardRef(function HebrewInput({ kind, value, onValueChange, onK
             return;
         }
         if (kind === 'phrase' && /^[ ־–—-]$/.test(key)) return;
+        if (kind === 'tanakh' && /^[0-9 ־–—−+<>=≤≥-]$/.test(key)) return;
         if (kind === 'groups' && /^[0-9 +−-]$/.test(key)) return;
         const letter = hebrewKey(event);
         const target = kind === 'wordOrNumber' || kind === 'wordOrValue';

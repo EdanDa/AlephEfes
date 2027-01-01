@@ -6,7 +6,7 @@ async function openDetails(page, text, language = 'he') {
         version: 2, text, mode: 'aleph-one', preferences: { view: 'lines' },
     })), text);
     await page.goto('/?lang=' + language);
-    await page.locator('.research-detail-controls').scrollIntoViewIfNeeded();
+    await page.locator('.detail-line-filter').scrollIntoViewIfNeeded();
     await expect(page.locator('.app-line-card').first()).toBeVisible();
     await expect(page.locator('.app-analysis-results')).toHaveAttribute('aria-busy', 'false');
 }
@@ -16,7 +16,7 @@ async function jumpTo(input, value) {
     await input.press('Enter');
 }
 
-test('40,000 lines stay bounded through expansion, direct navigation, prime totals and word view', async ({ page }) => {
+test('40,000 lines stay bounded through inline breakdowns, direct navigation, prime totals and word view', async ({ page }) => {
     test.setTimeout(90_000);
     const letters = 'אבגדהוזחטיכלמנסעפצקרשת';
     const words = Array.from({ length: 40_000 }, (_, i) =>
@@ -36,19 +36,25 @@ test('40,000 lines stay bounded through expansion, direct navigation, prime tota
     const middle = page.locator('[data-source-line="19901"]');
     await expect(middle).toBeInViewport();
     await expect(middle.locator('.app-line-text')).toHaveText(words[19900]);
-    await middle.locator('.app-line-disclosure').click();
-    await expect(middle.locator('.research-detail-word')).toHaveText(words[19900]);
+    await expect(page.locator('.research-detail-controls, .app-line-disclosure')).toHaveCount(0);
+    const sums = page.getByRole('checkbox', { name: 'פירוק לפי אותיות', exact: true });
+    await sums.check();
+    await jumpTo(jump, 19901);
+    await middle.locator('button.detail-layer-switch').click();
+    await expect(middle.locator('.layer-mark')).toHaveAttribute('data-layer', 'T');
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const last = page.locator('[data-source-line="40000"]');
     await expect(last).toBeInViewport();
     await jumpTo(jump, words[19900]);
     await expect(middle.locator('.research-detail-word')).toBeInViewport();
-    await page.getByRole('button', { name: 'פתח הכל', exact: true }).click();
+    await expect(middle.locator('.layer-mark')).toHaveAttribute('data-layer', 'T');
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(last.locator('.research-detail-word')).toBeInViewport();
     await expect(last.locator('.research-detail-word')).toHaveText(words.at(-1));
-    expect(await cards.locator('tbody tr').count()).toBeLessThan(150);
-    await page.getByRole('button', { name: 'קפל הכל', exact: true }).click();
+    await expect(last.locator('.app-letter-sum')).toBeVisible();
+    expect(await cards.locator('.app-letter-sum').count()).toBeLessThan(150);
+    await sums.uncheck();
+    await expect(cards.locator('.app-letter-sum')).toHaveCount(0);
     await expect(cards.locator('tbody tr')).toHaveCount(0);
 
     const menu = page.locator('.workspace-export-menu').first();

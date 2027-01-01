@@ -70,7 +70,7 @@ for (const [width, lang] of [[375, 'he'], [1280, 'en']]) test(`read a full folde
     await page.setViewportSize({ width, height: 800 });
     const passage = [...Array(510).fill('אב'), 'אחרית'].join(' ');
     await page.goto('/?lang=' + lang);
-    await page.locator('.app-textarea').fill('אור\n' + passage + '\nשלום');
+    await page.locator('.app-textarea').fill('אור אור\n' + passage + '\nשלום');
     await page.getByRole('button', { name: lang === 'he' ? 'פירוט' : 'Details', exact: true }).click();
     const cards = page.locator('.app-line-card');
     const card = cards.nth(1), header = card.locator('.app-line-disclosure');

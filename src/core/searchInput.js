@@ -70,10 +70,22 @@ export function normalizeTypedTanakhSearchInput(value) {
     return normalizeTanakhSearchInput(value.replace(/[a-z;:,.<>]/gi, mapCharToHebrewForSearch));
 }
 
+// Only the corpus search accepts counts alongside a Hebrew phrase.
+function normalizeCorpusQuery(value, pasted) {
+    const text = pasted
+        ? value.replace(/[a-z0-9]+/gi, s => /[a-z]/i.test(s) ? '' : s).replace(/[,;:]/g, ' ')
+        : value.replace(/(מילים|מלים|מילה|אותיות|אות),/g, '$1 ').replace(/[a-z;:,.]/gi, mapCharToHebrewForSearch);
+    return text.normalize('NFKD').replace(/[־–—−]/gu, '-')
+        .replace(/(\d) *- *(?=\d)/g, '$1-')
+        .replace(/(?<!\d)-|[\s׃׀+]+/gu, ' ')
+        .replace(/[^א-ת0-9 <>=≤≥-]/gu, '').replace(/ +/g, ' ').trimStart();
+}
+
 // The first valid character selects a single word or an unsigned position.
 // A value on the network can also be negative. Only groups support sums.
 export function normalizeFieldInput(kind, value, pasted = false) {
     if (kind === 'number') return value.replace(/[^0-9]/g, '');
+    if (kind === 'tanakh') return normalizeCorpusQuery(value, pasted);
     if (kind === 'phrase') return pasted ? normalizeTanakhSearchInput(value) : normalizeTypedTanakhSearchInput(value);
     if (kind === 'groups') {
         const query = pasted ? value.normalize('NFKD').replace(/[^א-ת0-9 +−-]/g, '') : value;
